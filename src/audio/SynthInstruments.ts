@@ -11,7 +11,7 @@ export interface InstrumentBuses {
 
 /**
  * Purely electronic instrument rack – no drums: supersaws, plucks, acid lines,
- * synth brass, FM-style bells, a filtered saw/sub bass, arps and pumping pads.
+ * synth brass, FM-style bells, piano synth, electric violin, a filtered saw/sub bass, arps and pumping pads.
  */
 export class SynthInstruments {
   constructor(private e: AudioEngine) {}
@@ -46,6 +46,9 @@ export class SynthInstruments {
           playTone(this.e, { type: 'sawtooth', freq: midiToFreq(ev.midi), start: t, dur: Math.min(0.18, dur), gain: 0.032 * ev.vel, dest: bus.out, attack: 0.003, release: 0.09, detune: det, filter: { type: 'lowpass', freq: 3800, freqEnd: 900, q: 2 } });
         }
         break;
+      case 'piano':
+        this.piano(ev.midi, t, ev.vel * 0.75, bus.out);
+        break;
       case 'pulse': {
         // Silent sidechain trigger: duck the pads/arps on every beat for that EDM pump.
         const g = bus.pump.gain;
@@ -54,6 +57,21 @@ export class SynthInstruments {
         break;
       }
     }
+  }
+
+  /**
+   * Electric-grand style piano synth: a few harmonics with a hammer-like attack
+   * that decays naturally, darkening as it rings (like real piano strings).
+   */
+  private piano(midi: number, t: number, vel: number, dest: AudioNode, melody = false) {
+    const f = midiToFreq(midi);
+    const ring = midi > 72 ? 1.1 : 1.6;
+    const send = melody ? { node: this.e.echoSend, gain: 0.35 } : undefined;
+    playTone(this.e, { type: 'triangle', freq: f, start: t, dur: ring, gain: 0.1 * vel, dest, attack: 0.002, release: ring * 0.97, filter: { type: 'lowpass', freq: 5200, freqEnd: 1100, q: 0.7 }, send });
+    playTone(this.e, { type: 'sine', freq: f * 2, start: t, dur: ring * 0.6, gain: 0.045 * vel, dest, attack: 0.002, release: ring * 0.55, detune: 3 });
+    playTone(this.e, { type: 'sine', freq: f * 3, start: t, dur: ring * 0.3, gain: 0.02 * vel, dest, attack: 0.002, release: ring * 0.28 });
+    // Hammer "tok": very short bright transient.
+    playTone(this.e, { type: 'square', freq: f * 4, start: t, dur: 0.03, gain: 0.01 * vel, dest, attack: 0.001, release: 0.02, filter: { type: 'lowpass', freq: 6000 } });
   }
 
   private lead(kind: LeadSynth, midi: number, t: number, dur: number, vel: number, dest: AudioNode) {
@@ -77,6 +95,16 @@ export class SynthInstruments {
         for (const det of [-8, 8]) {
           playTone(this.e, { type: 'sawtooth', freq: f, start: t, dur: dur * 0.94, gain: 0.04 * vel, dest, attack: 0.04, release: 0.1, detune: det, vibrato: vib, filter: { type: 'lowpass', freq: 1300, freqEnd: 2800, q: 1.5 }, send: echo });
         }
+        break;
+      case 'piano':
+        this.piano(midi, t, vel * 1.25, dest, true);
+        break;
+      case 'violin':
+        // Electric violin: bowed attack, expressive delayed vibrato, bright resonant body.
+        for (const det of [-6, 6]) {
+          playTone(this.e, { type: 'sawtooth', freq: f, start: t, dur: dur * 0.98, gain: 0.045 * vel, dest, attack: 0.07, release: 0.14, detune: det, vibrato: { rate: 6.2, depth: f * 0.007, delay: 0.12 }, filter: { type: 'lowpass', freq: 3800, q: 3 }, send: echo });
+        }
+        playTone(this.e, { type: 'triangle', freq: f * 2, start: t, dur: dur * 0.98, gain: 0.012 * vel, dest, attack: 0.08, release: 0.14, vibrato: { rate: 6.2, depth: f * 0.014, delay: 0.12 } });
         break;
       case 'bell':
         playTone(this.e, { type: 'sine', freq: f, start: t, dur: Math.max(0.4, dur), gain: 0.11 * vel, dest, attack: 0.002, release: 0.35, send: echo });

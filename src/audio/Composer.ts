@@ -1,7 +1,7 @@
 import { seededRandom } from '../core/math';
 import type { SongSpec } from './songs';
 
-export type Track = 'lead' | 'bass' | 'arp' | 'pad' | 'stab' | 'pulse';
+export type Track = 'lead' | 'bass' | 'arp' | 'pad' | 'stab' | 'pulse' | 'piano';
 
 export interface NoteEvent {
   track: Track;
@@ -19,6 +19,15 @@ export const STEPS_PER_BAR = 16;
  * chord of each bar, so every song is catchy, diatonic and repeatable.
  */
 export function composeSong(spec: SongSpec): NoteEvent[][] {
+  // Multi-section songs (intro / verse / build / chorus...) are composed section by
+  // section and joined, so long pieces never feel like a short loop.
+  if (spec.sections?.length) {
+    return spec.sections.flatMap((section) => composeSection({ ...spec, ...section, sections: undefined }));
+  }
+  return composeSection(spec);
+}
+
+function composeSection(spec: SongSpec): NoteEvent[][] {
   const rnd = seededRandom(spec.seed);
   const bars = spec.progression.length;
   const steps: NoteEvent[][] = Array.from({ length: bars * STEPS_PER_BAR }, () => []);
@@ -92,6 +101,30 @@ export function composeSong(spec: SongSpec): NoteEvent[][] {
     const bassRoot = scaleNote(r, spec.root - 36);
     const bassFifth = scaleNote(fifth, spec.root - 36);
     const bassThird = scaleNote(third, spec.root - 36);
+    // --- Piano accompaniment ------------------------------------------------------
+    if (spec.piano) {
+      const low = (d: number, oct = 0) => scaleNote(d, spec.root - 24) + oct * 12;
+      const P = (s: number, midi: number, len: number, vel: number) => steps[base + s].push({ track: 'piano', midi, len, vel });
+      if (spec.piano === 'chords') {
+        // Syncopated epic block chords with a low octave.
+        for (const [s, len, vel] of [[0, 6, 1], [6, 4, 0.8], [10, 6, 0.9]] as const) {
+          for (const d of [r, third, fifth]) P(s, low(d, 1), len, vel);
+        }
+        P(0, low(r), 8, 1);
+        P(8, low(r), 8, 0.8);
+      } else {
+        // Flowing broken chords across two octaves (8th notes).
+        const shape = [low(r), low(fifth), low(r, 1), low(third, 1), low(fifth, 1), low(third, 1), low(r, 1), low(fifth)];
+        const runBar = spec.piano === 'runs' && bar % 2 === 1;
+        const count = runBar ? 4 : 8;
+        for (let i = 0; i < count; i++) P(i * 2, shape[i], 2, i === 0 ? 1 : 0.7);
+        if (runBar) {
+          // Sparkling 16th-note scale run up into the next bar.
+          for (let i = 0; i < 8; i++) P(8 + i, scaleNote(r + i, spec.root - 12), 1, 0.6 + i * 0.04);
+        }
+      }
+    }
+
     switch (spec.bass) {
       case 'octave':
         for (let s = 0; s < 16; s += 2) steps[base + s].push({ track: 'bass', midi: s % 4 === 0 ? bassRoot : bassRoot + 12, len: 2, vel: 1 });

@@ -85,8 +85,8 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
   - screen flashes, hit-stop, camera shake, slow-motion KOs
   - flying bolts, screws and gears, dust puffs, sprint after-images
 - **Audio:** everything is synthesised live with the Web Audio API, so there are no licensing issues.
-  - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
-  - Menu and stage songs: an **epic** title theme, a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the six stages**.
+  - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, a **piano synth** and an **electric violin**, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
+  - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the six stages**.
   - **Every robot has its own victory theme**, either EPIC or DANCE, which plays on the win screen after the fanfare (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
   - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, kombo, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
 - **CPU opponent** with Easy / Normal / Hard settings. It walks in, strings (sometimes mixed) kombos, guards, double-jumps in, anti-airs, dodges supers and uses its own super.
@@ -179,6 +179,8 @@ The supplied art uses two naming schemes, and four robots (Ameca, Atlas, Digit, 
 - the feet line,
 - the body centre (the median of opaque pixels, so extended limbs and glow effects don't shift it),
 - the head centre (used for portraits).
+
+The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). The originals in `Resources/` are never modified.
 
 At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. G1 Boxing's art mostly faces left, so those frames are flagged in `robots.ts` and flipped automatically.
 
