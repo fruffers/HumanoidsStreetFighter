@@ -1,7 +1,7 @@
 import { seededRandom } from '../core/math';
 import type { SongSpec } from './songs';
 
-export type Track = 'lead' | 'bass' | 'arp' | 'pad' | 'stab' | 'kick' | 'snare' | 'hat' | 'openhat' | 'tom' | 'crash';
+export type Track = 'lead' | 'bass' | 'arp' | 'pad' | 'stab' | 'pulse';
 
 export interface NoteEvent {
   track: Track;
@@ -112,7 +112,13 @@ export function composeSong(spec: SongSpec): NoteEvent[][] {
     }
     if (spec.arp) {
       const tones = [r, third, fifth, r + 7].map((d) => scaleNote(d, spec.root - 12));
-      for (let s = 0; s < 16; s++) steps[base + s].push({ track: 'arp', midi: tones[s % 4] + (s >= 8 ? 12 : 0), len: 1, vel: s % 4 === 0 ? 1 : 0.6 });
+      // Arp shapes: rising, bouncing up-and-down, or octave-jumping trance style.
+      const shape = spec.arp === 'bounce' ? [0, 1, 2, 3, 2, 1] : spec.arp === 'octaves' ? [0, 4, 1, 4, 2, 4, 3, 4] : [0, 1, 2, 3];
+      for (let s = 0; s < 16; s++) {
+        const n = shape[s % shape.length];
+        const midi = n === 4 ? tones[0] + 12 : tones[n] + (s >= 8 && spec.arp === 'up' ? 12 : 0);
+        steps[base + s].push({ track: 'arp', midi, len: 1, vel: s % 4 === 0 ? 1 : 0.6 });
+      }
     }
     if (spec.stabs) {
       const stabSteps = bar % 2 === 0 ? [0, 3, 6, 10] : [0, 3, 6, 12, 14];
@@ -122,48 +128,10 @@ export function composeSong(spec: SongSpec): NoteEvent[][] {
       for (const d of [r, third, fifth]) steps[base].push({ track: 'pad', midi: scaleNote(d, spec.root - 12), len: 16, vel: 1 });
     }
 
-    // --- Drums --------------------------------------------------------------
-    const fill = bar === bars - 1;
-    const hit = (s: number, track: Track, vel = 1) => steps[base + s].push({ track, midi: 0, len: 1, vel });
-    switch (spec.drums) {
-      case 'pop':
-        [0, 8].forEach((s) => hit(s, 'kick'));
-        if (bar % 2 === 1) hit(10, 'kick', 0.8);
-        [4, 12].forEach((s) => hit(s, 'snare'));
-        for (let s = 0; s < 16; s += 2) hit(s, s === 14 ? 'openhat' : 'hat', s % 4 === 0 ? 1 : 0.6);
-        break;
-      case 'four':
-        [0, 4, 8, 12].forEach((s) => hit(s, 'kick'));
-        [4, 12].forEach((s) => hit(s, 'snare'));
-        [2, 6, 10, 14].forEach((s) => hit(s, 'openhat', 0.7));
-        break;
-      case 'halftime':
-        [0, 10].forEach((s) => hit(s, 'kick'));
-        hit(8, 'snare');
-        for (let s = 0; s < 16; s++) hit(s, 'hat', s % 2 === 0 ? 0.6 : 0.3);
-        break;
-      case 'epic':
-        [0, 4, 8, 12, 14].forEach((s) => hit(s, 'kick', s === 14 ? 0.7 : 1));
-        [4, 12].forEach((s) => hit(s, 'snare'));
-        for (let s = 0; s < 16; s++) hit(s, 'hat', s % 4 === 2 ? 0.7 : 0.35);
-        if (bar % 4 === 0) hit(0, 'crash');
-        if (bar % 4 === 3) [8, 10, 12, 13, 14, 15].forEach((s, i) => steps[base + s].push({ track: 'tom', midi: 52 - i * 2, len: 1, vel: 0.8 }));
-        break;
-      case 'taiko':
-        // Big drums: thunderous toms on a battle rhythm.
-        [0, 3, 6, 8, 11, 12, 14].forEach((s, i) => steps[base + s].push({ track: 'tom', midi: i % 3 === 0 ? 40 : 45, len: 1, vel: s === 0 || s === 8 ? 1 : 0.7 }));
-        [0, 8].forEach((s) => hit(s, 'kick'));
-        hit(12, 'snare', 0.6);
-        if (bar % 2 === 0) hit(0, 'crash');
-        break;
-      case 'breakbeat':
-        [0, 6, 10].forEach((s) => hit(s, 'kick'));
-        [4, 12].forEach((s) => hit(s, 'snare'));
-        hit(15, 'snare', 0.4);
-        for (let s = 0; s < 16; s += 2) hit(s, 'hat', 0.7);
-        break;
-    }
-    if (fill) [13, 14, 15].forEach((s) => hit(s, 'snare', 0.5 + (s - 13) * 0.2));
+    // --- Synth pulse (no drums) ---------------------------------------------------
+    // A silent trigger on every beat that ducks the pads & arps: the sidechain
+    // "pump" of electronic music, giving rhythm without any percussion.
+    if (spec.pulse) for (const st of [0, 4, 8, 12]) steps[base + st].push({ track: 'pulse', midi: 0, len: 1, vel: 1 });
   }
   return steps;
 }

@@ -415,3 +415,10 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .health-fill, .health-lag { transform: scaleX(1); }
 .controls-screen { overflow-y: auto; padding-bottom: 24px; }
 .controls-screen .controls-table th, .controls-screen .controls-table td { padding: 3px 8px; }
+
+/* Winner's theme song card on the result screen */
+.now-playing { position: absolute; top: 2.5vh; right: 2vw; z-index: 5; background: rgba(42, 29, 79, 0.85); border: 3px solid var(--pc); border-radius: 999px; padding: 6px 16px; font-weight: 600; font-size: 15px; box-shadow: 0 0 18px var(--pc); animation: np-in 0.6s 1.9s both cubic-bezier(.2,1.6,.4,1); }
+.np-icon { display: inline-block; color: var(--yellow); animation: np-bounce 0.5s ease-in-out infinite; }
+@keyframes np-bounce { 50% { transform: translateY(-3px); } }
+.np-genre { font-family: var(--comic); letter-spacing: 0.06em; color: var(--ink); background: var(--yellow); border-radius: 6px; padding: 0 6px; margin-left: 4px; }
+@keyframes np-in { from { transform: translateY(-30px); opacity: 0; } }

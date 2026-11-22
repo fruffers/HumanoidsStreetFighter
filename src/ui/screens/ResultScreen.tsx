@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PLAYER_COLORS, type MatchSetup, type PlayerSlot } from '../../core/types';
 import { pick } from '../../core/math';
 import { TALLEST_CM, getRobot } from '../../data/robots';
+import { getRobotTheme, robotThemeId } from '../../audio/songs';
 import { RobotSprite } from '../components/RobotSprite';
 import { useViewport } from '../hooks';
 import { useMenuNav, useServices } from '../services';
@@ -29,12 +30,14 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const playerLost = cpu && winner === 1;
   const quote = useMemo(() => pick(winBot.winQuotes), [winBot]);
   const groan = useMemo(() => pick(LOSER_LINES), []);
+  const theme = getRobotTheme(winBot.id);
   const headline = cpu ? (playerLost ? 'YOU LOSE…' : 'YOU WIN!') : `PLAYER ${winner + 1} WINS!`;
 
   useEffect(() => {
     audio.music.stop(0.2);
     audio.sfx.play(playerLost ? 'lose' : 'win');
-    const music = window.setTimeout(() => audio.music.play('select'), 3200);
+    // After the jingle, the winner's own theme song kicks in.
+    const music = window.setTimeout(() => audio.music.play(robotThemeId(winBot.id)), playerLost ? 2300 : 1900);
     return () => {
       window.clearTimeout(music);
     };
@@ -78,6 +81,11 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
           <div className="loser-caption">{loseBot.name}: "{groan}"</div>
         </div>
       </div>
+      {theme && (
+        <div className="now-playing">
+          <span className="np-icon">♪</span> {winBot.name}'s theme: <b>{theme.title}</b> <span className="np-genre">{theme.genre}</span>
+        </div>
+      )}
       <div className="result-card">
         <div className="result-name">{winBot.name} <span>"{winBot.tagline}"</span></div>
         <div className="speech-bubble">{quote}</div>
