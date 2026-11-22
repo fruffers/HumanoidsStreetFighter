@@ -1,7 +1,7 @@
 import { seededRandom } from '../core/math';
 import type { SongSpec } from './songs';
 
-export type Track = 'lead' | 'bass' | 'arp' | 'pad' | 'stab' | 'pulse' | 'piano';
+export type Track = 'lead' | 'bass' | 'arp' | 'pad' | 'stab' | 'pulse' | 'piano' | 'kick' | 'violin';
 
 export interface NoteEvent {
   track: Track;
@@ -94,6 +94,7 @@ function composeSection(spec: SongSpec): NoteEvent[][] {
     });
   });
 
+  let violinNote = scaleNote(4, spec.root);
   // --- Harmony ------------------------------------------------------------
   for (let bar = 0; bar < bars; bar++) {
     const base = bar * STEPS_PER_BAR;
@@ -174,6 +175,27 @@ function composeSection(spec: SongSpec): NoteEvent[][] {
     // A silent trigger on every beat that ducks the pads & arps: the sidechain
     // "pump" of electronic music, giving rhythm without any percussion.
     if (spec.pulse) for (const st of [0, 4, 8, 12]) steps[base + st].push({ track: 'pulse', midi: 0, len: 1, vel: 1 });
+    if (spec.softKick) for (const st of [0, 4, 8, 12]) steps[base + st].push({ track: 'kick', midi: 0, len: 1, vel: st === 0 ? 1 : 0.85 });
+
+    // --- Violin counter-melody ----------------------------------------------------------
+    // Long singing notes that move smoothly between chord tones, with a little
+    // rising flourish at the end of every 4-bar phrase.
+    if (spec.violin) {
+      const tones = [r, third, fifth, r + 7, third + 7].map((d) => scaleNote(d, spec.root));
+      const nearest = (m: number) => tones.reduce((best, t) => (Math.abs(t - m) < Math.abs(best - m) ? t : best), tones[0]);
+      if (bar % 4 === 3) {
+        [0, 4, 8, 12].forEach((s, i) => {
+          violinNote = scaleNote(r + 2 + i, spec.root);
+          steps[base + s].push({ track: 'violin', midi: violinNote, len: 4, vel: 0.8 + i * 0.05 });
+        });
+      } else {
+        violinNote = nearest(violinNote + (bar % 2 === 0 ? 2 : -1));
+        steps[base].push({ track: 'violin', midi: violinNote, len: 8, vel: 1 });
+        violinNote = nearest(violinNote + (rnd() < 0.5 ? 3 : -2));
+        steps[base + 8].push({ track: 'violin', midi: violinNote, len: 8, vel: 0.9 });
+      }
+    }
+
   }
   return steps;
 }

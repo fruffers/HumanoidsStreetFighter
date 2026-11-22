@@ -202,11 +202,14 @@ export class Fighter {
         if (!intent.block) this.setState('idle');
         break;
       case 'land':
+        this.facePlayer(opponent);
         this.applyFriction(dt, 20);
         if (this.stateTime > 0.05 && this.tryActions(intent, world)) break;
         if (this.stateTime > 0.09) this.setState('idle');
         break;
       case 'air':
+        // Keep facing the opponent even when jumping over them.
+        this.facePlayer(opponent);
         this.updateAir(dt, intent, world);
         break;
       case 'attack':
@@ -214,6 +217,7 @@ export class Fighter {
         break;
       case 'block':
       case 'hitstun':
+        this.facePlayer(opponent);
         this.stunTime -= dt;
         this.applyFriction(dt, 7);
         if (!this.grounded) this.applyGravity(dt, world);
@@ -227,6 +231,7 @@ export class Fighter {
         this.updateKnockdown(dt, world);
         break;
       case 'getup':
+        this.facePlayer(opponent);
         this.vx = 0;
         if (this.stateTime > 0.3) {
           this.invulnerable = 0.25;
@@ -305,8 +310,7 @@ export class Fighter {
     }
     const forward = intent.dir === this.facing;
     if (intent.sprint) {
-      // Sprint either way – turn to face the way you run.
-      this.facing = intent.dir;
+      // Sprint either way, but always keep facing the opponent (back-dash when retreating).
       if (this.state !== 'sprint') {
         this.setState('sprint');
         world.events.emit('dust', { x: this.x, y: 0, dir: -intent.dir });
@@ -519,6 +523,8 @@ export class Fighter {
       case 'walk':
         return Math.floor(t / 0.2) % 2 === 0 ? 'walk1' : 'walk2';
       case 'sprint':
+        // Retreating at speed: quick backwards steps rather than running away.
+        if (Math.sign(this.vx) !== this.facing) return Math.floor(t / 0.1) % 2 === 0 ? 'walk1' : 'walk2';
         return Math.floor(t / 0.12) % 2 === 0 ? 'sprint1' : 'sprint2';
       case 'crouch':
       case 'land':

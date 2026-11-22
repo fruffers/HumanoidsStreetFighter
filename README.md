@@ -88,8 +88,9 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
   - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, a **piano synth** (in every song – block chords, flowing broken chords or sparkling runs) and an **electric violin**, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
   - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the six stages**.
   - **No song is a short loop:** every track is arranged into a ~1 minute piece – intro, verse, a second verse on a different instrument, a piano breakdown where the bass drops out, a build-up, and a big chorus where the main hook returns.
-  - **Every robot has its own victory theme you can dance to** (still drum-free: 120–138 BPM, off-beat synth bass, house-piano stabs, pumping pads), either EPIC or DANCE in flavour, which plays on the win screen after the fanfare while **the winner dances** on the beat (fist pumps, side steps, kicks, hops and a twirl, built from its own poses) (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
+  - **Every robot has its own victory theme you can dance to** (120–138 BPM, a soft kick drum – the only drums in the game – off-beat synth bass, house-piano stabs, pumping pads and a soaring electric-violin counter-melody), either EPIC or DANCE in flavour, which plays on the win screen after the fanfare while **the winner dances** on the beat (fist pumps, side steps, kicks, hops and a twirl, built from its own poses) (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
   - **Every robot has its own happy beep-boop voice** (pitch, tone and pattern set by the `voice` field in `robots.ts` – tiny robots squeak, big ones sound deeper). On the win screen the winner beeps happily and the loser answers with sad, droopy beeps – 2 or 3 rounds, each with a different phrase, with comic speech bubbles.
+  - The win fanfare and the lose "wah-wah" jingle both have an electric violin playing along.
   - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, kombo, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
 - **CPU opponent** with Easy / Normal / Hard settings. It walks in, strings (sometimes mixed) kombos, guards, double-jumps in, anti-airs, dodges supers and uses its own super.
 
@@ -184,7 +185,7 @@ The supplied art uses two naming schemes, and four robots (Ameca, Atlas, Digit, 
 
 The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). The originals in `Resources/` are never modified.
 
-At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. G1 Boxing's art mostly faces left, so those frames are flagged in `robots.ts` and flipped automatically.
+At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters always turn to face each other – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away.
 
 ### Dev helpers (dev server only)
 

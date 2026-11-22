@@ -282,6 +282,8 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'bumi',
     folder: 'Noetix_Bumi_Pro',
+    // Bumi's run / jump / landing poses are drawn facing left in the source art.
+    leftFacingFrames: ['sprint1', 'sprint2', 'jump', 'jump2', 'land'],
     voice: { pitch: 1150, wave: 'triangle', style: 'boop', speed: 1.25 },
     name: 'Noetix Bumi Pro',
     maker: 'Noetix Robotics',

@@ -15,6 +15,14 @@ type Recipe = (e: AudioEngine, t: number, out: AudioNode) => void;
 const thump = (e: AudioEngine, t: number, out: AudioNode, f0: number, f1: number, dur: number, gain: number) =>
   playTone(e, { type: 'sine', freq: f0, freqEnd: f1, start: t, dur, gain, dest: out, release: dur * 0.8 });
 
+/** Electric violin note for the jingles: bowed attack, singing vibrato, echo. */
+const violin = (e: AudioEngine, midi: number, t: number, dur: number, gain: number, out: AudioNode, glideTo?: number) => {
+  const f = midiToFreq(midi);
+  for (const det of [-6, 6]) {
+    playTone(e, { type: 'sawtooth', freq: f, freqEnd: glideTo ? midiToFreq(glideTo) : undefined, start: t, dur, gain, dest: out, attack: 0.06, release: Math.min(0.3, dur * 0.5), detune: det, vibrato: { rate: 6, depth: f * 0.008, delay: 0.1 }, filter: { type: 'lowpass', freq: 3800, q: 3 }, send: { node: e.echoSend, gain: 0.5 } });
+  }
+};
+
 const RECIPES: Record<SfxName, Recipe> = {
   punch: (e, t, o) => {
     playNoise(e, { start: t, dur: 0.09, gain: 0.5, dest: o, filter: 'bandpass', freq: 1900, freqEnd: 500, q: 1.2 });
@@ -90,6 +98,9 @@ const RECIPES: Record<SfxName, Recipe> = {
     [72, 76, 79, 84].forEach((m) =>
       playTone(e, { type: 'pulse', freq: midiToFreq(m), start: end, dur: 0.9, gain: 0.06, dest: o, vibrato: { rate: 6, depth: 6, delay: 0.2 }, release: 0.5 }));
     playTone(e, { type: 'triangle', freq: midiToFreq(48), start: end, dur: 0.9, gain: 0.2, dest: o, release: 0.5 });
+    // Triumphant violin soaring over the fanfare.
+    violin(e, 79, t, notes.length * step, 0.035, o);
+    violin(e, 84, end, 1.1, 0.045, o);
   },
   lose: (e, t, o) => {
     // Sad trombone: wah... wah... wah... wahhhhh
@@ -103,6 +114,10 @@ const RECIPES: Record<SfxName, Recipe> = {
       });
       at += d;
     }
+    // A sad violin weeping along: slow falling notes ending in a droopy glide.
+    violin(e, 79, t, 0.62, 0.035, o);
+    violin(e, 77, t + 0.64, 0.62, 0.035, o);
+    violin(e, 76, t + 1.28, 1.0, 0.04, o, 71);
   },
   vsStinger: (e, t, o) => {
     playNoise(e, { start: t, dur: 0.5, gain: 0.3, dest: o, filter: 'bandpass', freq: 300, freqEnd: 5000, q: 2, attack: 0.35 });

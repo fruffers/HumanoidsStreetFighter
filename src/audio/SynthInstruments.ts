@@ -49,6 +49,19 @@ export class SynthInstruments {
       case 'piano':
         this.piano(ev.midi, t, ev.vel * 0.75, bus.out);
         break;
+      case 'kick':
+        // Soft, round kick: a gentle sine thump (no click), and it pumps the pads.
+        playTone(this.e, { type: 'sine', freq: 120, freqEnd: 45, start: t, dur: 0.2, gain: 0.38 * ev.vel, dest: bus.out, attack: 0.004, release: 0.15 });
+        bus.pump.gain.setValueAtTime(0.3, t);
+        bus.pump.gain.linearRampToValueAtTime(1, t + stepDur * 3);
+        break;
+      case 'violin': {
+        const vf = midiToFreq(ev.midi);
+        for (const det of [-6, 6]) {
+          playTone(this.e, { type: 'sawtooth', freq: vf, start: t, dur: dur * 0.97, gain: 0.03 * ev.vel, dest: bus.out, attack: 0.12, release: 0.25, detune: det, vibrato: { rate: 6, depth: vf * 0.008, delay: 0.2 }, filter: { type: 'lowpass', freq: 3600, q: 3 }, send: { node: this.e.echoSend, gain: 0.4 } });
+        }
+        break;
+      }
       case 'pulse': {
         // Silent sidechain trigger: duck the pads/arps on every beat for that EDM pump.
         const g = bus.pump.gain;

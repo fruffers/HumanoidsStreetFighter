@@ -30,6 +30,10 @@ export interface SongSpec {
   stabs?: boolean;
   /** Piano synth accompaniment: flowing broken chords, chords + scale runs, or epic block chords. */
   piano?: 'arpeggio' | 'runs' | 'chords' | 'house';
+  /** A soft, round kick drum on every beat (used only by the victory themes). */
+  softKick?: boolean;
+  /** A soaring electric-violin counter-melody in long notes over the chords. */
+  violin?: boolean;
   /** Optional song structure: each section overrides the base spec for its bars. */
   sections?: Partial<SongSpec>[];
 }
@@ -99,6 +103,8 @@ function danceable(spec: Omit<SongSpec, 'id'>): Omit<SongSpec, 'id'> {
     bass: spec.genre === 'EPIC' ? 'drive' : 'offbeat',
     piano: 'house',
     pulse: true,
+    softKick: true,
+    violin: true,
     pad: true,
     arp: spec.arp || 'octaves',
     swing: undefined,
@@ -123,10 +129,10 @@ function arrange(spec: SongSpec): SongSpec {
   return {
     ...spec,
     sections: [
-      { progression: p.slice(0, 4), seed: s + 11, leadDensity: spec.leadDensity * 0.55, arp: false, stabs: false, power: false },
+      { progression: p.slice(0, 4), seed: s + 11, leadDensity: spec.leadDensity * 0.55, arp: false, stabs: false, power: false, violin: false },
       { progression: p, seed: s },
       { progression: rotated, seed: s + 23, lead: VERSE_B_LEAD[spec.lead], arp: spec.arp === 'octaves' ? 'bounce' : 'octaves', stabs: false },
-      { progression: [3, 4, 3, 4], seed: s + 37, lead: 'piano', leadDensity: 0.62, piano: 'runs', bass: 'none', arp: false, pulse: false, power: false, stabs: false },
+      { progression: [3, 4, 3, 4], seed: s + 37, lead: 'piano', leadDensity: 0.62, piano: 'runs', bass: 'none', arp: false, pulse: false, power: false, stabs: false, softKick: false },
       { progression: [3, 4, 5, 6], seed: s + 41, leadDensity: Math.min(0.8, spec.leadDensity + 0.15), arp: 'up', stabs: true },
       { progression: p, seed: s, lead: CHORUS_LEAD[spec.lead], power: true, stabs: true, arp: spec.arp || 'octaves' },
     ],
