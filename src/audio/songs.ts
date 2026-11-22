@@ -43,6 +43,10 @@ export const SONGS: Record<string, SongSpec> = {
     id: 'riverside', bpm: 116, root: 67, scale: MAJOR, progression: [0, 2, 3, 4, 0, 2, 3, 0],
     seed: 55, lead: 'triangle', leadDensity: 0.48, drums: 'halftime', bass: 'walking', arp: true, pad: true,
   },
+  pub: {
+    id: 'pub', bpm: 112, root: 65, scale: MAJOR, progression: [0, 3, 0, 4, 5, 3, 1, 4],
+    seed: 77, lead: 'triangle', leadDensity: 0.52, drums: 'pop', bass: 'walking', arp: false, pad: true, swing: 0.18,
+  },
   moon: {
     id: 'moon', bpm: 128, root: 69, scale: MINOR, progression: [0, 5, 2, 6, 0, 5, 3, 4],
     seed: 66, lead: 'sawtooth', leadDensity: 0.5, drums: 'four', bass: 'pump', arp: true, pad: true,

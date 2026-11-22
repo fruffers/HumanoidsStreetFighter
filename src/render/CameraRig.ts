@@ -19,6 +19,21 @@ export class CameraRig {
   private shake = 0;
   private aspect = 16 / 9;
 
+  /** -1..1: camera position across the stage (for background parallax). */
+  get panX(): number {
+    return clamp(this.x / GAME.stageHalfWidth, -1, 1);
+  }
+
+  /** 0..1: 1 when zoomed fully in. */
+  get zoom(): number {
+    return clamp((MAX_VIEW - this.viewH) / (MAX_VIEW - MIN_VIEW), 0, 1);
+  }
+
+  /** 0..1: how far the camera has risen to follow a jump. */
+  get lift(): number {
+    return clamp((this.bottom + GROUND_MARGIN * this.viewH) / this.viewH, 0, 1);
+  }
+
   setAspect(aspect: number): void {
     this.aspect = aspect;
   }

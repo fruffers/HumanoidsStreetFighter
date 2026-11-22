@@ -57,11 +57,12 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation; labels: [string
         if (hp >= lag.current[i]) lag.current[i] = hp;
         else lag.current[i] = Math.max(hp, lag.current[i] - dt * 0.35);
         if (r.health) {
-          r.health.style.transform = `scaleX(${hp})`;
+          r.health.style.transform = `scaleX(${Math.max(0.001, hp)})`;
           r.health.classList.toggle('danger', hp < 0.25);
         }
-        if (r.lag) r.lag.style.transform = `scaleX(${lag.current[i]})`;
-        if (r.meter) r.meter.style.transform = `scaleX(${f.meter / GAME.maxMeter})`;
+        if (r.lag) r.lag.style.transform = `scaleX(${Math.max(0.001, lag.current[i])})`;
+        // Never exactly 0: a degenerate scale forces an expensive HUD repaint when it first grows.
+        if (r.meter) r.meter.style.transform = `scaleX(${Math.max(0.001, f.meter / GAME.maxMeter)})`;
         if (r.meterBox) r.meterBox.classList.toggle('full', f.meter >= GAME.maxMeter);
         if (r.pips) Array.from(r.pips.children).forEach((p, k) => p.classList.toggle('won', k < f.roundWins));
       });

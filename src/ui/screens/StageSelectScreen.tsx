@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { GameMode } from '../../core/types';
 import { pick } from '../../core/math';
-import { STAGES } from '../../data/stages';
-import { renderStageThumbnail } from '../../render/stages/StageArt';
+import { STAGES, stageThumbUrl } from '../../data/stages';
 import { useMusic } from '../hooks';
 import { useMenuNav, useServices } from '../services';
 
@@ -19,25 +18,7 @@ const OPTIONS = [...STAGES.map((s) => s.id), 'random'];
 export function StageSelectScreen({ initial, onBack, onDone }: Props) {
   const { audio } = useServices();
   const [index, setIndex] = useState(Math.max(0, OPTIONS.indexOf(initial)));
-  const [thumbs, setThumbs] = useState<Record<string, string>>({});
   useMusic('select');
-
-  useEffect(() => {
-    // Paint thumbnails one per frame so the screen appears instantly.
-    let cancelled = false;
-    let i = 0;
-    const next = () => {
-      if (cancelled || i >= STAGES.length) return;
-      const s = STAGES[i++];
-      const url = renderStageThumbnail(s.id, 480, 270);
-      setThumbs((t) => ({ ...t, [s.id]: url }));
-      requestAnimationFrame(next);
-    };
-    requestAnimationFrame(next);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const choose = (i: number) => {
     audio.sfx.play('confirm');
@@ -69,7 +50,7 @@ export function StageSelectScreen({ initial, onBack, onDone }: Props) {
           return (
             <button key={id} className={`stage-card ${i === index ? 'active' : ''}`} onMouseEnter={() => setIndex(i)} onClick={() => choose(i)}>
               <div className="stage-thumb">
-                {s ? (thumbs[id] ? <img src={thumbs[id]} alt={s.name} /> : <div className="thumb-loading">Painting…</div>) : <div className="thumb-random">?</div>}
+                {s ? <img src={stageThumbUrl(s)} alt={s.name} /> : <div className="thumb-random">?</div>}
                 {s?.badge && <span className="stage-badge">{s.badge}</span>}
               </div>
               <div className="stage-name">{s?.name ?? 'Surprise Me!'}</div>

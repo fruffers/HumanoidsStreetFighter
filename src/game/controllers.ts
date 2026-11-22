@@ -43,7 +43,9 @@ export class HumanController implements FighterController {
     return {
       dir,
       down: held.down,
-      sprint: this.sprinting,
+      // Sprint: hold the sprint button, or double-tap a direction.
+      sprint: held.sprint || this.sprinting,
+      block: held.block,
       jump: pressed.up,
       punch: pressed.punch,
       kick: pressed.kick,
@@ -106,6 +108,7 @@ export class AIController implements FighterController {
     if (this.hold.dir !== undefined) intent.dir = (this.hold.dir === 0 ? 0 : this.hold.dir === 1 ? toward : -toward) as -1 | 0 | 1;
     if (this.hold.sprint) intent.sprint = true;
     if (this.hold.down) intent.down = true;
+    if (this.hold.block) intent.block = true;
     if (intent.dir === 0 && intent.sprint) intent.dir = toward;
     return intent;
   }
@@ -134,13 +137,14 @@ export class AIController implements FighterController {
       if (Math.random() < p.dodgeChance) {
         this.startPlan([{ at: 0, intent: { jump: true } }]);
         this.holdFor(0.4, { dir: -1 });
-      } else if (Math.random() < p.blockChance) this.holdFor(0.6, { dir: -1 });
+      } else if (Math.random() < p.blockChance) this.holdFor(0.6, { block: true });
       return;
     }
 
     // 2. Opponent attacking nearby: block.
     if (opponent.isAttacking && dist < reach + 0.6 && Math.random() < p.blockChance) {
-      this.holdFor(0.35, { dir: -1, down: opponent.move?.kind === 'kick' && Math.random() < 0.3 });
+      // Sometimes raise the guard, sometimes just hold back.
+      this.holdFor(0.4, Math.random() < 0.55 ? { block: true } : { dir: -1 });
       return;
     }
 
@@ -165,10 +169,12 @@ export class AIController implements FighterController {
       const usePunch = dist < punchReach && Math.random() < 0.55;
       const combo = Math.random() < p.comboChance;
       const button: keyof FighterIntent = usePunch ? 'punch' : 'kick';
+      const other: keyof FighterIntent = usePunch ? 'kick' : 'punch';
       const steps: Plan = [{ at: 0, intent: { [button]: true } }];
       if (combo) {
-        steps.push({ at: 0.14, intent: { [button]: true } });
-        if (Math.random() < 0.6) steps.push({ at: 0.3, intent: { [button]: true } });
+        // Kombo strings – sometimes mixing punches and kicks.
+        steps.push({ at: 0.14, intent: { [Math.random() < 0.3 ? other : button]: true } });
+        if (Math.random() < 0.7) steps.push({ at: 0.3, intent: { [Math.random() < 0.3 ? other : button]: true } });
       } else if (Math.random() < 0.25) {
         steps[0].intent.down = true; // uppercut / spin kick
       }
@@ -179,7 +185,11 @@ export class AIController implements FighterController {
     // 6. Too far: close the gap (sometimes with a jump-in).
     if (dist >= reach) {
       if (dist > 2.2 && Math.random() < 0.08 * p.aggression) {
-        this.startPlan([{ at: 0, intent: { jump: true } }, { at: 0.3, intent: { kick: true } }]);
+        // Jump in (sometimes with a double jump) and kick on the way down.
+        const dbl = Math.random() < 0.4;
+        this.startPlan(dbl
+          ? [{ at: 0, intent: { jump: true } }, { at: 0.22, intent: { jump: true } }, { at: 0.5, intent: { kick: true } }]
+          : [{ at: 0, intent: { jump: true } }, { at: 0.3, intent: { kick: true } }]);
         this.holdFor(0.5, { dir: 1 });
       } else {
         this.holdFor(0.25 + Math.random() * 0.35, { dir: 1, sprint: dist > 3.2 && Math.random() < 0.6 });

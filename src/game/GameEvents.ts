@@ -8,6 +8,7 @@ export type AnnounceStyle = 'round' | 'fight' | 'ko' | 'time' | 'perfect' | 'dra
 export interface GameEvents {
   hit: { attacker: PlayerSlot; defender: PlayerSlot; x: number; y: number; damage: number; impact: ImpactKind; blocked: boolean; heavy: boolean };
   combo: { attacker: PlayerSlot; count: number; x: number; y: number };
+  kombo: { attacker: PlayerSlot; name: string; x: number; y: number };
   sfx: { name: SfxName };
   jump: { slot: PlayerSlot; x: number; y: number; double: boolean };
   land: { slot: PlayerSlot; x: number; y: number; hard: boolean };
@@ -17,7 +18,7 @@ export interface GameEvents {
   shockwave: { x: number; y: number };
   clash: { x: number; y: number };
   ko: { loser: PlayerSlot };
-  announce: { text: string; style: AnnounceStyle; voice?: string };
+  announce: { text: string; style: AnnounceStyle };
   roundStart: { round: number };
   roundOver: { winner: PlayerSlot | null };
   matchOver: { winner: PlayerSlot };

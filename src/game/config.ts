@@ -8,7 +8,7 @@ export const GAME = {
   roundsToWin: 2,
   maxRounds: 5,
   maxMeter: 100,
-  inputBuffer: 0.15,
+  inputBuffer: 0.22,
   doubleTapWindow: 0.26,
   hitstopLight: 0.06,
   hitstopHeavy: 0.13,

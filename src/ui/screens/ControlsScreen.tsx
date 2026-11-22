@@ -5,19 +5,23 @@ import { useDevices, useFrame, useMenuNav, useServices } from '../services';
 
 const KEY_ROWS: [string, string, string, string][] = [
   ['Move', 'A / D', '← / →', 'D-pad / Left stick'],
-  ['Jump (tap again to double jump)', 'W', '↑', 'Up or Y / △'],
+  ['Jump', 'W', '↑', 'Up or Y / △'],
+  ['DOUBLE JUMP (jump again in mid-air)', 'W, W', '↑, ↑', 'Y, Y'],
+  ['SPRINT (hold) – or double-tap forward', 'Left Shift', 'K or Numpad 5', 'RB'],
+  ['BLOCK (hold) – or hold back', 'Q', 'L or Numpad 0', 'LB / LT'],
   ['Crouch', 'S', '↓', 'Down'],
-  ['Punch', 'F', 'Numpad 1 or ,', 'X / □  (or LB)'],
-  ['Kick', 'G', 'Numpad 2 or .', 'A / ✕  (or LT)'],
-  ['SUPER (when bar is full)', 'H  or  F+G', 'Numpad 3 or /', 'B / ○, RB, RT'],
+  ['Punch', 'F', 'Numpad 1 or ,', 'X / □'],
+  ['Kick', 'G', 'Numpad 2 or .', 'A / ✕'],
+  ['KOMBO (3 quick presses, mix freely)', 'F F F / G G G / F G F', ', , , / . . .', 'X X X / A A A'],
+  ['SUPER (when bar is full)', 'H  or  F+G', 'Numpad 3 or /', 'B / ○, RT'],
   ['Pause', 'Esc', 'Numpad Enter', 'Start'],
 ];
 
 const TIPS = [
-  'Double-tap forward to SPRINT. Punch or kick while sprinting for a dash attack!',
-  'Press punch or kick repeatedly for 3-hit combos (Straight → Hook → Uppercut).',
-  'Down + Punch = rising uppercut (great anti-air). Down + Kick = spinning kick.',
-  'Hold BACK (away from your opponent) to block. Blocking still fills your super bar.',
+  'SPRINT: hold Sprint (or double-tap forward). Punch or kick while sprinting for a dash attack!',
+  'KOMBOS: press punch/kick 3 times quickly. Mix them up for named kombos like "ONE-TWO-BOOT" – the finisher does bonus damage!',
+  'BLOCK: hold Block to raise a shield, or just hold back. Blocking still fills your super bar.',
+  'DOUBLE JUMP: press jump again in mid-air. Down + Punch = uppercut anti-air. Down + Kick = spinning kick.',
   'Landing hits fills your SUPER bar. Supers are beams, dashes or ground-quakes – jump over quakes!',
   'Taller robots reach further; tiny robots are harder to hit. Every robot is its real-life height.',
   'Press M at any time to toggle sound.',

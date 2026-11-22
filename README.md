@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-13 real-world humanoid robots fight at their **true relative heights** across four hand-painted stages: Wantage Marketplace, The Old Mill, Wantage Riverside and The Moon. You can play 1 player vs CPU or 2 players on one screen, using keyboard and/or gamepads.
+13 real-world humanoid robots fight at their **true relative heights** across five Wantage-themed stages, including one on the Moon. You can play 1 player vs CPU or 2 players on one screen, using keyboard and/or gamepads.
 
 ---
 
@@ -22,7 +22,10 @@ npm run build
 npm run preview    # serves dist/ on http://localhost:4173
 ```
 
-`npm run dev` and `npm run build` first run `scripts/prepare-sprites.mjs`. It copies the robot pose images from `Resources/` into `public/sprites/` unchanged and measures each one (see *Sprite pipeline* below).
+`npm run dev` and `npm run build` first run `npm run prepare-assets`, which does two things:
+
+- `scripts/prepare-sprites.mjs` copies the robot pose images from `Resources/` into `public/sprites/` unchanged and measures each one (see *Sprite pipeline* below).
+- `scripts/prepare-backgrounds.mjs` re-encodes the pictures in `Resources/Backgrounds/` to WebP (full size plus a thumbnail) in `public/backgrounds/`. This cuts them from about 17 MB to about 3 MB.
 
 > **No backend is needed.** Everything (game logic, art, music, sound) runs client-side, so Java Spring Boot was not required. If online leaderboards or accounts are wanted later, a small Spring Boot API could be added without touching the game code.
 
@@ -30,40 +33,61 @@ npm run preview    # serves dist/ on http://localhost:4173
 
 ## How to play
 
+A reminder of every control is shown **across the top of the screen during fights**.
+
 | Action | Player 1 keys | Player 2 keys | Gamepad |
 |---|---|---|---|
 | Move | A / D | ← / → | D-pad / left stick |
-| Jump (tap again in the air = double jump) | W | ↑ | Up or Y / △ |
+| Jump | W | ↑ | Up or Y / △ |
+| **Double jump** (jump again in mid-air) | W, W | ↑, ↑ | Y, Y |
+| **Sprint** (hold), or double-tap forward | Left Shift | K or Numpad 5 | RB |
+| **Block** (hold), or hold back | Q | L or Numpad 0 | LB / LT |
 | Crouch | S | ↓ | Down |
-| Punch | F | Numpad 1 or `,` | X / □ (or LB) |
-| Kick | G | Numpad 2 or `.` | A / ✕ (or LT) |
-| **Super** (when the bar is full) | H, or F+G together | Numpad 3 or `/` | B / ○, RB, RT |
+| Punch | F | `,` or Numpad 1 | X / □ |
+| Kick | G | `.` or Numpad 2 | A / ✕ |
+| **Kombo** (3 quick presses, mix freely) | F F F, G G G, F G F… | `, , ,`, `. . .`… | X X X, A A A… |
+| **Super** (when the bar is full) | H, or F+G together | `/` or Numpad 3 | B / ○, RT |
 | Pause | Esc | Numpad Enter | Start |
-| Menu confirm / back | F, Enter, Space / Esc | Numpad 1 / Numpad 0 | A / B |
-
-- **Sound:** press **M** (or click the speaker icon) to toggle sound. Browsers only start audio after a key press or click, so press a key on the title screen.
-- **Gamepads:** with the standard mapping, the first pad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
+| Menu confirm / back | F, Enter, Space / Esc | `,` / Numpad 0 | A / B |
 
 **Moves**
-- Press punch or kick repeatedly for 3-hit strings: Straight → Hook → Uppercut, and Front → Side → Spinning kick.
+- **Kombos:** each punch or kick during an attack chains into the next step. The 3rd step is always a knockdown finisher: punch → uppercut, kick → spinning kick.
+  - If all three hits land, you get a named **KOMBO** with bonus damage and extra super meter. Mix punches and kicks for different names: *PUNCH-O-MATIC*, *KICK-TASTIC*, *ONE-TWO-BOOT*, *NUTS & BOLTS*, *BOLT SANDWICH*…
+  - Hit counters ("3 HITS!") show on the attacker's side of the screen.
+- **Block:** hold Block to raise a glowing shield, or just hold away from your opponent. Blocked hits do only chip damage and still build super meter.
+- **Sprint:** hold Sprint (or double-tap a direction) to run either way. Attacking while sprinting gives a dash attack.
+- **Double jump:** press jump again in mid-air.
 - **Down + Punch** = rising uppercut (anti-air). **Down + Kick** = spinning knockdown kick.
-- **Double-tap forward** to sprint. Attacking while sprinting gives a dash attack.
-- **Hold back** (away from your opponent) to block. Blocking still builds super meter.
-- **Supers** come in three flavours: *beam* (a projectile such as Pepper's heart or K1's football), *rush* (a dash into a 3-hit flurry) and *quake* (a ground slam whose shockwaves you dodge by jumping).
+- **Supers** come in three flavours:
+  - *beam:* a projectile such as Pepper's heart or K1's football
+  - *rush:* a dash into a 3-hit flurry
+  - *quake:* a ground slam whose shockwaves you dodge by jumping
 - Matches are best of 3 rounds with a 60-second timer. You pick robots before every fight, and the result screen offers Rematch / Change Robots / Title.
+
+Press **M** (or click the speaker icon) to toggle sound. Browsers only start audio after a key press or click, so press a key on the title screen.
+
+With the standard mapping, the first gamepad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
 
 ---
 
 ## Features
 
-- **Screens:** title screen with the whole roster lined up at real heights → character select (stats, bio, height ruler beside a 175 cm human silhouette) → stage select → **VS screen** → fight → **win/lose screen** (confetti or sad trombone, plus a victory quote).
-- **Fight presentation:** health bars with a trailing damage bar, super bars that flash "READY!", round stars, timer, comic labels (**THWACK!**, **BONK!**, **KA-BLAMMO!!**), combo counters, super cut-in banners, screen flashes, hit-stop, camera shake, slow-motion KOs, flying bolts, screws and gears, dust puffs, and sprint after-images.
+- **Screens:**
+  - title screen with the whole roster lined up at real heights
+  - character select, with stats, bio, and a height ruler beside a 175 cm human silhouette
+  - stage select
+  - **VS screen**
+  - fight
+  - **win/lose screen**, with confetti or a sad trombone, plus a victory quote
+- **Fight presentation:**
+  - health bars with a trailing damage bar, super bars that flash "READY!", round stars, timer, and the on-screen controls strip
+  - comic labels (**THWACK!**, **BONK!**, **KA-BLAMMO!!**), kombo banners, super cut-in banners
+  - screen flashes, hit-stop, camera shake, slow-motion KOs
+  - flying bolts, screws and gears, dust puffs, sprint after-images
 - **Audio:** everything is synthesised live with the Web Audio API, so there are no licensing issues.
-  - Six original chiptune songs (title, select, and one per stage).
-  - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
-  - A cheerful announcer using the browser's speech synthesis.
-- **CPU opponent** with Easy / Normal / Hard settings. It approaches, strings combos, blocks, anti-airs, dodges supers and uses its own super.
-- **The Moon** has low gravity, so jumps are floaty.
+  - Seven original chiptune songs: title, select, and one per stage.
+  - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, kombo, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
+- **CPU opponent** with Easy / Normal / Hard settings. It walks in, strings (sometimes mixed) kombos, guards, double-jumps in, anti-airs, dodges supers and uses its own super.
 
 ## Roster
 
@@ -71,13 +95,13 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 
 | Robot | Height | Nickname | Super |
 |---|---|---|---|
+| Atlas | 190 cm | The Parkour Pro | Parkour Pulveriser (quake) |
 | Ameca | 187 cm | The Queen of Side-Eye | The Ultimate Side-Eye (beam) |
 | Unitree H2 ★ | 182 cm | The Graceful Giant | Firmware Upgrade Cannon (beam) |
 | Unitree H1 ★ | 180 cm | The Marathon Machine | Marathon Meteor (rush) |
-| Unitree H2-X | 180 cm* | The eXtra Spicy One | X-Treme X-Plosion (quake) |
 | UBTECH Walker S2 | 176 cm | The Battery-Swapping Beast | Hot-Swap Overdrive (rush) |
 | Digit | 175 cm | The Warehouse Warrior | Tote-ally Wrecked (quake) |
-| Atlas | 152 cm* | The Parkour Pro | Parkour Pulveriser (quake) |
+| Unitree H2-X | 170 cm | The eXtra Spicy One | X-Treme X-Plosion (quake) |
 | Unitree G1 ★ | 132 cm | The Kung Fu Kid | Kung Fu Cyclone (rush) |
 | G1 Boxing ★ | 132 cm | The Pocket Puncher | Knockout Haymaker (rush) |
 | Pepper | 121 cm | The Emotional Damage Dealer | Emotional Damage (heart beam) |
@@ -85,17 +109,24 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | Booster K1 | 95 cm | The Penalty Kick Prodigy | Golden Goal (football beam) |
 | NAO | 58 cm | The Tiny Professor | Pop Quiz Blast (star beam) |
 
-★ = sold by Autodiscovery (shown with a badge in game).
-\* H2-X has no published height, so the manifest's 180 cm estimate is used. Atlas uses Boston Dynamics' ~5 ft figure from the research notes. Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
+★ = sold by Autodiscovery (shown with a badge in game). Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
 
 ## Stages
 
-All backgrounds are painted procedurally in code ([src/render/stages/](src/render/stages/)), based on the Research references and drawn in a bright, cel-shaded, cute style with cyberpunk neon accents. The reference photos are not shipped: the riverside one is a watermarked stock image.
+The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each is cover-fitted to the screen and pans and zooms gently with the camera for a parallax feel.
 
-- **Wantage Marketplace:** Georgian red-brick terraces, the King Alfred statue (with a pigeon), green-and-white striped flower stalls, bunting, cheering fans and robot dogs.
-- **The Old Mill:** banded Victorian brickwork, slate roof, white gabled dormer, red lamp, the brook, fairy lights, a sunset sky and the road's **SLOW** marking.
-- **Wantage Riverside:** the Letcombe Brook, black iron railings, an iron footbridge, willows, lily pads and a family of ducks.
-- **The Moon:** Wantage Moon Base, lunar lander, Autodiscovery flag, Earth-rise, and low gravity.
+| Stage | Picture | Notes |
+|---|---|---|
+| Wantage Marketplace | CyberPunkWantage | Neon market night beneath King Alfred's statue |
+| King Alfred's Head | KingAlfredsHead | The pub garden: fairy lights, benches, blossom tree |
+| The Old Mill | OldMill | Victorian brick mill at sunset |
+| Wantage Riverside | CyberPunkRiver | Glowing river walk |
+| The Moon | Moon | Lunar outpost L-01, **low gravity** |
+
+To add or swap a stage:
+
+1. Drop a picture into `Resources/Backgrounds/`.
+2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `alignY` chooses which part of the picture to keep when cropping (0 = top, 1 = bottom).
 
 ---
 
@@ -106,31 +137,30 @@ src/
   core/      types, EventBus, FrameClock (single rAF loop), math helpers
   data/      robots, stages, comic words, sprite metadata (pure data)
   input/     keyboard halves, gamepads, InputHub (device→player routing), MenuNavigator
-  audio/     AudioEngine graph, Synth voices, SoundEffects, Composer + MusicPlayer, Announcer
-  game/      pure simulation: Fighter, moves, supers, CombatSystem, MatchDirector,
-             controllers (Human / AI), FightSimulation (no DOM, no Three.js)
-  render/    Three.js: FightRenderer, CameraRig, FighterView (outline shader),
-             StageView (parallax), EffectsSystem, FxTextures, stages/* (painters)
-  ui/        React screens, HUD, services context, audio binder
+  audio/     AudioEngine graph, Synth voices, SoundEffects, Composer + MusicPlayer
+  game/      pure simulation: Fighter (states, kombo chains, guard), moves, supers,
+             CombatSystem, MatchDirector, controllers (Human / AI), FightSimulation
+  render/    Three.js: FightRenderer, CameraRig, FighterView (outline shader + guard shield),
+             StageView (backdrop), EffectsSystem, FxTextures
+  ui/        React screens, HUD, controls strip, services context, audio binder
 ```
 
 How SOLID is applied:
 
 - **Single responsibility:** each concern sits in its own class.
-  - `CombatSystem` resolves hits, `MatchDirector` runs rounds and the timer, `CameraRig` frames the action, and `FighterView` draws one fighter.
+  - `CombatSystem` resolves hits and kombos, `MatchDirector` runs rounds and the timer, `CameraRig` frames the action, and `FighterView` draws one fighter.
   - `InputHub` routes devices to players, and `AudioBinder` turns game events into sounds.
 - **Open/closed:** you can add content without editing the engine.
-  - A new robot is a data entry in `robots.ts`.
-  - A new stage is a new `StageArtist` registered in `StageArt.ts`.
+  - A new robot is a data entry in `robots.ts`, and a new stage is a picture plus a data entry in `stages.ts`.
   - A new super type is a new `SuperMove` strategy in `supers.ts`.
-  - A new song is a `SongSpec` in `songs.ts`.
+  - A new song is a `SongSpec` in `songs.ts`, and a new kombo name is a line in `CombatSystem`.
 - **Liskov substitution:** these sets are interchangeable behind their interfaces.
   - `HumanController` and `AIController` both implement `FighterController`.
   - `KeyboardDevice` and `GamepadDevice` both implement `InputDevice`.
   - `Projectile` and `Shockwave` both implement `Hazard`.
 - **Interface segregation:** each consumer sees only what it needs.
   - Fighters see a small `FighterWorld`, and controllers see a read-only `ControllerContext`.
-  - Audio is split into `SoundEffectPlayer`, `MusicService` and `Announcer`.
+  - Audio is split into `SoundEffectPlayer` and `MusicService`.
 - **Dependency inversion:**
   - The simulation publishes typed events on an `EventBus`. Rendering, UI and audio subscribe to it, so the game logic never imports Three.js, React or Web Audio.
   - React screens receive their services (input, audio, clock) through context rather than creating them.
@@ -150,8 +180,7 @@ At runtime every robot is scaled so its standing idle pose equals its real heigh
 
 ### Dev helpers (dev server only)
 
-- `/?debug=stages` shows a gallery of all four painted stages.
 - `/?quick=1&mode=versus&p1=nao&p2=ameca&stage=moon&cpu=hard` jumps straight into a fight.
-- `window.__sim` and `window.__services` are exposed for console tinkering.
+- `window.__sim`, `window.__services` and `window.__renderer` are exposed for console tinkering.
 
 `npm run typecheck` runs the TypeScript compiler in strict mode.

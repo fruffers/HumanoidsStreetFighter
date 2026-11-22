@@ -34,10 +34,8 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   useEffect(() => {
     audio.music.stop(0.2);
     audio.sfx.play(playerLost ? 'lose' : 'win');
-    const say = window.setTimeout(() => audio.announcer.say(playerLost ? `You lose! ${winBot.name} wins!` : `${winBot.name} wins!`, { excited: true }), 300);
     const music = window.setTimeout(() => audio.music.play('select'), 3200);
     return () => {
-      window.clearTimeout(say);
       window.clearTimeout(music);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

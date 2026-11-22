@@ -4,7 +4,7 @@ import { midiToFreq, playNoise, playTone } from './Synth';
 export type SfxName =
   | 'punch' | 'kick' | 'heavy' | 'block' | 'jump' | 'doubleJump' | 'land' | 'whoosh'
   | 'superCharge' | 'superRelease' | 'ko' | 'select' | 'confirm' | 'back' | 'win' | 'lose'
-  | 'vsStinger' | 'bell' | 'projectile' | 'shockwave' | 'tick';
+  | 'vsStinger' | 'bell' | 'projectile' | 'shockwave' | 'tick' | 'kombo';
 
 export interface SoundEffectPlayer {
   play(name: SfxName): void;
@@ -122,6 +122,12 @@ const RECIPES: Record<SfxName, Recipe> = {
   shockwave: (e, t, o) => {
     thump(e, t, o, 90, 30, 0.5, 1);
     playNoise(e, { start: t, dur: 0.6, gain: 0.45, dest: o, filter: 'lowpass', freq: 1200, freqEnd: 150 });
+  },
+  kombo: (e, t, o) => {
+    // Rising sparkly arpeggio + crash: a kombo landed!
+    [72, 76, 79, 84, 88, 91].forEach((m, i) =>
+      playTone(e, { type: 'pulse', freq: midiToFreq(m), start: t + i * 0.045, dur: 0.1, gain: 0.08, dest: o }));
+    playNoise(e, { start: t, dur: 0.5, gain: 0.18, dest: o, filter: 'highpass', freq: 5000 });
   },
   tick: (e, t, o) => {
     playTone(e, { type: 'square', freq: 1760, start: t, dur: 0.03, gain: 0.05, dest: o });

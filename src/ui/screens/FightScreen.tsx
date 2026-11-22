@@ -9,6 +9,7 @@ import { FightSimulation } from '../../game/FightSimulation';
 import type { AnnounceStyle } from '../../game/GameEvents';
 import { FightRenderer, loadFightAssets } from '../../render/FightRenderer';
 import { bindFightAudio } from '../AudioBinder';
+import { ControlsStrip } from '../components/ControlsStrip';
 import { Hud, type HudHandle } from '../components/Hud';
 import { Portrait } from '../components/RobotSprite';
 import { useMusic } from '../hooks';
@@ -67,9 +68,18 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
 
       const addLabel = (text: string, color: string, x: number, y: number, size: number, kind: string) => {
         const p = renderer.project(x, y);
-        const label: Label = { id: nextId++, text, color, x: p.x + randRange(-20, 20), y: p.y + randRange(-30, 10), rot: randRange(-16, 16), size, kind };
-        setLabels((ls) => [...ls.slice(-7), label]);
-        window.setTimeout(() => setLabels((ls) => ls.filter((l) => l.id !== label.id)), 950);
+        const host = hostRef.current!;
+        const w = host.clientWidth;
+        const h = host.clientHeight;
+        // Kombo names go big in the middle; hit counters sit on the attacker's side; impacts pop at the hit.
+        const pos = kind === 'kombo' ? { x: w / 2, y: h * 0.3, rot: -4 }
+          : kind.startsWith('combo') ? { x: kind === 'combo0' ? w * 0.16 : w * 0.84, y: h * 0.32, rot: kind === 'combo0' ? -6 : 6 }
+          : { x: p.x + randRange(-20, 20), y: p.y + randRange(-30, 10), rot: randRange(-16, 16) };
+        const label: Label = { id: nextId++, text, color, x: pos.x, y: pos.y, rot: pos.rot, size, kind };
+        // Only one hit counter / kombo banner at a time per slot.
+        const unique = kind === 'kombo' || kind.startsWith('combo');
+        setLabels((ls) => [...ls.filter((l) => !(unique && l.kind === kind)).slice(-7), label]);
+        window.setTimeout(() => setLabels((ls) => ls.filter((l) => l.id !== label.id)), kind === 'kombo' ? 1400 : 950);
       };
       const ev = simulation.events;
       cleanups.push(
@@ -78,7 +88,11 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
           addLabel(w.text, w.color, h.x, h.y + 0.25, h.blocked ? 0.7 : h.heavy ? 1.35 : 1, h.blocked ? 'block' : 'hit');
           if (h.heavy && !h.blocked) setFlash((f) => f + 1);
         }),
-        ev.on('combo', (c) => addLabel(`${c.count} HIT COMBO!`, PLAYER_COLORS[c.attacker].main, c.x, c.y + 0.3, 0.8, 'combo')),
+        ev.on('combo', (c) => addLabel(`${c.count} HITS!`, PLAYER_COLORS[c.attacker].main, c.x, c.y, 0.9, `combo${c.attacker}`)),
+        ev.on('kombo', (k) => {
+          addLabel(k.name, PLAYER_COLORS[k.attacker].main, k.x, k.y + 0.4, 1.05, 'kombo');
+          setFlash((x) => x + 1);
+        }),
         ev.on('announce', (a) => setAnnounce({ id: nextId++, text: a.text, style: a.style })),
         ev.on('superStart', ({ slot }) => {
           const f = simulation.fighters[slot];
@@ -148,10 +162,11 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     <div className={`screen fight-screen stage-${stage.id}`}>
       <div className="fight-host" ref={hostRef} />
       {!sim && <div className="loading">Booting robots… 🤖</div>}
+      <ControlsStrip mode={setup.mode} />
       {sim && <Hud ref={hudRef} sim={sim} labels={playerLabels} />}
       <div className="labels-layer">
         {labels.map((l) => (
-          <div key={l.id} className={`comic-label ${l.kind}`} style={{ left: l.x, top: l.y, ['--rot' as string]: `${l.rot}deg`, ['--size' as string]: l.size, ['--fill' as string]: l.color }}>
+          <div key={l.id} className={`comic-label ${l.kind.startsWith('combo') ? 'combo' : l.kind}`} style={{ left: l.x, top: l.y, ['--rot' as string]: `${l.rot}deg`, ['--size' as string]: l.size, ['--fill' as string]: l.color }}>
             <span>{l.text}</span>
           </div>
         ))}
@@ -178,7 +193,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold back to block · Double-tap forward to sprint · Down+Punch = uppercut</div>
+            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO</div>
           </div>
         </div>
       )}

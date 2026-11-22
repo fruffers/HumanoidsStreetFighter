@@ -5,11 +5,11 @@
   "description": "Autodiscovery: Humanoids Smash Down! - a cute 2D robot fighting game",
   "type": "module",
   "scripts": {
-    "prepare-sprites": "node scripts/prepare-sprites.mjs",
-    "dev": "npm run prepare-sprites && vite",
-    "build": "npm run prepare-sprites && tsc -b && vite build",
+    "dev": "npm run prepare-assets && vite",
+    "build": "npm run prepare-assets && tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "prepare-assets": "node scripts/prepare-sprites.mjs && node scripts/prepare-backgrounds.mjs"
   },
   "dependencies": {
     "@fontsource/bangers": "^5.3.0",
@@ -25,6 +25,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "playwright-core": "^1.65.1",
     "pngjs": "^7.0.0",
+    "sharp": "^0.35.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
   }

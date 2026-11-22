@@ -1,41 +1,30 @@
 import * as THREE from 'three';
-import type { PaintedLayer, StageArt } from './stages/StageArt';
+import { clamp } from '../core/math';
+import type { StageDefinition } from '../data/stages';
 
-interface LayerMesh {
-  layer: PaintedLayer;
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  texture: THREE.CanvasTexture;
-}
+/** Extra zoom applied on top of "cover" so there is room to pan. */
+const PAN_MARGIN = 1.14;
 
-const basic = (map: THREE.Texture) =>
-  new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false });
-
-/** Turns a painted stage into parallax-scrolling planes plus a screen-space sky. */
+/**
+ * Draws a stage's background illustration behind the fighters. The image is
+ * cover-fitted to the screen and gently pans/zooms with the camera for a
+ * parallax feel, so it always fills the view whatever the window shape.
+ */
 export class StageView {
-  readonly sky: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private backdrop: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   readonly darken: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private layers: LayerMesh[] = [];
-  private skyTexture: THREE.CanvasTexture;
-  private time = 0;
+  private imageAspect: number;
 
-  constructor(scene: THREE.Scene, art: StageArt) {
-    this.skyTexture = new THREE.CanvasTexture(art.sky);
-    this.skyTexture.colorSpace = THREE.SRGBColorSpace;
-    this.sky = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(this.skyTexture));
-    this.sky.renderOrder = 0;
-    scene.add(this.sky);
-
-    art.layers.forEach((layer, i) => {
-      const texture = new THREE.CanvasTexture(layer.canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
-      if (layer.spec.drift) texture.wrapS = THREE.RepeatWrapping;
-      const { spec } = layer;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(spec.width, spec.top - spec.bottom), basic(texture));
-      mesh.renderOrder = 1 + i;
-      scene.add(mesh);
-      this.layers.push({ layer, mesh, texture });
-    });
+  constructor(scene: THREE.Scene, private stage: StageDefinition, private texture: THREE.Texture) {
+    const img = texture.image as { width: number; height: number };
+    this.imageAspect = img.width / img.height;
+    const b = stage.backdropBrightness;
+    this.backdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: texture, color: new THREE.Color(b, b, b), depthTest: false, depthWrite: false }),
+    );
+    this.backdrop.renderOrder = 0;
+    scene.add(this.backdrop);
 
     // Full-screen tint used to dim the stage during supers.
     this.darken = new THREE.Mesh(
@@ -46,34 +35,42 @@ export class StageView {
     scene.add(this.darken);
   }
 
-  update(dt: number, camera: THREE.OrthographicCamera, darkness: number): void {
-    this.time += dt;
-    const camX = camera.position.x;
-    const camY = camera.position.y;
-    const viewW = (camera.right - camera.left) / camera.zoom;
-    const viewH = (camera.top - camera.bottom) / camera.zoom;
-    this.sky.position.set(camX, camY, -1);
-    this.sky.scale.set(viewW * 1.02, viewH * 1.02, 1);
-    this.darken.position.set(camX, camY, 0);
+  /**
+   * @param panX  -1..1 how far the camera is towards the stage's left/right edge
+   * @param zoom  0..1 how zoomed-in the camera is (1 = closest)
+   * @param lift  0..1 how far the camera has risen (big jumps)
+   */
+  update(camera: THREE.OrthographicCamera, darkness: number, panX: number, zoom: number, lift: number): void {
+    const viewW = camera.right - camera.left;
+    const viewH = camera.top - camera.bottom;
+    const { x, y } = camera.position;
+    this.backdrop.position.set(x, y, -1);
+    this.backdrop.scale.set(viewW * 1.01, viewH * 1.01, 1);
+    this.darken.position.set(x, y, 0);
     this.darken.scale.set(viewW * 1.1, viewH * 1.1, 1);
     this.darken.material.opacity = darkness * 0.6;
-    for (const { layer, mesh, texture } of this.layers) {
-      const { spec } = layer;
-      mesh.position.set(spec.left + spec.width / 2 + camX * (1 - spec.parallax), (spec.top + spec.bottom) / 2, 0);
-      if (spec.drift) texture.offset.x = (this.time * spec.drift) / spec.width;
-    }
+
+    // Cover-fit: fraction of the image visible in each direction.
+    const screenAspect = viewW / viewH;
+    let fx = 1;
+    let fy = 1;
+    if (screenAspect > this.imageAspect) fy = this.imageAspect / screenAspect;
+    else fx = screenAspect / this.imageAspect;
+    const z = PAN_MARGIN * (1 + clamp(zoom, 0, 1) * 0.12);
+    fx /= z;
+    fy /= z;
+    const t = this.texture;
+    t.repeat.set(fx, fy);
+    const px = 0.5 + clamp(panX, -1, 1) * 0.5;
+    // Texture v runs bottom-up: alignY 1 keeps the bottom of the picture.
+    const align = clamp(this.stage.alignY - clamp(lift, 0, 1) * 0.6, 0, 1);
+    t.offset.set((1 - fx) * px, (1 - fy) * (1 - align));
   }
 
   dispose(): void {
-    this.skyTexture.dispose();
-    this.sky.geometry.dispose();
-    this.sky.material.dispose();
+    this.backdrop.geometry.dispose();
+    this.backdrop.material.dispose();
     this.darken.geometry.dispose();
     this.darken.material.dispose();
-    for (const { mesh, texture } of this.layers) {
-      texture.dispose();
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    }
   }
 }

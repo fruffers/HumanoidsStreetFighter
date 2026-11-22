@@ -27,11 +27,10 @@ export function VsScreen({ setup, onDone }: { setup: MatchSetup; onDone: () => v
 
   useEffect(() => {
     audio.sfx.play('vsStinger');
-    const say = window.setTimeout(() => audio.announcer.say(`${r0.name}... versus... ${r1.name}!`, { excited: true }), 350);
     // Warm up textures and paint the stage while the splash plays.
     const warm = window.setTimeout(() => void loadFightAssets(setup.stageId, setup.robots), 500);
     const end = window.setTimeout(finish, DURATION);
-    return () => [say, warm, end].forEach((t) => window.clearTimeout(t));
+    return () => [warm, end].forEach((t) => window.clearTimeout(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

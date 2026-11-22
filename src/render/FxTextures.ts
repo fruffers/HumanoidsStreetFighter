@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 
 /** Procedurally drawn effect sprites (sparks, puffs, bolts...) shared by all effects. */
-export type FxTextureName =
-  | 'spark' | 'star' | 'puff' | 'ring' | 'bolt' | 'screw' | 'gear' | 'shield' | 'rays' | 'shadow'
-  | 'orb' | 'heart' | 'ball' | 'starShot' | 'wave' | 'speedline';
+export const FX_TEXTURE_NAMES = [
+  'spark', 'star', 'puff', 'ring', 'bolt', 'screw', 'gear', 'shield', 'rays', 'shadow',
+  'orb', 'heart', 'ball', 'starShot', 'wave', 'speedline',
+] as const;
+export type FxTextureName = (typeof FX_TEXTURE_NAMES)[number];
 
 const cache = new Map<string, THREE.Texture>();
 

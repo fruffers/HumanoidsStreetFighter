@@ -114,7 +114,6 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
     let id = TILES[tileIndex];
     if (id === RANDOM) id = pick(ROBOTS).id;
     audio.sfx.play('confirm');
-    audio.announcer.say(getRobot(id).name, { excited: true });
     setLocked((l) => {
       const n = [...l] as [string | null, string | null];
       n[slot] = id;

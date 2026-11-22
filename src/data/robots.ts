@@ -83,8 +83,8 @@ export const ROBOTS: RobotDefinition[] = [
     folder: 'Unitree_H2-X',
     name: 'Unitree H2-X',
     maker: 'Unitree Robotics',
-    heightCm: 180,
-    heightSource: 'Estimated full-size scale (no official height published)',
+    heightCm: 170,
+    heightSource: 'Autodiscovery specification',
     tagline: 'The eXtra Spicy One',
     bio: 'Like an H2, but with an X. Nobody is quite sure what the X stands for. eXtreme? eXcessive? eXcellent at punching? Scientists agree: all of the above.',
     winQuotes: [
@@ -203,8 +203,8 @@ export const ROBOTS: RobotDefinition[] = [
     folder: 'Atlas_2',
     name: 'Atlas',
     maker: 'Boston Dynamics',
-    heightCm: 152,
-    heightSource: 'Boston Dynamics (approx. 5 ft)',
+    heightCm: 190,
+    heightSource: 'Boston Dynamics electric Atlas (approx. 1.9 m)',
     tagline: 'The Parkour Pro',
     bio: 'The Boston Dynamics legend went fully electric. Famous for parkour, backflips and dancing to "Do You Love Me?". Its joints spin all the way round, which is impressive and also slightly unsettling.',
     winQuotes: [

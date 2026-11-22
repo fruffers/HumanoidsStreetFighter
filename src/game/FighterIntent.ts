@@ -4,6 +4,8 @@ export interface FighterIntent {
   dir: -1 | 0 | 1;
   down: boolean;
   sprint: boolean;
+  /** Hold to raise a guard (blocks attacks from the front). */
+  block: boolean;
   jump: boolean;
   punch: boolean;
   kick: boolean;
@@ -11,5 +13,5 @@ export interface FighterIntent {
 }
 
 export const neutralIntent = (): FighterIntent => ({
-  dir: 0, down: false, sprint: false, jump: false, punch: false, kick: false, super: false,
+  dir: 0, down: false, sprint: false, block: false, jump: false, punch: false, kick: false, super: false,
 });
