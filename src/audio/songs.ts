@@ -94,7 +94,18 @@ export function getRobotTheme(robotId: string): SongSpec | undefined {
   return SONGS[robotThemeId(robotId)];
 }
 
+/**
+ * Every song gets the piano synth. Songs can pick a style explicitly; otherwise:
+ * epic/power tracks get block chords, chilled tracks flowing broken chords,
+ * and faster dance tracks broken chords with sparkling scale runs.
+ */
+function withPiano(spec: SongSpec): SongSpec {
+  if (spec.piano || spec.sections) return spec;
+  const piano: SongSpec['piano'] = spec.genre === 'EPIC' || spec.power ? 'chords' : spec.bpm < 126 ? 'arpeggio' : 'runs';
+  return { ...spec, piano };
+}
+
 export const SONGS: Record<string, SongSpec> = Object.fromEntries([
-  ...GAME_SONGS.map((s) => [s.id, s] as const),
-  ...Object.entries(ROBOT_THEMES).map(([robotId, spec]) => [robotThemeId(robotId), { ...spec, id: robotThemeId(robotId) }] as const),
+  ...GAME_SONGS.map((s) => [s.id, withPiano(s)] as const),
+  ...Object.entries(ROBOT_THEMES).map(([robotId, spec]) => [robotThemeId(robotId), withPiano({ ...spec, id: robotThemeId(robotId) })] as const),
 ]);
