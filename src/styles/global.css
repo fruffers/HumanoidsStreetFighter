@@ -371,7 +371,7 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 @keyframes droop { 0% { transform: translateY(-40px) rotate(-3deg); opacity: 0; } 60% { transform: translateY(0) rotate(-3deg); opacity: 1; } 100% { transform: translateY(8px) rotate(4deg); } }
 .result-stage { position: relative; z-index: 2; width: 100%; flex: 1; }
 .result-winner { position: absolute; left: 38%; bottom: 28vh; width: 0; height: 0; }
-.result-winner .robot-sprite { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)) drop-shadow(6px 6px 0 var(--ink)); animation: bounce 0.9s ease-in-out infinite; }
+.result-winner > .robot-sprite { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)) drop-shadow(6px 6px 0 var(--ink)); animation: bounce 0.9s ease-in-out infinite; }
 @keyframes bounce { 50% { transform: translateY(-14px); } }
 .spotlight { position: absolute; left: -180px; bottom: -40px; width: 360px; height: 80px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 255, 255, 0.55), transparent 70%); }
 .result-loser { position: absolute; left: 66%; bottom: 28vh; width: 0; height: 0; filter: grayscale(0.4); }
@@ -429,3 +429,15 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 @keyframes beep-pop { 0% { transform: scale(0) rotate(-12deg); opacity: 0; } 15% { transform: scale(1.15) rotate(-6deg); opacity: 1; } 25% { transform: scale(1) rotate(-6deg); } 80% { opacity: 1; } 100% { transform: translateY(-14px) rotate(-6deg); opacity: 0; } }
 .beep-bubble.sad { font-size: 24px; color: #4b5b8c; background: #dfe6ff; transform-origin: bottom left; animation: sad-pop 1.8s ease-out forwards; }
 @keyframes sad-pop { 0% { transform: scale(0.4) rotate(6deg); opacity: 0; } 20% { transform: scale(1) rotate(6deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(16px) rotate(10deg); opacity: 0; } }
+
+/* Victory dance: each beat swaps the pose and plays a little move (timed to the theme's BPM) */
+.dance-move { position: absolute; width: 0; height: 0; }
+.dance-move .robot-sprite { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)) drop-shadow(6px 6px 0 var(--ink)); }
+.dance-bob { animation: dance-bob var(--beat) ease-out; }
+.dance-hop { animation: dance-hop var(--beat) ease-out; }
+.dance-lean { animation: dance-lean var(--beat) ease-in-out; }
+.dance-spin { animation: dance-spin var(--beat) ease-in-out; }
+@keyframes dance-bob { 0% { transform: translateY(0) scale(1.06, 0.94); } 35% { transform: translateY(-22px) scale(0.97, 1.04); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes dance-hop { 0% { transform: translateY(0) scale(1.1, 0.9); } 45% { transform: translateY(-70px) scale(0.95, 1.06); } 100% { transform: translateY(0); } }
+@keyframes dance-lean { 0% { transform: rotate(0deg); } 50% { transform: rotate(-9deg) translateX(-14px); } 100% { transform: rotate(0deg); } }
+@keyframes dance-spin { 0% { transform: scaleX(1); } 25% { transform: scaleX(-1) translateY(-14px); } 50% { transform: scaleX(1) translateY(-20px); } 75% { transform: scaleX(-1) translateY(-14px); } 100% { transform: scaleX(1); } }

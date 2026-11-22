@@ -105,7 +105,11 @@ function composeSection(spec: SongSpec): NoteEvent[][] {
     if (spec.piano) {
       const low = (d: number, oct = 0) => scaleNote(d, spec.root - 24) + oct * 12;
       const P = (s: number, midi: number, len: number, vel: number) => steps[base + s].push({ track: 'piano', midi, len, vel });
-      if (spec.piano === 'chords') {
+      if (spec.piano === 'house') {
+        // House-piano stabs on a syncopated groove (the classic 90s dance piano).
+        const groove = bar % 2 === 0 ? [0, 3, 6, 10, 12] : [0, 3, 6, 8, 11, 14];
+        for (const s of groove) for (const d of [r, third, fifth, r + 7]) P(s, low(d, 1), 1, s === 0 ? 1 : 0.85);
+      } else if (spec.piano === 'chords') {
         // Syncopated epic block chords with a low octave.
         for (const [s, len, vel] of [[0, 6, 1], [6, 4, 0.8], [10, 6, 0.9]] as const) {
           for (const d of [r, third, fifth]) P(s, low(d, 1), len, vel);
@@ -131,6 +135,11 @@ function composeSection(spec: SongSpec): NoteEvent[][] {
         break;
       case 'pump':
         for (let s = 0; s < 16; s += 2) steps[base + s].push({ track: 'bass', midi: s === 14 ? bassFifth : bassRoot, len: 2, vel: s % 4 === 0 ? 1 : 0.75 });
+        break;
+      case 'offbeat':
+        // Classic dance off-beat bass: silent on the beat, bouncing on every "and".
+        for (const s of [2, 6, 10, 14]) steps[base + s].push({ track: 'bass', midi: s === 14 ? bassFifth : bassRoot + 12, len: 2, vel: 1 });
+        steps[base].push({ track: 'bass', midi: bassRoot, len: 1, vel: 0.7 });
         break;
       case 'drive':
         // Relentless 8th-note root with a fifth/octave lift at the end of the bar.

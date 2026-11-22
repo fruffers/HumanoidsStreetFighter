@@ -1,4 +1,4 @@
-export type BassStyle = 'octave' | 'pump' | 'walking' | 'drive' | 'none';
+export type BassStyle = 'octave' | 'pump' | 'walking' | 'drive' | 'offbeat' | 'none';
 /** Electronic lead synth voices (see SynthInstruments). */
 export type LeadSynth = 'supersaw' | 'pluck' | 'acid' | 'brass' | 'bell' | 'piano' | 'violin';
 export type ArpShape = 'up' | 'bounce' | 'octaves';
@@ -29,7 +29,7 @@ export interface SongSpec {
   /** Brass-style synth chord stabs on syncopated off-beats. */
   stabs?: boolean;
   /** Piano synth accompaniment: flowing broken chords, chords + scale runs, or epic block chords. */
-  piano?: 'arpeggio' | 'runs' | 'chords';
+  piano?: 'arpeggio' | 'runs' | 'chords' | 'house';
   /** Optional song structure: each section overrides the base spec for its bars. */
   sections?: Partial<SongSpec>[];
 }
@@ -87,6 +87,52 @@ const ROBOT_THEMES: Record<string, Omit<SongSpec, 'id'>> = {
   walker: { title: 'Hot-Swap Overdrive', genre: 'EPIC', bpm: 145, root: 62, scale: PHRYGIAN, progression: [0, 1, 6, 0], seed: 2313, lead: 'supersaw', leadDensity: 0.55, bass: 'drive', arp: 'octaves', pad: true, pulse: true, power: true, stabs: true },
 };
 
+/**
+ * Victory themes are all made to dance to (still drum-free): a steady dance
+ * tempo, an off-beat "oom-PAH" synth bass (or a driving trance bass for the epic
+ * ones), syncopated house-piano stabs and pads pumping on every beat.
+ */
+function danceable(spec: Omit<SongSpec, 'id'>): Omit<SongSpec, 'id'> {
+  return {
+    ...spec,
+    bpm: Math.min(138, Math.max(120, spec.bpm)),
+    bass: spec.genre === 'EPIC' ? 'drive' : 'offbeat',
+    piano: 'house',
+    pulse: true,
+    pad: true,
+    arp: spec.arp || 'octaves',
+    swing: undefined,
+  };
+}
+
+/** A contrasting instrument for the second verse, and a bigger one for the chorus. */
+const VERSE_B_LEAD: Record<LeadSynth, LeadSynth> = { supersaw: 'piano', pluck: 'bell', acid: 'supersaw', brass: 'violin', bell: 'pluck', piano: 'violin', violin: 'piano' };
+const CHORUS_LEAD: Record<LeadSynth, LeadSynth> = { supersaw: 'supersaw', pluck: 'supersaw', acid: 'acid', brass: 'violin', bell: 'supersaw', piano: 'violin', violin: 'violin' };
+
+/**
+ * Turns a short loop idea into a ~1 minute arrangement so nothing feels repetitive:
+ * intro -> verse A (main melody) -> verse B (new melody, new instrument) ->
+ * piano breakdown (bass drops out) -> build-up -> chorus (the main hook returns, bigger).
+ * Songs that already have hand-made sections (the title theme) are left alone.
+ */
+function arrange(spec: SongSpec): SongSpec {
+  if (spec.sections) return spec;
+  const p = spec.progression.length >= 8 ? spec.progression.slice(0, 8) : [...spec.progression, ...spec.progression].slice(0, 8);
+  const rotated = [...p.slice(4), ...p.slice(0, 4)];
+  const s = spec.seed;
+  return {
+    ...spec,
+    sections: [
+      { progression: p.slice(0, 4), seed: s + 11, leadDensity: spec.leadDensity * 0.55, arp: false, stabs: false, power: false },
+      { progression: p, seed: s },
+      { progression: rotated, seed: s + 23, lead: VERSE_B_LEAD[spec.lead], arp: spec.arp === 'octaves' ? 'bounce' : 'octaves', stabs: false },
+      { progression: [3, 4, 3, 4], seed: s + 37, lead: 'piano', leadDensity: 0.62, piano: 'runs', bass: 'none', arp: false, pulse: false, power: false, stabs: false },
+      { progression: [3, 4, 5, 6], seed: s + 41, leadDensity: Math.min(0.8, spec.leadDensity + 0.15), arp: 'up', stabs: true },
+      { progression: p, seed: s, lead: CHORUS_LEAD[spec.lead], power: true, stabs: true, arp: spec.arp || 'octaves' },
+    ],
+  };
+}
+
 /** Song id of a robot's victory theme. */
 export const robotThemeId = (robotId: string) => `theme-${robotId}`;
 
@@ -106,6 +152,6 @@ function withPiano(spec: SongSpec): SongSpec {
 }
 
 export const SONGS: Record<string, SongSpec> = Object.fromEntries([
-  ...GAME_SONGS.map((s) => [s.id, withPiano(s)] as const),
-  ...Object.entries(ROBOT_THEMES).map(([robotId, spec]) => [robotThemeId(robotId), withPiano({ ...spec, id: robotThemeId(robotId) })] as const),
+  ...GAME_SONGS.map((s) => [s.id, arrange(withPiano(s))] as const),
+  ...Object.entries(ROBOT_THEMES).map(([robotId, spec]) => [robotThemeId(robotId), arrange(withPiano({ ...danceable(spec), id: robotThemeId(robotId) }))] as const),
 ]);

@@ -3,6 +3,7 @@ import { PLAYER_COLORS, type MatchSetup, type PlayerSlot } from '../../core/type
 import { pick } from '../../core/math';
 import { TALLEST_CM, getRobot } from '../../data/robots';
 import { getRobotTheme, robotThemeId } from '../../audio/songs';
+import { DancingRobot } from '../components/DancingRobot';
 import { RobotSprite } from '../components/RobotSprite';
 import { useViewport } from '../hooks';
 import { useMenuNav, useServices } from '../services';
@@ -27,6 +28,7 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const [index, setIndex] = useState(0);
   const [beep, setBeep] = useState(0);
   const [sadBeep, setSadBeep] = useState(0);
+  const [dancing, setDancing] = useState(false);
   const loser: PlayerSlot = winner === 0 ? 1 : 0;
   const winBot = getRobot(setup.robots[winner]);
   const loseBot = getRobot(setup.robots[loser]);
@@ -51,9 +53,13 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
       timers.push(window.setTimeout(() => { audio.voice.sad(loseBot.voice, i); setSadBeep((b) => b + 1); }, at + 1300));
     }
     // After the jingle, the winner's own theme song kicks in.
-    const music = window.setTimeout(() => audio.music.play(robotThemeId(winBot.id)), playerLost ? 2300 : 1900);
+    const musicAt = playerLost ? 2300 : 1900;
+    const music = window.setTimeout(() => audio.music.play(robotThemeId(winBot.id)), musicAt);
+    // ...and the winner starts dancing to it, on the beat.
+    const dance = window.setTimeout(() => setDancing(true), musicAt + 120);
     return () => {
       window.clearTimeout(music);
+      window.clearTimeout(dance);
       timers.forEach((t) => window.clearTimeout(t));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,7 +96,7 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
         <div className="result-winner">
           {beep > 0 && <div key={beep} className="beep-bubble" style={{ bottom: (winBot.heightCm / 100) * pxPerMeter + 20 }}>{BEEP_WORDS[beep % BEEP_WORDS.length]}</div>}
           <div className="spotlight" />
-          <RobotSprite robotId={winBot.id} anim="win" pxPerMeter={pxPerMeter} style={{ left: '50%', bottom: 0, top: 'auto' }} />
+          <DancingRobot robotId={winBot.id} bpm={theme?.bpm ?? 125} dancing={dancing} pxPerMeter={pxPerMeter} style={{ left: '50%', bottom: 0, top: 'auto' }} />
         </div>
         <div className="result-loser">
           {sadBeep > 0 && <div key={sadBeep} className="beep-bubble sad" style={{ bottom: (loseBot.heightCm / 100) * pxPerMeter * 0.6 + 20 }}>{SAD_WORDS[sadBeep % SAD_WORDS.length]}</div>}
