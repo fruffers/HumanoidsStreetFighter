@@ -59,7 +59,8 @@ export class CameraRig {
       targetH = clamp(f.height * 1.7 + 0.9, MIN_VIEW * 0.8, MAX_VIEW);
     }
 
-    const k = snap ? 1000 : freeze ? 14 : 4;
+    // Zoom out quickly (keep jumpers and the ground in view), settle back in gently.
+    const k = snap ? 1000 : freeze ? 14 : targetH > this.viewH ? 9 : 4;
     this.viewH = damp(this.viewH, targetH, k, dt);
     const halfW = (this.viewH * this.aspect) / 2;
     const limit = Math.max(0, GAME.stageHalfWidth + 1.2 - halfW);

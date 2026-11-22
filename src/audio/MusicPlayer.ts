@@ -95,6 +95,23 @@ export class SynthMusicPlayer implements MusicService {
           filter: spec.lead === 'sawtooth' ? { type: 'lowpass', freq: 2400, q: 2 } : undefined,
           send: { node: e.echoSend, gain: 0.6 },
         });
+        if (spec.power) {
+          // Power-chord thickening: octave below + fifth, slightly detuned saws.
+          for (const [off, g] of [[-12, 0.05], [-5, 0.035]] as const) {
+            playTone(e, { type: 'sawtooth', freq: midiToFreq(ev.midi + off), start: t, dur: dur * 0.92, gain: g * ev.vel, dest: out, attack: 0.01, release: 0.05, detune: 8, filter: { type: 'lowpass', freq: 2600, q: 1.2 } });
+          }
+        }
+        break;
+      case 'stab':
+        playTone(e, { type: 'sawtooth', freq: midiToFreq(ev.midi), start: t, dur: Math.min(0.16, dur), gain: 0.05 * ev.vel, dest: out, attack: 0.004, release: 0.08, detune: 6, filter: { type: 'lowpass', freq: 3400, freqEnd: 900, q: 1.5 } });
+        playTone(e, { type: 'square', freq: midiToFreq(ev.midi + 12), start: t, dur: Math.min(0.12, dur), gain: 0.018 * ev.vel, dest: out, filter: { type: 'lowpass', freq: 2500 } });
+        break;
+      case 'tom':
+        playTone(e, { type: 'sine', freq: midiToFreq(ev.midi), freqEnd: midiToFreq(ev.midi) * 0.55, start: t, dur: 0.32, gain: 0.55 * ev.vel, dest: out, release: 0.25 });
+        playNoise(e, { start: t, dur: 0.12, gain: 0.12 * ev.vel, dest: out, filter: 'lowpass', freq: 900 });
+        break;
+      case 'crash':
+        playNoise(e, { start: t, dur: 1.1, gain: 0.11 * ev.vel, dest: out, filter: 'highpass', freq: 4500 });
         break;
       case 'bass':
         playTone(e, { type: 'triangle', freq: midiToFreq(ev.midi), start: t, dur: dur * 0.85, gain: 0.26 * ev.vel, dest: out, release: 0.04 });

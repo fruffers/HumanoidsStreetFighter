@@ -46,7 +46,7 @@ export class HumanController implements FighterController {
       // Sprint: hold the sprint button, or double-tap a direction.
       sprint: held.sprint || this.sprinting,
       block: held.block,
-      jump: pressed.up,
+      jump: pressed.up || pressed.jump,
       punch: pressed.punch,
       kick: pressed.kick,
       super: pressed.super || (pressed.punch && held.kick) || (pressed.kick && held.punch),

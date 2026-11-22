@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-13 real-world humanoid robots fight at their **true relative heights** across five Wantage-themed stages, including one on the Moon. You can play 1 player vs CPU or 2 players on one screen, using keyboard and/or gamepads.
+13 real-world humanoid robots fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. You can play 1 player vs CPU or 2 players on one screen, using keyboard and/or gamepads.
 
 ---
 
@@ -38,8 +38,8 @@ A reminder of every control is shown **across the top of the screen during fight
 | Action | Player 1 keys | Player 2 keys | Gamepad |
 |---|---|---|---|
 | Move | A / D | ← / → | D-pad / left stick |
-| Jump | W | ↑ | Up or Y / △ |
-| **Double jump** (jump again in mid-air) | W, W | ↑, ↑ | Y, Y |
+| Jump | W or Space | ↑ | Up or Y / △ |
+| **Double jump** (jump again in mid-air) | W, W or Space, Space | ↑, ↑ | Y, Y |
 | **Sprint** (hold), or double-tap forward | Left Shift | K or Numpad 5 | RB |
 | **Block** (hold), or hold back | Q | L or Numpad 0 | LB / LT |
 | Crouch | S | ↓ | Down |
@@ -56,7 +56,7 @@ A reminder of every control is shown **across the top of the screen during fight
   - Hit counters ("3 HITS!") show on the attacker's side of the screen.
 - **Block:** hold Block to raise a glowing shield, or just hold away from your opponent. Blocked hits do only chip damage and still build super meter.
 - **Sprint:** hold Sprint (or double-tap a direction) to run either way. Attacking while sprinting gives a dash attack.
-- **Double jump:** press jump again in mid-air.
+- **Jumping:** every robot has big, floaty arcade jumps that carry them across the stage. Press jump again in mid-air to **double jump**.
 - **Down + Punch** = rising uppercut (anti-air). **Down + Kick** = spinning knockdown kick.
 - **Supers** come in three flavours:
   - *beam:* a projectile such as Pepper's heart or K1's football
@@ -85,7 +85,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
   - screen flashes, hit-stop, camera shake, slow-motion KOs
   - flying bolts, screws and gears, dust puffs, sprint after-images
 - **Audio:** everything is synthesised live with the Web Audio API, so there are no licensing issues.
-  - Seven original chiptune songs: title, select, and one per stage.
+  - Nine original songs: an **epic** fighting-game title theme (power-chord lead, brass stabs, driving drums), a **battle-drum VS theme**, a select-screen tune, and a **different soundtrack for each of the six stages**.
   - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, kombo, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
 - **CPU opponent** with Easy / Normal / Hard settings. It walks in, strings (sometimes mixed) kombos, guards, double-jumps in, anti-airs, dodges supers and uses its own super.
 
@@ -121,6 +121,7 @@ The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each
 | King Alfred's Head | KingAlfredsHead | The pub garden: fairy lights, benches, blossom tree |
 | The Old Mill | OldMill | Victorian brick mill at sunset |
 | Wantage Riverside | CyberPunkRiver | Glowing river walk |
+| Uffington White Horse | UffingdonWhiteHorse | The ancient chalk horse on White Horse Hill at sunset |
 | The Moon | Moon | Lunar outpost L-01, **low gravity** |
 
 To add or swap a stage:

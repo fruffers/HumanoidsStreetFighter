@@ -71,6 +71,18 @@ export const STAGES: StageDefinition[] = [
     musicId: 'riverside',
   },
   {
+    id: 'whitehorse',
+    name: 'Uffington White Horse',
+    location: 'White Horse Hill, near Wantage',
+    blurb: 'A 3,000-year-old chalk horse, a purple sunset and miles of rolling downs. Try not to fall off the hill.',
+    image: 'UffingdonWhiteHorse',
+    alignY: 0.85,
+    fighterTint: [1.04, 0.97, 0.98],
+    backdropBrightness: 0.9,
+    gravityScale: 1,
+    musicId: 'whitehorse',
+  },
+  {
     id: 'moon',
     name: 'The Moon',
     location: 'Lunar Outpost L-01',

@@ -6,6 +6,7 @@ type Hint = [keys: string[], action: string];
 const P1_KEYS: Hint[] = [
   [['A', 'D'], 'Move'],
   [['W'], 'Jump'],
+  [['Space'], 'Jump'],
   [['W', 'W'], 'Double jump'],
   [['Shift'], 'Sprint'],
   [['Q'], 'Block'],
@@ -44,7 +45,7 @@ function Row({ hints, label, slot }: { hints: Hint[]; label: string; slot: Playe
     <div className={`strip-row strip-row-${slot}`} style={{ ['--pc' as string]: PLAYER_COLORS[slot].main }}>
       <span className="strip-label">{label}</span>
       {hints.map(([keys, action]) => (
-        <span key={action} className="strip-hint">
+        <span key={keys.join("") + action} className="strip-hint">
           {keys.map((k, i) => <kbd key={i}>{k}</kbd>)}
           <span className="strip-action">{action}</span>
         </span>

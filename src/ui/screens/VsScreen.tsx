@@ -17,7 +17,7 @@ export function VsScreen({ setup, onDone }: { setup: MatchSetup; onDone: () => v
   const finished = useRef(false);
   const [r0, r1] = setup.robots.map(getRobot);
   const stage = getStage(setup.stageId);
-  useMusic(null);
+  useMusic('vs');
 
   const finish = () => {
     if (finished.current) return;

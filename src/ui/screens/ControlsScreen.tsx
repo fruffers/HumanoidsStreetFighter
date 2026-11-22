@@ -5,8 +5,8 @@ import { useDevices, useFrame, useMenuNav, useServices } from '../services';
 
 const KEY_ROWS: [string, string, string, string][] = [
   ['Move', 'A / D', '← / →', 'D-pad / Left stick'],
-  ['Jump', 'W', '↑', 'Up or Y / △'],
-  ['DOUBLE JUMP (jump again in mid-air)', 'W, W', '↑, ↑', 'Y, Y'],
+  ['Jump', 'W or Space', '↑', 'Up or Y / △'],
+  ['DOUBLE JUMP (jump again in mid-air)', 'W, W or Space, Space', '↑, ↑', 'Y, Y'],
   ['SPRINT (hold) – or double-tap forward', 'Left Shift', 'K or Numpad 5', 'RB'],
   ['BLOCK (hold) – or hold back', 'Q', 'L or Numpad 0', 'LB / LT'],
   ['Crouch', 'S', '↓', 'Down'],

@@ -325,7 +325,7 @@ export class Fighter {
     // Low gravity should feel floaty, not orbital: cap the height gain at ~1.6x.
     const floaty = Math.sqrt(Math.min(1, (1.6 * world.gravity) / GAME.gravity));
     this.vy = s.jumpVelocity * floaty * (double ? 0.85 : 1);
-    this.vx = intent.dir * s.walkSpeed * 1.15 * run;
+    this.vx = intent.dir * s.jumpSpeed * run;
     this.y = Math.max(this.y, 0.001);
     if (!double) {
       this.usedDoubleJump = false;
@@ -354,7 +354,7 @@ export class Fighter {
     } else if (intent.dir !== 0) {
       // A little air control.
       this.vx += intent.dir * 6 * dt;
-      const cap = this.stats.walkSpeed * 1.8;
+      const cap = Math.max(this.stats.walkSpeed * 1.8, this.stats.jumpSpeed * 1.2);
       this.vx = clamp(this.vx, -cap, cap);
     }
     if (this.y <= 0 && this.vy <= 0) this.land(world);
