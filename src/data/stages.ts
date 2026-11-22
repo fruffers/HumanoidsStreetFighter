@@ -5,8 +5,11 @@ export interface StageDefinition {
   blurb: string;
   /** Background file name (without extension) from Resources/Backgrounds. */
   image: string;
-  /** Which part of the picture to keep when cropping vertically: 0 = top, 1 = bottom. */
-  alignY: number;
+  /**
+   * Where the fighters' floor is in the picture (0 = top edge, 1 = bottom edge).
+   * The picture is fixed in the world, so feet stay planted on this line.
+   */
+  groundY: number;
   /** Colour multiplied over fighters so they sit in the scene's lighting. */
   fighterTint: [number, number, number];
   /** Background brightness (slightly dimmed so the fighters pop). */
@@ -28,7 +31,7 @@ export const STAGES: StageDefinition[] = [
     location: 'Market Place, Wantage',
     blurb: 'Neon market night under the watchful eye of King Alfred. Mind the bookshop window!',
     image: 'CyberPunkWantage',
-    alignY: 0.85,
+    groundY: 0.86,
     fighterTint: [0.98, 0.95, 1.06],
     backdropBrightness: 0.9,
     gravityScale: 1,
@@ -40,7 +43,7 @@ export const STAGES: StageDefinition[] = [
     location: 'Pub garden, Wantage',
     blurb: 'Fairy lights, picnic benches and a pink blossom tree. Please return your glasses before fighting.',
     image: 'KingAlfredsHead',
-    alignY: 0.72,
+    groundY: 0.8,
     fighterTint: [1.04, 0.96, 0.98],
     backdropBrightness: 0.9,
     gravityScale: 1,
@@ -52,7 +55,7 @@ export const STAGES: StageDefinition[] = [
     location: 'Mill Street, Wantage',
     blurb: 'Red brick, slate roofs and a candy-floss sunset over the Letcombe Brook.',
     image: 'OldMill',
-    alignY: 0.8,
+    groundY: 0.88,
     fighterTint: [1.04, 0.97, 0.96],
     backdropBrightness: 0.9,
     gravityScale: 1,
@@ -64,7 +67,7 @@ export const STAGES: StageDefinition[] = [
     location: 'River walk, Wantage',
     blurb: 'Glowing riverside path, wildlife signs and a curious delivery robot watching from the bridge.',
     image: 'CyberPunkRiver',
-    alignY: 0.8,
+    groundY: 0.86,
     fighterTint: [0.96, 0.96, 1.06],
     backdropBrightness: 0.88,
     gravityScale: 1,
@@ -76,7 +79,7 @@ export const STAGES: StageDefinition[] = [
     location: 'White Horse Hill, near Wantage',
     blurb: 'A 3,000-year-old chalk horse, a purple sunset and miles of rolling downs. Try not to fall off the hill.',
     image: 'UffingdonWhiteHorse',
-    alignY: 0.85,
+    groundY: 0.86,
     fighterTint: [1.04, 0.97, 0.98],
     backdropBrightness: 0.9,
     gravityScale: 1,
@@ -88,7 +91,7 @@ export const STAGES: StageDefinition[] = [
     location: 'Lunar Outpost L-01',
     blurb: 'One small step for robots, one giant punch for robotkind. Low gravity - jump for ages!',
     image: 'Moon',
-    alignY: 0.8,
+    groundY: 0.84,
     fighterTint: [0.96, 0.97, 1.08],
     backdropBrightness: 0.92,
     gravityScale: 0.42,

@@ -55,6 +55,7 @@ export class FightRenderer {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.setClearColor(0x1a1040);
     this.renderer.domElement.className = 'fight-canvas';
     host.appendChild(this.renderer.domElement);
     if (import.meta.env.DEV) (window as unknown as { __renderer?: THREE.WebGLRenderer }).__renderer = this.renderer;
@@ -130,7 +131,7 @@ export class FightRenderer {
     this.first = false;
     const cam = this.rig.camera;
     this.darkness += ((sim.superFreeze ? 1 : 0) - this.darkness) * Math.min(1, dt * 10);
-    this.stage.update(cam, this.darkness, this.rig.panX, this.rig.zoom, this.rig.lift);
+    this.stage.update(cam, this.darkness);
 
     const [a, b] = sim.fighters;
     const aFront = a.isAttacking || (!b.isAttacking && a.slot === 0);

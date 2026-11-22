@@ -296,6 +296,7 @@ export class Fighter {
     if (intent.block) {
       this.setState('guard');
       this.vx = 0;
+      this.vx = 0;
       return;
     }
     if (intent.down) {
@@ -368,7 +369,7 @@ export class Fighter {
     const hard = this.vy < -9;
     this.y = 0;
     this.vy = 0;
-    this.vx *= 0.3;
+    this.vx = 0; // land dead on the spot – no skid
     this.setState('land');
     world.events.emit('land', { slot: this.slot, x: this.x, y: 0, hard });
     world.events.emit('sfx', { name: 'land' });
@@ -390,7 +391,10 @@ export class Fighter {
     this.move = move;
     this.moveConnected = false;
     this.queuedMove = null;
-    if (!airborne) this.vy = 0;
+    if (!airborne) {
+      this.vy = 0;
+      this.vx = 0; // attacks happen on the spot – no carry-over slide
+    }
     world.events.emit('sfx', { name: 'whoosh' });
   }
 
@@ -404,7 +408,8 @@ export class Fighter {
         return;
       }
     } else {
-      this.vx = t < m.startup + m.active ? this.facing * m.lunge * (1 - t / (m.startup + m.active)) : this.vx * Math.exp(-14 * dt);
+      // No lunge and no slide: grounded attacks are performed standing still.
+      this.vx = 0;
     }
     // Kombo: punch or kick during an attack queues the next step of the string.
     // Mixing buttons is allowed – the 3rd step is always a knockdown finisher.
@@ -513,6 +518,16 @@ export class Fighter {
     }
   }
 
+  /**
+   * Seconds per pose swap so the feet keep pace with the ground: one step covers
+   * about `stride` x body height, so small robots scurry and big ones stride.
+   */
+  private stepPeriod(stride: number, min: number, max: number): number {
+    const speed = Math.abs(this.vx);
+    if (speed < 0.05) return max;
+    return clamp((stride * this.height) / speed, min, max);
+  }
+
   /** Which sprite frame to show right now (traditional pose swapping). */
   currentFrame(time: number): FrameName {
     const t = this.stateTime;
@@ -521,11 +536,11 @@ export class Fighter {
       case 'idle':
         return Math.floor(time / 0.42) % 2 === 0 ? 'idle1' : 'idle2';
       case 'walk':
-        return Math.floor(t / 0.2) % 2 === 0 ? 'walk1' : 'walk2';
+        return Math.floor(t / this.stepPeriod(0.34, 0.1, 0.3)) % 2 === 0 ? 'walk1' : 'walk2';
       case 'sprint':
         // Retreating at speed: quick backwards steps rather than running away.
-        if (Math.sign(this.vx) !== this.facing) return Math.floor(t / 0.1) % 2 === 0 ? 'walk1' : 'walk2';
-        return Math.floor(t / 0.12) % 2 === 0 ? 'sprint1' : 'sprint2';
+        if (Math.sign(this.vx) !== this.facing) return Math.floor(t / this.stepPeriod(0.34, 0.06, 0.2)) % 2 === 0 ? 'walk1' : 'walk2';
+        return Math.floor(t / this.stepPeriod(0.55, 0.06, 0.16)) % 2 === 0 ? 'sprint1' : 'sprint2';
       case 'crouch':
       case 'land':
       case 'getup':

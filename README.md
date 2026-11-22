@@ -118,7 +118,7 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 
 ## Stages
 
-The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each is cover-fitted to the screen and pans and zooms gently with the camera for a parallax feel.
+The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each picture is fixed in the world with its floor at the fighters' ground level, so it pans and zooms exactly with the robots – their feet stay planted and nothing appears to slide.
 
 | Stage | Picture | Notes |
 |---|---|---|
@@ -132,7 +132,7 @@ The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each
 To add or swap a stage:
 
 1. Drop a picture into `Resources/Backgrounds/`.
-2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `alignY` chooses which part of the picture to keep when cropping (0 = top, 1 = bottom).
+2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `groundY` says where the floor is in the picture (0 = top edge, 1 = bottom edge).
 
 ---
 
@@ -185,7 +185,7 @@ The supplied art uses two naming schemes, and four robots (Ameca, Atlas, Digit, 
 
 The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). The originals in `Resources/` are never modified.
 
-At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters always turn to face each other – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away.
+At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters' artwork always turns to face the opponent – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away. Robots never slide: attacks, landings and guarding all stop dead on the spot, walking/running poses step in time with the robot's real speed for its size (small robots scurry, big ones stride), and robots can move freely anywhere on the stage – the camera simply zooms out to keep both in view.
 
 ### Dev helpers (dev server only)
 

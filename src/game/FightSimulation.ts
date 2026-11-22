@@ -133,7 +133,7 @@ export class FightSimulation implements FighterWorld {
     }
   }
 
-  /** Keeps bodies from overlapping and limits how far apart fighters can drift. */
+  /** Keeps bodies from overlapping (pushes them apart). */
   private separate(a: Fighter, b: Fighter) {
     const minGap = (a.stats.hurtWidth + b.stats.hurtWidth) * 0.42;
     const ha = a.hurtbox();
@@ -149,12 +149,6 @@ export class FightSimulation implements FighterWorld {
       const lim = GAME.stageHalfWidth;
       if (Math.abs(a.x) > lim) { b.x += a.x - Math.sign(a.x) * lim; a.x = Math.sign(a.x) * lim; }
       if (Math.abs(b.x) > lim) { a.x += b.x - Math.sign(b.x) * lim; b.x = Math.sign(b.x) * lim; }
-    }
-    const sep = b.x - a.x;
-    if (Math.abs(sep) > GAME.maxSeparation) {
-      const excess = (Math.abs(sep) - GAME.maxSeparation) / 2;
-      a.x += Math.sign(sep) * excess;
-      b.x -= Math.sign(sep) * excess;
     }
   }
 }

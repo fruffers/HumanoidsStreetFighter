@@ -2,8 +2,6 @@
 export const GAME = {
   gravity: 24,
   stageHalfWidth: 6.2,
-  /** Fighters may never be further apart than this (keeps both on screen). */
-  maxSeparation: 7.4,
   roundTime: 60,
   roundsToWin: 2,
   maxRounds: 5,
