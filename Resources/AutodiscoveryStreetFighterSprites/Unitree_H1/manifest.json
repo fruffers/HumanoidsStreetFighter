@@ -1,0 +1,34 @@
+{
+  "robot": "Unitree H1",
+  "nominal_height_cm": 180,
+  "height_basis": "Approx. official height",
+  "relative_scale_vs_187cm": 0.947,
+  "sheet_grid": "6 columns x 3 rows",
+  "frame_canvas_px": [
+    320,
+    320
+  ],
+  "frame_order": [
+    "idle_01",
+    "idle_02",
+    "walk_01_left_forward",
+    "walk_02_right_forward",
+    "sprint_01_left_forward",
+    "sprint_02_right_forward",
+    "jump",
+    "double_jump",
+    "land",
+    "punch_01_straight",
+    "punch_02_hook",
+    "punch_03_rising",
+    "kick_01_front",
+    "kick_02_side",
+    "kick_03_spinning",
+    "super",
+    "win",
+    "lose"
+  ],
+  "frames": 18,
+  "facing": "3/4 side-on; poses face right",
+  "transparent_background": true
+}

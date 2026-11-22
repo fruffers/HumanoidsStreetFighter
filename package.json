@@ -1,0 +1,31 @@
+{
+  "name": "autodiscovery-humanoids-smash-down",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Autodiscovery: Humanoids Smash Down! - a cute 2D robot fighting game",
+  "type": "module",
+  "scripts": {
+    "prepare-sprites": "node scripts/prepare-sprites.mjs",
+    "dev": "npm run prepare-sprites && vite",
+    "build": "npm run prepare-sprites && tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@fontsource/bangers": "^5.3.0",
+    "@fontsource/fredoka": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "playwright-core": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

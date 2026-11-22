@@ -1,0 +1,194 @@
+import type { Difficulty, PlayerSlot } from '../core/types';
+import type { InputHub } from '../input/InputHub';
+import { GAME } from './config';
+import type { Fighter } from './Fighter';
+import { neutralIntent, type FighterIntent } from './FighterIntent';
+import type { Hazard } from './Hazard';
+import { MOVES } from './moves';
+
+/** Read-only view of the match the controllers can look at. */
+export interface ControllerContext {
+  self: Fighter;
+  opponent: Fighter;
+  hazards: readonly Hazard[];
+}
+
+/** Anything that can drive a fighter: a human pad/keyboard or the CPU. */
+export interface FighterController {
+  readonly isHuman: boolean;
+  next(dt: number, ctx: ControllerContext): FighterIntent;
+}
+
+/** Converts a player's devices into intents (incl. double-tap-to-sprint). */
+export class HumanController implements FighterController {
+  readonly isHuman = true;
+  private lastTapDir: -1 | 0 | 1 = 0;
+  private lastTapTime = -10;
+  private sprinting = false;
+  private time = 0;
+
+  constructor(private hub: InputHub, private slot: PlayerSlot, private singlePlayer: boolean) {}
+
+  next(dt: number): FighterIntent {
+    this.time += dt;
+    const { held, pressed } = this.hub.player(this.slot, this.singlePlayer);
+    const dir: -1 | 0 | 1 = held.left && !held.right ? -1 : held.right && !held.left ? 1 : 0;
+    const tapDir: -1 | 0 | 1 = pressed.left ? -1 : pressed.right ? 1 : 0;
+    if (tapDir !== 0) {
+      this.sprinting = tapDir === this.lastTapDir && this.time - this.lastTapTime < GAME.doubleTapWindow;
+      this.lastTapDir = tapDir;
+      this.lastTapTime = this.time;
+    }
+    if (dir === 0) this.sprinting = false;
+    return {
+      dir,
+      down: held.down,
+      sprint: this.sprinting,
+      jump: pressed.up,
+      punch: pressed.punch,
+      kick: pressed.kick,
+      super: pressed.super || (pressed.punch && held.kick) || (pressed.kick && held.punch),
+    };
+  }
+}
+
+interface DifficultyProfile {
+  reaction: number;
+  blockChance: number;
+  antiAirChance: number;
+  aggression: number;
+  comboChance: number;
+  dodgeChance: number;
+}
+
+const PROFILES: Record<Difficulty, DifficultyProfile> = {
+  easy: { reaction: 0.5, blockChance: 0.15, antiAirChance: 0.15, aggression: 0.45, comboChance: 0.2, dodgeChance: 0.15 },
+  normal: { reaction: 0.3, blockChance: 0.45, antiAirChance: 0.4, aggression: 0.65, comboChance: 0.5, dodgeChance: 0.45 },
+  hard: { reaction: 0.16, blockChance: 0.72, antiAirChance: 0.7, aggression: 0.8, comboChance: 0.8, dodgeChance: 0.75 },
+};
+
+type Plan = { at: number; intent: Partial<FighterIntent> }[];
+
+/**
+ * A simple but lively CPU opponent. Every "reaction" interval it looks at the
+ * situation and commits to a short plan (walk in, combo, block, jump...).
+ */
+export class AIController implements FighterController {
+  readonly isHuman = false;
+  private profile: DifficultyProfile;
+  private thinkTimer = 0.4;
+  private plan: Plan = [];
+  private planTime = 0;
+  private hold: Partial<FighterIntent> = {};
+  private holdTimer = 0;
+
+  constructor(difficulty: Difficulty) {
+    this.profile = PROFILES[difficulty];
+  }
+
+  next(dt: number, ctx: ControllerContext): FighterIntent {
+    const intent = neutralIntent();
+    this.thinkTimer -= dt;
+    this.holdTimer -= dt;
+    if (this.holdTimer <= 0) this.hold = {};
+
+    if (this.plan.length) {
+      this.planTime += dt;
+      while (this.plan.length && this.plan[0].at <= this.planTime) Object.assign(intent, this.plan.shift()!.intent);
+    }
+    if (this.thinkTimer <= 0 && !this.plan.length) {
+      this.thinkTimer = this.profile.reaction * (0.6 + Math.random() * 0.8);
+      this.think(ctx);
+    }
+    // Continuous "held" inputs (walking / blocking / crouching) are converted to world direction.
+    const { self, opponent } = ctx;
+    const toward: -1 | 1 = opponent.x >= self.x ? 1 : -1;
+    if (this.hold.dir !== undefined) intent.dir = (this.hold.dir === 0 ? 0 : this.hold.dir === 1 ? toward : -toward) as -1 | 0 | 1;
+    if (this.hold.sprint) intent.sprint = true;
+    if (this.hold.down) intent.down = true;
+    if (intent.dir === 0 && intent.sprint) intent.dir = toward;
+    return intent;
+  }
+
+  private startPlan(steps: Plan) {
+    this.plan = steps;
+    this.planTime = 0;
+  }
+
+  /** hold.dir is RELATIVE here: 1 = toward opponent, -1 = away. */
+  private holdFor(seconds: number, h: Partial<FighterIntent>) {
+    this.hold = h;
+    this.holdTimer = seconds;
+  }
+
+  private think({ self, opponent, hazards }: ControllerContext) {
+    const p = this.profile;
+    const dist = Math.abs(opponent.x - self.x);
+    const reach = self.stats.hurtWidth * 0.5 + MOVES.frontKick.reachBase + MOVES.frontKick.reach * self.height + opponent.stats.hurtWidth * 0.4;
+    const punchReach = self.stats.hurtWidth * 0.5 + MOVES.jab.reachBase + MOVES.jab.reach * self.height + opponent.stats.hurtWidth * 0.4;
+    const r = Math.random();
+
+    // 1. Incoming super projectile / shockwave: dodge or block.
+    const threat = hazards.find((h) => h.owner !== self.slot && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 3.2);
+    if (threat) {
+      if (Math.random() < p.dodgeChance) {
+        this.startPlan([{ at: 0, intent: { jump: true } }]);
+        this.holdFor(0.4, { dir: -1 });
+      } else if (Math.random() < p.blockChance) this.holdFor(0.6, { dir: -1 });
+      return;
+    }
+
+    // 2. Opponent attacking nearby: block.
+    if (opponent.isAttacking && dist < reach + 0.6 && Math.random() < p.blockChance) {
+      this.holdFor(0.35, { dir: -1, down: opponent.move?.kind === 'kick' && Math.random() < 0.3 });
+      return;
+    }
+
+    // 3. Anti-air.
+    if (!opponent.grounded && opponent.vy < 1 && dist < reach + 0.5 && Math.random() < p.antiAirChance) {
+      this.startPlan([{ at: 0, intent: { down: true, punch: true } }]);
+      return;
+    }
+
+    // 4. Super when it makes sense.
+    if (self.meter >= GAME.maxMeter && Math.random() < 0.5 * p.aggression + 0.2) {
+      const kind = self.robot.superKind;
+      const good = kind === 'beam' ? dist > 1.4 : kind === 'rush' ? dist < 4.5 && opponent.grounded : dist < 4.5 && opponent.grounded;
+      if (good) {
+        this.startPlan([{ at: 0, intent: { super: true } }]);
+        return;
+      }
+    }
+
+    // 5. In range: attack.
+    if (dist < reach && r < p.aggression) {
+      const usePunch = dist < punchReach && Math.random() < 0.55;
+      const combo = Math.random() < p.comboChance;
+      const button: keyof FighterIntent = usePunch ? 'punch' : 'kick';
+      const steps: Plan = [{ at: 0, intent: { [button]: true } }];
+      if (combo) {
+        steps.push({ at: 0.14, intent: { [button]: true } });
+        if (Math.random() < 0.6) steps.push({ at: 0.3, intent: { [button]: true } });
+      } else if (Math.random() < 0.25) {
+        steps[0].intent.down = true; // uppercut / spin kick
+      }
+      this.startPlan(steps);
+      return;
+    }
+
+    // 6. Too far: close the gap (sometimes with a jump-in).
+    if (dist >= reach) {
+      if (dist > 2.2 && Math.random() < 0.08 * p.aggression) {
+        this.startPlan([{ at: 0, intent: { jump: true } }, { at: 0.3, intent: { kick: true } }]);
+        this.holdFor(0.5, { dir: 1 });
+      } else {
+        this.holdFor(0.25 + Math.random() * 0.35, { dir: 1, sprint: dist > 3.2 && Math.random() < 0.6 });
+      }
+      return;
+    }
+
+    // 7. Otherwise footsies: small step back, crouch or wait.
+    if (Math.random() < 0.4) this.holdFor(0.25, { dir: -1 });
+    else if (Math.random() < 0.2) this.holdFor(0.3, { down: true });
+  }
+}

@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+import { FRAME_NAMES, PLAYER_COLORS, type FrameName } from '../core/types';
+import { getSpriteSet, type RobotSpriteSet } from '../data/spriteMeta';
+import type { Fighter } from '../game/Fighter';
+import { fxTexture } from './FxTextures';
+
+export type FrameTextures = Record<FrameName, THREE.Texture>;
+
+const loader = new THREE.TextureLoader();
+const textureCache = new Map<string, Promise<FrameTextures>>();
+
+/** Loads (once) every pose image for a robot as GPU textures. */
+export function loadRobotTextures(robotId: string): Promise<FrameTextures> {
+  let p = textureCache.get(robotId);
+  if (!p) {
+    const set = getSpriteSet(robotId);
+    p = Promise.all(FRAME_NAMES.map((f) => loader.loadAsync(set.frames[f].url).then((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return [f, t] as const;
+    }))).then((entries) => Object.fromEntries(entries) as FrameTextures);
+    textureCache.set(robotId, p);
+  }
+  return p;
+}
+
+const VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+const FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 tint;
+uniform float flash;
+uniform vec3 outlineColor;
+uniform float outlineAlpha;
+uniform vec2 texel;
+uniform float opacity;
+varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(map, vUv);
+  float n = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.785398;
+    n = max(n, texture2D(map, vUv + vec2(cos(a), sin(a)) * texel * 3.0).a);
+  }
+  float edge = clamp(n - c.a, 0.0, 1.0) * outlineAlpha;
+  vec3 col = mix(c.rgb * tint, vec3(1.0, 1.0, 1.0), flash);
+  vec3 rgb = mix(outlineColor, col, c.a);
+  float alpha = max(c.a, edge) * opacity;
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(rgb, alpha);
+}`;
+
+/**
+ * Draws one fighter: picks the pose for the current state, flips it to face
+ * the opponent, keeps the feet planted and adds a player-coloured outline.
+ */
+export class FighterView {
+  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private sprites: RobotSpriteSet;
+  private lastFrame: FrameName | null = null;
+  private squash = 0;
+
+  constructor(private fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], mirrorMatch: boolean) {
+    this.sprites = getSpriteSet(fighter.robot.id);
+    const color = PLAYER_COLORS[fighter.slot].rgb;
+    // Mirror matches: shift player 2's colours slightly so the twins can be told apart.
+    const t = mirrorMatch && fighter.slot === 1 ? [tint[0] * 0.86, tint[1] * 1.0, tint[2] * 1.18] : tint;
+    const material = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        map: { value: textures.idle1 },
+        tint: { value: new THREE.Vector3(...t) },
+        flash: { value: 0 },
+        outlineColor: { value: new THREE.Vector3(...color) },
+        outlineAlpha: { value: 0.95 },
+        texel: { value: new THREE.Vector2(1 / 320, 1 / 320) },
+        opacity: { value: 1 },
+      },
+    });
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    this.mesh.renderOrder = 20;
+    this.shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: fxTexture('shadow'), transparent: true, depthTest: false, depthWrite: false }),
+    );
+    this.shadow.renderOrder = 12;
+  }
+
+  /** Current pose texture + transform (used for afterimages). */
+  get currentTexture(): THREE.Texture {
+    return this.mesh.material.uniforms.map.value;
+  }
+
+  update(dt: number, time: number, inFront: boolean): FrameName {
+    const f = this.fighter;
+    const frame = f.currentFrame(time);
+    const geo = this.sprites.frames[frame];
+    const u = this.mesh.material.uniforms;
+    if (frame !== this.lastFrame) {
+      u.map.value = this.textures[frame];
+      u.texel.value.set(1 / geo.pixelsW, 1 / geo.pixelsH);
+      if (frame === 'land' && this.lastFrame && this.lastFrame.startsWith('jump')) this.squash = 1;
+      this.lastFrame = frame;
+    }
+    this.squash = Math.max(0, this.squash - dt * 6);
+    u.flash.value = Math.min(1, f.flash * 0.85);
+    u.opacity.value = f.invulnerable > 0 && f.state !== 'super' && Math.floor(time * 20) % 2 === 0 ? 0.55 : 1;
+
+    const ppm = this.sprites.pixelsPerMeter;
+    const flip = f.facing * (geo.facesLeft ? -1 : 1);
+    const sx = 1 + this.squash * 0.08;
+    const sy = 1 - this.squash * 0.08;
+    const w = geo.width * sx;
+    const h = geo.height * sy;
+    const shake = f.flash > 0.4 ? (Math.random() - 0.5) * 0.04 : 0;
+    const cx = f.x + flip * ((geo.pixelsW / 2 - geo.anchorX) / ppm) * sx + shake;
+    const cy = f.y + ((geo.anchorBottom - geo.pixelsH / 2) / ppm) * sy;
+    this.mesh.position.set(cx, cy, 0);
+    this.mesh.scale.set(w * flip, h, 1);
+    this.mesh.renderOrder = inFront ? 21 : 20;
+
+    const lift = Math.min(1, f.y / 2.5);
+    const sw = f.stats.hurtWidth * 2.2 * (1 - lift * 0.5);
+    this.shadow.position.set(f.x, 0.0, 0);
+    this.shadow.scale.set(sw, sw * 0.28, 1);
+    this.shadow.material.opacity = 1 - lift * 0.6;
+    return frame;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.shadow.geometry.dispose();
+    this.shadow.material.dispose();
+  }
+}

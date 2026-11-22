@@ -1,0 +1,96 @@
+import { useEffect, useMemo, useState } from 'react';
+import { PLAYER_COLORS, type MatchSetup, type PlayerSlot } from '../../core/types';
+import { pick } from '../../core/math';
+import { TALLEST_CM, getRobot } from '../../data/robots';
+import { RobotSprite } from '../components/RobotSprite';
+import { useViewport } from '../hooks';
+import { useMenuNav, useServices } from '../services';
+
+interface Props {
+  setup: MatchSetup;
+  winner: PlayerSlot;
+  onRematch: () => void;
+  onSelect: () => void;
+  onTitle: () => void;
+}
+
+const LOSER_LINES = ['I… need a reboot.', 'Error 404: victory not found.', 'Ow. My servos.', 'Is it too late to call tech support?', 'Blue screen of… defeat.'];
+const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f43'];
+
+/** Win / lose screen with the victor's victory pose and a cheeky quote. */
+export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Props) {
+  const { audio } = useServices();
+  const { h } = useViewport();
+  const [index, setIndex] = useState(0);
+  const loser: PlayerSlot = winner === 0 ? 1 : 0;
+  const winBot = getRobot(setup.robots[winner]);
+  const loseBot = getRobot(setup.robots[loser]);
+  const cpu = setup.mode === 'cpu';
+  const playerLost = cpu && winner === 1;
+  const quote = useMemo(() => pick(winBot.winQuotes), [winBot]);
+  const groan = useMemo(() => pick(LOSER_LINES), []);
+  const headline = cpu ? (playerLost ? 'YOU LOSE…' : 'YOU WIN!') : `PLAYER ${winner + 1} WINS!`;
+
+  useEffect(() => {
+    audio.music.stop(0.2);
+    audio.sfx.play(playerLost ? 'lose' : 'win');
+    const say = window.setTimeout(() => audio.announcer.say(playerLost ? `You lose! ${winBot.name} wins!` : `${winBot.name} wins!`, { excited: true }), 300);
+    const music = window.setTimeout(() => audio.music.play('select'), 3200);
+    return () => {
+      window.clearTimeout(say);
+      window.clearTimeout(music);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const items = [
+    { label: 'REMATCH!', run: onRematch },
+    { label: 'Change Robots', run: onSelect },
+    { label: 'Title Screen', run: onTitle },
+  ];
+  useMenuNav(['any'], (a) => {
+    if (a === 'up' || a === 'left' || a === 'down' || a === 'right') {
+      setIndex((i) => (i + (a === 'up' || a === 'left' ? items.length - 1 : 1)) % items.length);
+      audio.sfx.play('select');
+    } else if (a === 'confirm' || a === 'start') {
+      audio.sfx.play('confirm');
+      items[index].run();
+    }
+  }, true);
+
+  const pxPerMeter = (h * 0.55) / (TALLEST_CM / 100);
+  const confetti = useMemo(() => Array.from({ length: playerLost ? 0 : 60 }, (_, i) => ({
+    left: Math.random() * 100, delay: Math.random() * 2.5, dur: 2.5 + Math.random() * 2, color: CONFETTI[i % CONFETTI.length], rot: Math.random() * 360,
+  })), [playerLost]);
+
+  return (
+    <div className={`screen result-screen ${playerLost ? 'lost' : 'won'}`} style={{ ['--pc' as string]: PLAYER_COLORS[winner].main }}>
+      <div className="bg-grid" />
+      {confetti.map((c, i) => (
+        <span key={i} className="confetti" style={{ left: `${c.left}%`, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s`, background: c.color, ['--r' as string]: `${c.rot}deg` }} />
+      ))}
+      <h1 className="result-headline">{headline}</h1>
+      <div className="result-stage">
+        <div className="result-winner">
+          <div className="spotlight" />
+          <RobotSprite robotId={winBot.id} anim="win" pxPerMeter={pxPerMeter} style={{ left: '50%', bottom: 0, top: 'auto' }} />
+        </div>
+        <div className="result-loser">
+          <RobotSprite robotId={loseBot.id} anim="lose" pxPerMeter={pxPerMeter * 0.6} faceLeft style={{ left: '50%', bottom: 0, top: 'auto' }} />
+          <div className="loser-caption">{loseBot.name}: "{groan}"</div>
+        </div>
+      </div>
+      <div className="result-card">
+        <div className="result-name">{winBot.name} <span>"{winBot.tagline}"</span></div>
+        <div className="speech-bubble">{quote}</div>
+      </div>
+      <div className="result-menu">
+        {items.map((it, i) => (
+          <button key={it.label} className={`menu-item ${i === index ? 'active' : ''}`} onMouseEnter={() => setIndex(i)} onClick={() => { audio.sfx.play('confirm'); it.run(); }}>
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

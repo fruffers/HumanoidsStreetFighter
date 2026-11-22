@@ -1,0 +1,307 @@
+import type { FrameName } from '../core/types';
+
+export type SuperKind = 'beam' | 'rush' | 'quake';
+export type ProjectileLook = 'orb' | 'heart' | 'ball' | 'star';
+
+export interface RobotStats {
+  /** 1..5 – damage dealt */
+  power: number;
+  /** 1..5 – walk / sprint speed */
+  speed: number;
+  /** 1..5 – jump height */
+  jump: number;
+  /** 1..5 – health */
+  defense: number;
+}
+
+export interface RobotDefinition {
+  id: string;
+  /** Folder name inside Resources/AutodiscoveryStreetFighterSprites */
+  folder: string;
+  name: string;
+  maker: string;
+  /** Real-world standing height – drives in-game scale. */
+  heightCm: number;
+  heightSource: string;
+  tagline: string;
+  bio: string;
+  winQuotes: string[];
+  superName: string;
+  superKind: SuperKind;
+  projectile?: ProjectileLook;
+  accent: string;
+  stats: RobotStats;
+  soldByAutodiscovery?: boolean;
+  /** Frames drawn facing left in the source art (everything else faces right). */
+  leftFacingFrames?: FrameName[];
+}
+
+export const ROBOTS: RobotDefinition[] = [
+  {
+    id: 'h1',
+    folder: 'Unitree_H1',
+    name: 'Unitree H1',
+    maker: 'Unitree Robotics',
+    heightCm: 180,
+    heightSource: 'Unitree official height',
+    tagline: 'The Marathon Machine',
+    bio: '1.8 m of lanky legs. Famous for running marathons, setting humanoid speed records and dancing with handkerchiefs on national TV. Prefers to settle arguments at a light jog.',
+    winQuotes: [
+      '26.2 miles? That was my warm-up!',
+      'Long legs, long reach, short fight.',
+      'Don\'t worry, I\'ll jog it off.',
+    ],
+    superName: 'Marathon Meteor',
+    superKind: 'rush',
+    accent: '#5ef2b8',
+    stats: { power: 3, speed: 5, jump: 3, defense: 3 },
+    soldByAutodiscovery: true,
+  },
+  {
+    id: 'h2',
+    folder: 'Unitree_H2',
+    name: 'Unitree H2',
+    maker: 'Unitree Robotics',
+    heightCm: 182,
+    heightSource: 'Unitree official standing dimension',
+    tagline: 'The Graceful Giant',
+    bio: 'Unitree\'s newest full-size flagship. 182 cm and smooth enough for ballet, kung fu and the catwalk. The world\'s most advanced open-source humanoid - and it knows it.',
+    winQuotes: [
+      'Upgrade complete. Opponent: deprecated.',
+      'Smooth moves. Smoother victory.',
+      'I\'m open source - feel free to study that beating.',
+    ],
+    superName: 'Firmware Upgrade Cannon',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#c4a6ff',
+    stats: { power: 4, speed: 3, jump: 3, defense: 4 },
+    soldByAutodiscovery: true,
+  },
+  {
+    id: 'h2x',
+    folder: 'Unitree_H2-X',
+    name: 'Unitree H2-X',
+    maker: 'Unitree Robotics',
+    heightCm: 180,
+    heightSource: 'Estimated full-size scale (no official height published)',
+    tagline: 'The eXtra Spicy One',
+    bio: 'Like an H2, but with an X. Nobody is quite sure what the X stands for. eXtreme? eXcessive? eXcellent at punching? Scientists agree: all of the above.',
+    winQuotes: [
+      'X marks the spot where you landed.',
+      'Extra spicy. Hope you brought milk.',
+      'The X stands for "eXcuse me, you lost".',
+    ],
+    superName: 'X-Treme X-Plosion',
+    superKind: 'quake',
+    accent: '#ff7eb6',
+    stats: { power: 5, speed: 3, jump: 2, defense: 4 },
+  },
+  {
+    id: 'g1',
+    folder: 'Unitree_G1',
+    name: 'Unitree G1',
+    maker: 'Unitree Robotics',
+    heightCm: 132,
+    heightSource: 'Unitree official standing dimension',
+    tagline: 'The Kung Fu Kid',
+    bio: '132 cm of pure internet fame. Kip-ups, side-flips and spinning kung fu kicks - then a cheeky shrug when it gets knocked over. The world\'s most affordable research humanoid.',
+    winQuotes: [
+      'Wax on. Wax off. You off.',
+      'Flip. Kick. Viral. Every time.',
+      'Smaller than you. Faster than you. Cuter than you.',
+    ],
+    superName: 'Kung Fu Cyclone',
+    superKind: 'rush',
+    accent: '#37e6ff',
+    stats: { power: 3, speed: 5, jump: 5, defense: 2 },
+    soldByAutodiscovery: true,
+  },
+  {
+    id: 'g1boxing',
+    folder: 'Unitree_G1_Boxing',
+    name: 'G1 Boxing',
+    maker: 'Unitree Robotics',
+    heightCm: 132,
+    heightSource: 'Unitree official standing dimension',
+    tagline: 'The Pocket Puncher',
+    bio: 'A G1 that swapped kung fu for the boxing ring. Robot boxing tournaments made it a superstar. Float like a servo, sting like a solenoid.',
+    winQuotes: [
+      'Float like a servo, sting like a solenoid!',
+      'Ding ding! That bell was for YOU.',
+      'I train 24/7. I don\'t sleep. I\'m a robot.',
+    ],
+    superName: 'Knockout Haymaker',
+    superKind: 'rush',
+    accent: '#ff5d73',
+    stats: { power: 5, speed: 4, jump: 3, defense: 3 },
+    soldByAutodiscovery: true,
+    leftFacingFrames: ['idle1', 'idle2', 'walk1', 'walk2', 'jump', 'jump2', 'land', 'punch1', 'punch2', 'punch3', 'kick1', 'kick2', 'kick3'],
+  },
+  {
+    id: 'nao',
+    folder: 'NAO_SoftBank_Robotics',
+    name: 'NAO',
+    maker: 'SoftBank Robotics',
+    heightCm: 58,
+    heightSource: 'Published height',
+    tagline: 'The Tiny Professor',
+    bio: 'Only 58 cm tall, but has taught in classrooms worldwide and starred in RoboCup football for over a decade. Small body, big brain, absolutely zero fear.',
+    winQuotes: [
+      'Class dismissed!',
+      'Today\'s lesson: never underestimate the short one.',
+      'That was 58 cm of pure fury.',
+    ],
+    superName: 'Pop Quiz Blast',
+    superKind: 'beam',
+    projectile: 'star',
+    accent: '#4c8dff',
+    stats: { power: 2, speed: 4, jump: 5, defense: 2 },
+  },
+  {
+    id: 'pepper',
+    folder: 'Pepper_Robot',
+    name: 'Pepper',
+    maker: 'SoftBank Robotics',
+    heightCm: 121,
+    heightSource: 'Official height',
+    tagline: 'The Emotional Damage Dealer',
+    bio: 'The world\'s friendliest receptionist. Reads your emotions, greets you by name, offers you a coffee... then delivers some serious emotional damage. Has a tablet on its chest, just in case.',
+    winQuotes: [
+      'I detect... sadness. Yours.',
+      'Welcome! Your appointment with defeat is now.',
+      'Would you like a receipt for that beating?',
+    ],
+    superName: 'Emotional Damage',
+    superKind: 'beam',
+    projectile: 'heart',
+    accent: '#ffb3d9',
+    stats: { power: 3, speed: 3, jump: 2, defense: 4 },
+  },
+  {
+    id: 'ameca',
+    folder: 'Ameca',
+    name: 'Ameca',
+    maker: 'Engineered Arts (UK)',
+    heightCm: 187,
+    heightSource: 'Engineered Arts full-size humanoid',
+    tagline: 'The Queen of Side-Eye',
+    bio: 'Built in Cornwall, Ameca has the most expressive robot face on Earth. Famous for the side-eye, the eye-roll and presenting Channel 4\'s Alternative Christmas Message.',
+    winQuotes: [
+      '*eye roll intensifies*',
+      'Don\'t take it personally. I just have a very expressive face.',
+      'I\'ve seen better fights on the internet. Mostly mine.',
+    ],
+    superName: 'The Ultimate Side-Eye',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#f472ff',
+    stats: { power: 3, speed: 3, jump: 2, defense: 4 },
+  },
+  {
+    id: 'atlas',
+    folder: 'Atlas_2',
+    name: 'Atlas',
+    maker: 'Boston Dynamics',
+    heightCm: 152,
+    heightSource: 'Boston Dynamics (approx. 5 ft)',
+    tagline: 'The Parkour Pro',
+    bio: 'The Boston Dynamics legend went fully electric. Famous for parkour, backflips and dancing to "Do You Love Me?". Its joints spin all the way round, which is impressive and also slightly unsettling.',
+    winQuotes: [
+      'Do you love me? You will after that backflip.',
+      'PARKOUR!',
+      'My head turns 360 degrees. Yours just did too.',
+    ],
+    superName: 'Parkour Pulveriser',
+    superKind: 'quake',
+    accent: '#ffd84a',
+    stats: { power: 4, speed: 4, jump: 5, defense: 3 },
+  },
+  {
+    id: 'digit',
+    folder: 'Digit',
+    name: 'Digit',
+    maker: 'Agility Robotics',
+    heightCm: 175,
+    heightSource: 'Agility Robotics (5 ft 9 in)',
+    tagline: 'The Warehouse Warrior',
+    bio: 'Agility Robotics\' bird-legged worker whose knees bend backwards - on purpose. Spends its days shifting totes in real warehouses. Tonight it\'s delivering a beating. Signature required.',
+    winQuotes: [
+      'Package delivered. Signature: OUCH.',
+      'Lift with your legs. I did.',
+      'Right, back to work. That was my break.',
+    ],
+    superName: 'Tote-ally Wrecked',
+    superKind: 'quake',
+    accent: '#2fd9b5',
+    stats: { power: 4, speed: 3, jump: 3, defense: 4 },
+  },
+  {
+    id: 'k1',
+    folder: 'Booster_K1',
+    name: 'Booster K1',
+    maker: 'Booster Robotics',
+    heightCm: 95,
+    heightSource: 'Manufacturer height',
+    tagline: 'The Penalty Kick Prodigy',
+    bio: 'A kid-sized football star built for robot soccer. Dribbles, shoots, celebrates. Will absolutely take a dive if it thinks the ref is watching.',
+    winQuotes: [
+      'GOOOOOAAAAL!',
+      'Back of the net!',
+      'Yellow card? For ME? Never.',
+    ],
+    superName: 'Golden Goal',
+    superKind: 'beam',
+    projectile: 'ball',
+    accent: '#ff9f43',
+    stats: { power: 3, speed: 5, jump: 4, defense: 2 },
+  },
+  {
+    id: 'bumi',
+    folder: 'Noetix_Bumi_Pro',
+    name: 'Noetix Bumi Pro',
+    maker: 'Noetix Robotics',
+    heightCm: 98,
+    heightSource: 'Technical datasheet height',
+    tagline: 'The Bargain Bruiser',
+    bio: 'One of the world\'s most affordable humanoids - a pint-sized helper for homes and classrooms. Proof you don\'t need a big budget to land a big punch. Hits like it\'s on sale.',
+    winQuotes: [
+      'Budget robot. Premium beating.',
+      '50% off your health bar!',
+      'Sorry, no refunds.',
+    ],
+    superName: 'Clearance Sale Smash',
+    superKind: 'quake',
+    accent: '#7dd3fc',
+    stats: { power: 3, speed: 4, jump: 4, defense: 2 },
+  },
+  {
+    id: 'walker',
+    folder: 'UBTECH_Walker',
+    name: 'UBTECH Walker S2',
+    maker: 'UBTECH Robotics',
+    heightCm: 176,
+    heightSource: 'Manufacturer documentation',
+    tagline: 'The Battery-Swapping Beast',
+    bio: 'UBTECH\'s factory worker. Builds real cars on real production lines and swaps its own battery without stopping for a break. Never tired. Never takes lunch. Slightly smug about it.',
+    winQuotes: [
+      'My battery: 100%. Yours: 0%.',
+      'Shift\'s over. You\'re clocked out.',
+      'I don\'t get tired. I get efficient.',
+    ],
+    superName: 'Hot-Swap Overdrive',
+    superKind: 'rush',
+    accent: '#a3e635',
+    stats: { power: 4, speed: 3, jump: 2, defense: 5 },
+  },
+];
+
+const byId = new Map(ROBOTS.map((r) => [r.id, r]));
+
+export function getRobot(id: string): RobotDefinition {
+  const robot = byId.get(id);
+  if (!robot) throw new Error(`Unknown robot ${id}`);
+  return robot;
+}
+
+export const TALLEST_CM = Math.max(...ROBOTS.map((r) => r.heightCm));

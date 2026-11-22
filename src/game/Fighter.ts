@@ -1,0 +1,500 @@
+import type { EventBus } from '../core/EventBus';
+import { clamp, type Box } from '../core/math';
+import type { FrameName, PlayerSlot } from '../core/types';
+import type { RobotDefinition } from '../data/robots';
+import { GAME } from './config';
+import type { FighterIntent } from './FighterIntent';
+import { deriveStats, type FighterStats } from './FighterStats';
+import type { GameEvents } from './GameEvents';
+import type { Hazard } from './Hazard';
+import { MOVES, moveDuration, type MoveData, type MoveId } from './moves';
+import type { SuperMove } from './supers';
+
+export type FighterState =
+  | 'intro' | 'idle' | 'walk' | 'sprint' | 'crouch' | 'air' | 'land' | 'attack'
+  | 'block' | 'hitstun' | 'knockdown' | 'getup' | 'super' | 'win' | 'ko';
+
+/** Services a fighter needs from the match it is part of. */
+export interface FighterWorld {
+  readonly gravity: number;
+  readonly events: EventBus<GameEvents>;
+  opponentOf(slot: PlayerSlot): Fighter;
+  spawn(hazard: Hazard): void;
+  strike(attacker: Fighter, defender: Fighter, hit: HitSpec): 'hit' | 'blocked';
+}
+
+export interface HitSpec {
+  damage: number;
+  hitstun: number;
+  blockstun: number;
+  knockback: number;
+  knockdown: boolean;
+  impact: import('../data/comicWords').ImpactKind;
+  x: number;
+  y: number;
+  isSuper?: boolean;
+}
+
+const NEUTRAL: ReadonlySet<FighterState> = new Set(['idle', 'walk', 'sprint', 'crouch', 'land']);
+
+export class Fighter {
+  readonly stats: FighterStats;
+  x = 0;
+  y = 0;
+  vx = 0;
+  vy = 0;
+  facing: 1 | -1 = 1;
+  health: number;
+  meter = 0;
+  roundWins = 0;
+
+  state: FighterState = 'intro';
+  stateTime = 0;
+  move: MoveData | null = null;
+  moveConnected = false;
+  private queuedMove: MoveId | null = null;
+  private stunTime = 0;
+  private usedDoubleJump = false;
+  private usedAirAttack = false;
+  private punchBuffer = 0;
+  private kickBuffer = 0;
+  private jumpBuffer = 0;
+  invulnerable = 0;
+  comboCount = 0;
+  activeSuper: SuperMove | null = null;
+  /** Presentation hints. */
+  flash = 0;
+  isDoubleJumping = false;
+  holdingBack = false;
+  private intent: FighterIntent | null = null;
+  private knockLanded = false;
+
+  constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove) {
+    this.stats = deriveStats(robot);
+    this.health = this.stats.maxHealth;
+  }
+
+  get height(): number {
+    return this.stats.heightM;
+  }
+
+  get grounded(): boolean {
+    return this.y <= 0.0001 && this.vy <= 0;
+  }
+
+  get healthFraction(): number {
+    return clamp(this.health / this.stats.maxHealth, 0, 1);
+  }
+
+  get isNeutral(): boolean {
+    return NEUTRAL.has(this.state);
+  }
+
+  get isAttacking(): boolean {
+    return this.state === 'attack' || this.state === 'super';
+  }
+
+  get canBeHit(): boolean {
+    return this.invulnerable <= 0 && this.state !== 'knockdown' && this.state !== 'getup' && this.state !== 'ko' && this.state !== 'intro';
+  }
+
+  resetForRound(x: number, facing: 1 | -1): void {
+    this.x = x;
+    this.y = 0;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = facing;
+    this.health = this.stats.maxHealth;
+    this.move = null;
+    this.activeSuper = null;
+    this.comboCount = 0;
+    this.invulnerable = 0;
+    this.flash = 0;
+    this.setState('intro');
+  }
+
+  setState(state: FighterState): void {
+    this.state = state;
+    this.stateTime = 0;
+    if (state !== 'attack') {
+      this.move = null;
+      this.queuedMove = null;
+    }
+    if (state !== 'air') this.isDoubleJumping = false;
+  }
+
+  /** Hurtbox in world space. */
+  hurtbox(): Box {
+    const w = this.stats.hurtWidth;
+    let h = this.height;
+    if (this.state === 'crouch') h *= 0.62;
+    else if (this.state === 'air' && this.isDoubleJumping) h *= 0.8;
+    return { x0: this.x - w / 2, x1: this.x + w / 2, y0: this.y, y1: this.y + h };
+  }
+
+  /** Active attack hitbox, if the current move is in its active window. */
+  attackBox(): Box | null {
+    const m = this.move;
+    if (!m || this.state !== 'attack' || this.moveConnected) return null;
+    if (this.stateTime < m.startup || this.stateTime > m.startup + m.active) return null;
+    const near = this.x + this.facing * this.stats.hurtWidth * 0.2;
+    const far = this.x + this.facing * (this.stats.hurtWidth * 0.5 + m.reachBase + m.reach * this.height);
+    return {
+      x0: Math.min(near, far), x1: Math.max(near, far),
+      y0: this.y + m.bandLow * this.height, y1: this.y + m.bandHigh * this.height,
+    };
+  }
+
+  addMeter(amount: number): void {
+    this.meter = clamp(this.meter + amount, 0, GAME.maxMeter);
+  }
+
+  // ---------------------------------------------------------------------------
+
+  update(dt: number, intent: FighterIntent, world: FighterWorld): void {
+    this.intent = intent;
+    this.stateTime += dt;
+    this.invulnerable = Math.max(0, this.invulnerable - dt);
+    this.flash = Math.max(0, this.flash - dt * 5);
+    this.punchBuffer = intent.punch ? GAME.inputBuffer : Math.max(0, this.punchBuffer - dt);
+    this.kickBuffer = intent.kick ? GAME.inputBuffer : Math.max(0, this.kickBuffer - dt);
+    this.jumpBuffer = intent.jump ? GAME.inputBuffer * 0.7 : Math.max(0, this.jumpBuffer - dt);
+    const opponent = world.opponentOf(this.slot);
+    this.holdingBack = intent.dir !== 0 && intent.dir === -Math.sign(opponent.x - this.x);
+
+    switch (this.state) {
+      case 'intro':
+      case 'win':
+        this.applyFriction(dt, 12);
+        if (this.y > 0 || this.vy > 0) this.applyGravity(dt, world);
+        else this.vy = 0;
+        this.facePlayer(opponent);
+        break;
+      case 'idle':
+      case 'walk':
+      case 'sprint':
+      case 'crouch':
+        this.updateNeutral(intent, world, opponent);
+        break;
+      case 'land':
+        this.applyFriction(dt, 20);
+        if (this.stateTime > 0.05 && this.tryActions(intent, world)) break;
+        if (this.stateTime > 0.09) this.setState('idle');
+        break;
+      case 'air':
+        this.updateAir(dt, intent, world);
+        break;
+      case 'attack':
+        this.updateAttack(dt, intent, world);
+        break;
+      case 'block':
+      case 'hitstun':
+        this.stunTime -= dt;
+        this.applyFriction(dt, 7);
+        if (!this.grounded) this.applyGravity(dt, world);
+        if (this.stunTime <= 0 && this.grounded) {
+          this.comboCount = 0;
+          this.setState('idle');
+        }
+        break;
+      case 'knockdown':
+      case 'ko':
+        this.updateKnockdown(dt, world);
+        break;
+      case 'getup':
+        this.vx = 0;
+        if (this.stateTime > 0.3) {
+          this.invulnerable = 0.25;
+          this.setState('idle');
+        }
+        break;
+      case 'super':
+        if (!this.activeSuper || this.activeSuper.update(dt, this, world)) {
+          this.activeSuper = null;
+          this.setState(this.grounded ? 'idle' : 'air');
+        }
+        break;
+    }
+
+    this.x += this.vx * dt;
+    this.y = Math.max(0, this.y + this.vy * dt);
+  }
+
+  private facePlayer(opponent: Fighter) {
+    if (Math.abs(opponent.x - this.x) > 0.05) this.facing = opponent.x > this.x ? 1 : -1;
+  }
+
+  private applyFriction(dt: number, k: number) {
+    this.vx *= Math.exp(-k * dt);
+    if (Math.abs(this.vx) < 0.02) this.vx = 0;
+  }
+
+  private applyGravity(dt: number, world: FighterWorld) {
+    this.vy -= world.gravity * dt;
+  }
+
+  /** Attack / jump / super checks shared by every neutral state. */
+  private tryActions(intent: FighterIntent, world: FighterWorld): boolean {
+    if (intent.super && this.meter >= GAME.maxMeter) {
+      this.startSuper(world);
+      return true;
+    }
+    const forward = intent.dir === this.facing;
+    if (this.punchBuffer > 0) {
+      this.punchBuffer = 0;
+      this.startMove(intent.down ? 'upper' : this.state === 'sprint' ? 'hook' : 'jab', world);
+      return true;
+    }
+    if (this.kickBuffer > 0) {
+      this.kickBuffer = 0;
+      this.startMove(intent.down ? 'spinKick' : forward || this.state === 'sprint' ? 'sideKick' : 'frontKick', world);
+      return true;
+    }
+    if (this.jumpBuffer > 0) {
+      this.jumpBuffer = 0;
+      this.jump(intent, world, false);
+      return true;
+    }
+    return false;
+  }
+
+  private updateNeutral(intent: FighterIntent, world: FighterWorld, opponent: Fighter) {
+    this.facePlayer(opponent);
+    if (this.tryActions(intent, world)) return;
+    if (intent.down) {
+      if (this.state !== 'crouch') this.setState('crouch');
+      this.vx = 0;
+      return;
+    }
+    if (intent.dir === 0) {
+      if (this.state !== 'idle') this.setState('idle');
+      this.vx = 0;
+      return;
+    }
+    const forward = intent.dir === this.facing;
+    if (intent.sprint && forward) {
+      if (this.state !== 'sprint') {
+        this.setState('sprint');
+        world.events.emit('dust', { x: this.x, y: 0, dir: -this.facing });
+        world.events.emit('sfx', { name: 'whoosh' });
+      }
+      this.vx = intent.dir * this.stats.sprintSpeed;
+    } else {
+      if (this.state !== 'walk') this.setState('walk');
+      this.vx = intent.dir * this.stats.walkSpeed * (forward ? 1 : 0.8);
+    }
+  }
+
+  private jump(intent: FighterIntent, world: FighterWorld, double: boolean) {
+    const s = this.stats;
+    const run = this.state === 'sprint' ? 1.5 : 1;
+    // Low gravity should feel floaty, not orbital: cap the height gain at ~1.6x.
+    const floaty = Math.sqrt(Math.min(1, (1.6 * world.gravity) / GAME.gravity));
+    this.vy = s.jumpVelocity * floaty * (double ? 0.85 : 1);
+    this.vx = intent.dir * s.walkSpeed * 1.15 * run;
+    this.y = Math.max(this.y, 0.001);
+    if (!double) {
+      this.usedDoubleJump = false;
+      this.usedAirAttack = false;
+      this.setState('air');
+    } else {
+      this.usedDoubleJump = true;
+      this.isDoubleJumping = true;
+    }
+    world.events.emit('jump', { slot: this.slot, x: this.x, y: this.y, double });
+    world.events.emit('sfx', { name: double ? 'doubleJump' : 'jump' });
+  }
+
+  private updateAir(dt: number, intent: FighterIntent, world: FighterWorld) {
+    this.applyGravity(dt, world);
+    if (intent.jump && !this.usedDoubleJump && this.stateTime > 0.08) {
+      this.jump(intent, world, true);
+    } else if (intent.super && this.meter >= GAME.maxMeter) {
+      this.startSuper(world);
+      return;
+    } else if (!this.usedAirAttack && (intent.punch || intent.kick)) {
+      this.usedAirAttack = true;
+      this.startMove(intent.punch ? 'airPunch' : 'airKick', world);
+      return;
+    } else if (intent.dir !== 0) {
+      // A little air control.
+      this.vx += intent.dir * 6 * dt;
+      const cap = this.stats.walkSpeed * 1.8;
+      this.vx = clamp(this.vx, -cap, cap);
+    }
+    if (this.y <= 0 && this.vy <= 0) this.land(world);
+  }
+
+  private land(world: FighterWorld) {
+    const hard = this.vy < -9;
+    this.y = 0;
+    this.vy = 0;
+    this.vx *= 0.3;
+    this.setState('land');
+    world.events.emit('land', { slot: this.slot, x: this.x, y: 0, hard });
+    world.events.emit('sfx', { name: 'land' });
+  }
+
+  startMove(id: MoveId, world: FighterWorld): void {
+    const move = MOVES[id];
+    const airborne = !this.grounded;
+    this.state = 'attack';
+    this.stateTime = 0;
+    this.move = move;
+    this.moveConnected = false;
+    this.queuedMove = null;
+    if (!airborne) this.vy = 0;
+    world.events.emit('sfx', { name: 'whoosh' });
+  }
+
+  private updateAttack(dt: number, intent: FighterIntent, world: FighterWorld) {
+    const m = this.move!;
+    const t = this.stateTime;
+    if (m.air) {
+      this.applyGravity(dt, world);
+      if (this.y <= 0 && this.vy <= 0 && t > 0.03) {
+        this.land(world);
+        return;
+      }
+    } else {
+      this.vx = t < m.startup + m.active ? this.facing * m.lunge * (1 - t / (m.startup + m.active)) : this.vx * Math.exp(-14 * dt);
+    }
+    // Chain into the next move of the combo string.
+    if (m.next && t > m.startup * 0.5) {
+      const nextMove = MOVES[m.next];
+      if ((nextMove.kind === 'punch' && this.punchBuffer > 0) || (nextMove.kind === 'kick' && this.kickBuffer > 0)) {
+        this.queuedMove = m.next;
+        if (nextMove.kind === 'punch') this.punchBuffer = 0;
+        else this.kickBuffer = 0;
+      }
+    }
+    if (intent.super && this.meter >= GAME.maxMeter && this.moveConnected) {
+      this.startSuper(world); // super-cancel a connected hit
+      return;
+    }
+    const cancelPoint = m.startup + m.active + m.recovery * (this.moveConnected ? 0.2 : 0.6);
+    if (this.queuedMove && t >= cancelPoint) {
+      this.startMove(this.queuedMove, world);
+      return;
+    }
+    if (t >= moveDuration(m)) {
+      if (m.air && !this.grounded) {
+        this.state = 'air';
+        this.move = null;
+      } else this.setState('idle');
+    }
+  }
+
+  private startSuper(world: FighterWorld) {
+    this.meter = 0;
+    this.vx = 0;
+    if (this.grounded) this.vy = 0;
+    this.setState('super');
+    this.invulnerable = GAME.superFreeze + 0.2;
+    this.activeSuper = this.createSuper();
+    this.activeSuper.begin(this, world);
+    world.events.emit('superStart', { slot: this.slot, name: this.robot.superName });
+    world.events.emit('sfx', { name: 'superCharge' });
+  }
+
+  private updateKnockdown(dt: number, world: FighterWorld) {
+    if (!this.knockLanded) {
+      if (this.y > 0 || this.vy > 0) {
+        this.applyGravity(dt, world);
+        return;
+      }
+      this.knockLanded = true;
+      this.y = 0;
+      this.vy = 0;
+      this.vx *= 0.25;
+      this.stateTime = 0;
+      world.events.emit('land', { slot: this.slot, x: this.x, y: 0, hard: true });
+      world.events.emit('shake', { amount: 0.12 });
+      world.events.emit('sfx', { name: 'land' });
+      return;
+    }
+    this.applyFriction(dt, 9);
+    if (this.state === 'knockdown' && this.stateTime > 0.65) {
+      this.comboCount = 0;
+      this.setState('getup');
+    }
+  }
+
+  /** Called by the combat system when this fighter is struck. */
+  receiveHit(hit: HitSpec, fromX: number, blocked: boolean): void {
+    const dir: 1 | -1 = this.x >= fromX ? 1 : -1;
+    this.flash = 1;
+    if (blocked) {
+      this.setState('block');
+      this.stunTime = hit.blockstun;
+      this.vx = dir * hit.knockback * 0.7;
+      return;
+    }
+    this.comboCount++;
+    this.activeSuper = null;
+    this.health = Math.max(0, this.health - hit.damage);
+    if (this.health <= 0) {
+      this.setState('ko');
+      this.knockLanded = false;
+      this.vy = 5.5;
+      this.vx = dir * 3.2;
+      this.y = Math.max(this.y, 0.01);
+      return;
+    }
+    if (hit.knockdown || !this.grounded) {
+      this.setState('knockdown');
+      this.knockLanded = false;
+      this.vy = hit.knockdown ? 5 : 3.2;
+      this.vx = dir * hit.knockback * 1.1;
+      this.y = Math.max(this.y, 0.01);
+      return;
+    }
+    this.setState('hitstun');
+    this.stunTime = hit.hitstun;
+    this.vx = dir * hit.knockback;
+  }
+
+  celebrate(): void {
+    if (this.state !== 'ko') {
+      this.setState('win');
+      this.vx = 0;
+    }
+  }
+
+  /** Which sprite frame to show right now (traditional pose swapping). */
+  currentFrame(time: number): FrameName {
+    const t = this.stateTime;
+    switch (this.state) {
+      case 'intro':
+      case 'idle':
+        return Math.floor(time / 0.42) % 2 === 0 ? 'idle1' : 'idle2';
+      case 'walk':
+        return Math.floor(t / 0.2) % 2 === 0 ? 'walk1' : 'walk2';
+      case 'sprint':
+        return Math.floor(t / 0.12) % 2 === 0 ? 'sprint1' : 'sprint2';
+      case 'crouch':
+      case 'land':
+      case 'getup':
+        return 'land';
+      case 'air':
+        return this.isDoubleJumping ? 'jump2' : 'jump';
+      case 'attack':
+        return this.move?.frame ?? 'idle1';
+      case 'block':
+        return 'idle2';
+      case 'hitstun':
+        return 'land';
+      case 'knockdown':
+      case 'ko':
+        return 'lose';
+      case 'super':
+        return this.activeSuper?.frame(this) ?? 'super';
+      case 'win':
+        return 'win';
+    }
+  }
+
+  get lastIntent(): FighterIntent | null {
+    return this.intent;
+  }
+}

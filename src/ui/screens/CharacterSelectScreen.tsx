@@ -1,0 +1,199 @@
+import { useEffect, useRef, useState } from 'react';
+import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types';
+import { pick } from '../../core/math';
+import { ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
+import type { NavAction } from '../../input/MenuNavigator';
+import { Portrait, RobotSprite } from '../components/RobotSprite';
+import { useMusic, useViewport } from '../hooks';
+import { useMenuNav, useServices, type NavSource } from '../services';
+
+const COLS = 7;
+const RANDOM = 'random';
+const TILES = [...ROBOTS.map((r) => r.id), RANDOM];
+
+interface Props {
+  mode: GameMode;
+  initial: [string, string];
+  onBack: () => void;
+  onDone: (robots: [string, string]) => void;
+}
+
+function StatBar({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="stat">
+      <span className="stat-label">{label}</span>
+      <span className="stat-pips">
+        {[1, 2, 3, 4, 5].map((i) => <span key={i} className={`pip ${i <= value ? 'on' : ''}`} />)}
+      </span>
+    </div>
+  );
+}
+
+function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId: string; slot: PlayerSlot; label: string; locked: boolean; pxPerMeter: number; height: number }) {
+  const isRandom = robotId === RANDOM;
+  const r = isRandom ? null : getRobot(robotId);
+  const color = PLAYER_COLORS[slot].main;
+  return (
+    <div className={`preview preview-${slot} ${locked ? 'locked' : ''}`} style={{ ['--pc' as string]: color }}>
+      <div className="preview-tag" style={{ background: color }}>{label}</div>
+      <div className="preview-stage" style={{ height }}>
+        <div className="ruler">
+          {[50, 100, 150].map((cm) => (
+            <div key={cm} className="ruler-mark" style={{ bottom: (cm / 100) * pxPerMeter }}>{cm}cm</div>
+          ))}
+        </div>
+        <div className="human-silhouette" style={{ height: 1.75 * pxPerMeter, width: 0.5 * pxPerMeter }} title="Average human (175cm) for scale" />
+        {r ? (
+          <RobotSprite key={r.id + locked} robotId={r.id} anim={locked ? 'win' : 'idle'} pxPerMeter={pxPerMeter} faceLeft={slot === 1} style={{ left: '58%', bottom: 0, top: 'auto' }} />
+        ) : (
+          <div className="random-big">?</div>
+        )}
+      </div>
+      {r ? (
+        <div className="preview-info">
+          <div className="robot-name">{r.name}</div>
+          <div className="robot-maker">{r.maker} · {r.heightCm}cm</div>
+          <div className="robot-tagline">"{r.tagline}"</div>
+          <div className="stats">
+            <StatBar label="POWER" value={r.stats.power} />
+            <StatBar label="SPEED" value={r.stats.speed} />
+            <StatBar label="JUMP" value={r.stats.jump} />
+            <StatBar label="TOUGH" value={r.stats.defense} />
+          </div>
+          <div className="robot-bio">{r.bio}</div>
+          <div className="robot-super">SUPER: <b>{r.superName}</b></div>
+          {r.soldByAutodiscovery && <div className="ad-badge">★ Available from Autodiscovery</div>}
+        </div>
+      ) : (
+        <div className="preview-info"><div className="robot-name">Random!</div><div className="robot-tagline">"Feeling lucky, punk?"</div></div>
+      )}
+    </div>
+  );
+}
+
+/** Each player picks a fighter. In 1P mode player 1 also picks the CPU's robot. */
+export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) {
+  const { audio } = useServices();
+  const single = mode === 'cpu';
+  const [cursor, setCursor] = useState<[number, number]>([TILES.indexOf(initial[0]), TILES.indexOf(initial[1])]);
+  const [locked, setLocked] = useState<[string | null, string | null]>([null, null]);
+  const doneRef = useRef(false);
+  const { w, h } = useViewport();
+  useMusic('select');
+
+  // Which cursor the single player is currently steering.
+  const active: PlayerSlot = single && locked[0] ? 1 : 0;
+
+  useEffect(() => {
+    if (locked[0] && locked[1] && !doneRef.current) {
+      doneRef.current = true;
+      const t = window.setTimeout(() => onDone([locked[0]!, locked[1]!]), 900);
+      return () => window.clearTimeout(t);
+    }
+  }, [locked, onDone]);
+
+  const move = (slot: PlayerSlot, a: NavAction) => {
+    setCursor((c) => {
+      const n = [...c] as [number, number];
+      let i = n[slot];
+      const row = Math.floor(i / COLS);
+      const col = i % COLS;
+      const rows = Math.ceil(TILES.length / COLS);
+      if (a === 'left') i = row * COLS + ((col + COLS - 1) % COLS);
+      if (a === 'right') i = row * COLS + ((col + 1) % COLS);
+      if (a === 'up') i = ((row + rows - 1) % rows) * COLS + col;
+      if (a === 'down') i = ((row + 1) % rows) * COLS + col;
+      n[slot] = Math.min(i, TILES.length - 1);
+      return n;
+    });
+    audio.sfx.play('select');
+  };
+
+  const confirm = (slot: PlayerSlot, tileIndex = cursor[slot]) => {
+    if (locked[slot]) return;
+    let id = TILES[tileIndex];
+    if (id === RANDOM) id = pick(ROBOTS).id;
+    audio.sfx.play('confirm');
+    audio.announcer.say(getRobot(id).name, { excited: true });
+    setLocked((l) => {
+      const n = [...l] as [string | null, string | null];
+      n[slot] = id;
+      return n;
+    });
+  };
+
+  const back = (slot: PlayerSlot) => {
+    audio.sfx.play('back');
+    if (locked[slot]) {
+      setLocked((l) => {
+        const n = [...l] as [string | null, string | null];
+        n[slot] = null;
+        return n;
+      });
+    } else if (single && slot === 1) {
+      setLocked([null, null]);
+    } else {
+      onBack();
+    }
+  };
+
+  const sources: NavSource[] = single ? ['any'] : [0, 1];
+  useMenuNav(sources, (a, src) => {
+    if (doneRef.current) return;
+    const slot: PlayerSlot = src === 'any' ? active : src;
+    if (a === 'back') return back(slot);
+    if (locked[slot]) return;
+    if (a === 'confirm' || a === 'start') confirm(slot);
+    else if (a === 'up' || a === 'down' || a === 'left' || a === 'right') move(slot, a);
+  }, single);
+
+  const previewH = Math.min(h * 0.42, 420);
+  const pxPerMeter = (previewH * 0.92) / (TALLEST_CM / 100);
+  const tileSize = Math.max(56, Math.min(92, (w * 0.42) / COLS - 10));
+
+  const label = (slot: PlayerSlot) => (slot === 0 ? (single ? 'YOU' : 'PLAYER 1') : single ? 'CPU' : 'PLAYER 2');
+  const shown = (slot: PlayerSlot) => locked[slot] ?? TILES[cursor[slot]];
+
+  return (
+    <div className="screen select-screen">
+      <div className="bg-grid" />
+      <h1 className="screen-title">CHOOSE YOUR ROBOT!</h1>
+      <div className="select-instructions">
+        {single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
+      </div>
+      <div className="select-layout">
+        <Preview robotId={shown(0)} slot={0} label={label(0)} locked={!!locked[0]} pxPerMeter={pxPerMeter} height={previewH} />
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, ${tileSize}px)` }}>
+          {TILES.map((id, i) => {
+            const c0 = cursor[0] === i && (!single || active === 0 || !!locked[0]);
+            const c1 = cursor[1] === i && (!single || active === 1);
+            const r = id === RANDOM ? null : getRobot(id);
+            return (
+              <button
+                key={id}
+                className={`tile ${c0 ? 'cur0' : ''} ${c1 ? 'cur1' : ''}`}
+                style={{ width: tileSize, height: tileSize, ['--accent' as string]: r?.accent ?? '#ffffff' }}
+                onMouseEnter={() => {
+                  const slot = single ? active : 0;
+                  if (!locked[slot]) setCursor((c) => (slot === 0 ? [i, c[1]] : [c[0], i]));
+                }}
+                onClick={() => {
+                  const slot = single ? active : locked[0] ? 1 : 0;
+                  setCursor((c) => (slot === 0 ? [i, c[1]] : [c[0], i]));
+                  confirm(slot, i);
+                }}
+              >
+                {r ? <Portrait robotId={id} size={tileSize - 8} /> : <span className="tile-random">?</span>}
+                {r?.soldByAutodiscovery && <span className="tile-star">★</span>}
+                {c0 && <span className="cursor-tag tag0">{single ? '1P' : 'P1'}</span>}
+                {c1 && <span className="cursor-tag tag1">{single ? 'CPU' : 'P2'}</span>}
+              </button>
+            );
+          })}
+          <div className="grid-legend">★ = sold by Autodiscovery</div>
+        </div>
+        <Preview robotId={shown(1)} slot={1} label={label(1)} locked={!!locked[1]} pxPerMeter={pxPerMeter} height={previewH} />
+      </div>
+    </div>
+  );
+}
