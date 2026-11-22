@@ -15,4 +15,6 @@ export const GAME = {
   superFreeze: 0.75,
   comboDecay: 0.1,
   minComboScale: 0.5,
+  /** Base damage of each super type (multiplied by the robot's power). */
+  superDamage: { beam: 340, rushHit: 115, rushFinisher: 180, quake: 320 },
 } as const;

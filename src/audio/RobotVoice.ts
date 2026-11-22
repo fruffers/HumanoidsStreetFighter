@@ -3,8 +3,10 @@ import type { AudioEngine } from './AudioEngine';
 import { playTone } from './Synth';
 
 export interface RobotVoicePlayer {
-  /** A happy, excited burst of robot beeps in this robot's own voice. */
-  happy(voice: BeepVoice): void;
+  /** A happy, excited burst of beeps. `take` picks a different phrase each time. */
+  happy(voice: BeepVoice, take?: number): void;
+  /** A sad, droopy burst of beeps (the loser). `take` picks a different phrase each time. */
+  sad(voice: BeepVoice, take?: number): void;
 }
 
 interface Beep {
@@ -16,12 +18,13 @@ interface Beep {
   wobble?: boolean;
 }
 
-/** Happy intervals (major-ish) so every phrase sounds cheerful. */
+type Pattern = () => Beep[];
+
+/** Happy intervals (major-ish) so happy phrases always sound cheerful. */
 const HAPPY = [1, 1.25, 1.5, 2, 2.5, 3];
 const pickHappy = () => HAPPY[Math.floor(Math.random() * HAPPY.length)];
 
-/** Builds a phrase for each beep style; every call varies a little so it feels alive. */
-const PATTERNS: Record<BeepVoice['style'], () => Beep[]> = {
+const HAPPY_PATTERNS: Record<BeepVoice['style'], Pattern> = {
   // Quick rising chirps: "bwip! bwip-bwip! bweeep!"
   chirp: () => {
     const n = 3 + Math.floor(Math.random() * 2);
@@ -63,29 +66,71 @@ const PATTERNS: Record<BeepVoice['style'], () => Beep[]> = {
   ],
 };
 
-/** Synthesises R2-style happy robot beeps, unique to each robot's BeepVoice. */
+/** Sad phrases: falling pitches, slow wobbles and power-downs. */
+const SAD_PATTERNS: Pattern[] = [
+  // Long droopy "bwoooooo..."
+  () => [{ at: 0, len: 0.75, from: 1, to: 0.5, wobble: true }],
+  // Sigh: "beep... boooo."
+  () => [
+    { at: 0, len: 0.18, from: 0.95, to: 0.9 },
+    { at: 0.32, len: 0.5, from: 0.75, to: 0.55 },
+  ],
+  // Broken stutter then a low groan: "b-b-beep... bwuuu"
+  () => [
+    { at: 0, len: 0.05, from: 1, to: 1 },
+    { at: 0.09, len: 0.05, from: 0.92, to: 0.92 },
+    { at: 0.18, len: 0.05, from: 0.84, to: 0.84 },
+    { at: 0.38, len: 0.55, from: 0.7, to: 0.4, wobble: true },
+  ],
+  // Power-down sweep: "wheeeoooowww..."
+  () => [{ at: 0, len: 0.9, from: 1.3, to: 0.25 }],
+  // Whimper: two little wobbly falls.
+  () => [
+    { at: 0, len: 0.25, from: 0.85, to: 0.7, wobble: true },
+    { at: 0.35, len: 0.35, from: 0.8, to: 0.6, wobble: true },
+  ],
+];
+
+const HAPPY_STYLES = Object.keys(HAPPY_PATTERNS) as BeepVoice['style'][];
+
+/**
+ * Synthesises R2-style robot beeps. Each robot keeps its own pitch and tone
+ * (its "voice"), while the phrase changes from one take to the next.
+ */
 export class SynthRobotVoice implements RobotVoicePlayer {
   constructor(private engine: AudioEngine) {}
 
-  happy(voice: BeepVoice): void {
+  happy(voice: BeepVoice, take = Math.floor(Math.random() * 5)): void {
+    // Start from the robot's signature style, then rotate through the others.
+    const style = HAPPY_STYLES[(HAPPY_STYLES.indexOf(voice.style) + take) % HAPPY_STYLES.length];
+    this.speak(voice, HAPPY_PATTERNS[style](), 1, voice.speed);
+  }
+
+  sad(voice: BeepVoice, take = Math.floor(Math.random() * SAD_PATTERNS.length)): void {
+    // Sad beeps are a little lower and slower than the robot's happy voice.
+    const pattern = SAD_PATTERNS[(take + HAPPY_STYLES.indexOf(voice.style)) % SAD_PATTERNS.length]();
+    this.speak(voice, pattern, 0.85, voice.speed * 0.8);
+  }
+
+  private speak(voice: BeepVoice, beeps: Beep[], pitchScale: number, speed: number) {
     const ctx = this.engine.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const t0 = ctx.currentTime + 0.02;
-    const k = 1 / voice.speed;
-    for (const b of PATTERNS[voice.style]()) {
-      const start = t0 + b.at * k;
+    const k = 1 / speed;
+    const base = voice.pitch * pitchScale;
+    for (const b of beeps) {
       const dur = Math.max(0.03, b.len * k);
       playTone(this.engine, {
         type: voice.wave,
-        freq: voice.pitch * b.from,
-        freqEnd: voice.pitch * b.to,
-        start,
+        freq: base * b.from,
+        freqEnd: base * b.to,
+        start: t0 + b.at * k,
         dur,
         gain: voice.wave === 'sine' || voice.wave === 'triangle' ? 0.16 : 0.07,
         attack: 0.004,
-        release: Math.min(0.05, dur * 0.4),
+        release: Math.min(0.08, dur * 0.4),
         dest: this.engine.sfxBus,
-        vibrato: b.wobble ? { rate: 16, depth: voice.pitch * 0.06, delay: 0.01 } : undefined,
+        vibrato: b.wobble ? { rate: pitchScale < 1 ? 7 : 16, depth: base * 0.06, delay: 0.01 } : undefined,
         filter: voice.wave === 'sawtooth' || voice.wave === 'square' ? { type: 'lowpass', freq: 4200 } : undefined,
       });
     }

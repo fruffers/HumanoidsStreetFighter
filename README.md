@@ -58,7 +58,7 @@ A reminder of every control is shown **across the top of the screen during fight
 - **Sprint:** hold Sprint (or double-tap a direction) to run either way. Attacking while sprinting gives a dash attack.
 - **Jumping:** every robot has big, floaty arcade jumps that carry them across the stage. Press jump again in mid-air to **double jump**.
 - **Down + Punch** = rising uppercut (anti-air). **Down + Kick** = spinning knockdown kick.
-- **Supers** come in three flavours:
+- **Supers** hit hard: each one takes roughly 35–40% of a full health bar (more for high-power robots), and supers ignore combo damage scaling. They come in three flavours:
   - *beam:* a projectile such as Pepper's heart or K1's football
   - *rush:* a dash into a 3-hit flurry
   - *quake:* a ground slam whose shockwaves you dodge by jumping
@@ -88,7 +88,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
   - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, a **piano synth** (in every song – block chords, flowing broken chords or sparkling runs) and an **electric violin**, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
   - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the six stages**.
   - **Every robot has its own victory theme**, either EPIC or DANCE, which plays on the win screen after the fanfare (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
-  - **Every robot has its own happy beep-boop voice** (pitch, tone and pattern set by the `voice` field in `robots.ts` – tiny robots squeak, big ones sound deeper). The winner chatters on the win screen with a speech bubble, and clicking the winner makes it beep again.
+  - **Every robot has its own happy beep-boop voice** (pitch, tone and pattern set by the `voice` field in `robots.ts` – tiny robots squeak, big ones sound deeper). On the win screen the winner beeps happily and the loser answers with sad, droopy beeps – 2 or 3 rounds, each with a different phrase, with comic speech bubbles.
   - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, kombo, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
 - **CPU opponent** with Easy / Normal / Hard settings. It walks in, strings (sometimes mixed) kombos, guards, double-jumps in, anti-airs, dodges supers and uses its own super.
 

@@ -54,7 +54,8 @@ export class CombatSystem {
       this.events.emit('sfx', { name: 'block' });
       return 'blocked';
     }
-    const scale = Math.max(GAME.minComboScale, 1 - defender.comboCount * GAME.comboDecay);
+    // Normal hits get weaker deep into a combo; supers always hit at full strength.
+    const scale = hit.isSuper ? 1 : Math.max(GAME.minComboScale, 1 - defender.comboCount * GAME.comboDecay);
     const damage = hit.damage * scale;
     defender.receiveHit({ ...hit, damage }, fromX, false);
     attacker.addMeter(damage * 0.14);

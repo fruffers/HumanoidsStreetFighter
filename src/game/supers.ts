@@ -1,6 +1,7 @@
 import type { FrameName } from '../core/types';
 import type { RobotDefinition } from '../data/robots';
 import type { Fighter, FighterWorld, HitSpec } from './Fighter';
+import { GAME } from './config';
 import { Projectile, Shockwave } from './Hazard';
 
 /** Strategy for a fighter's super move. Runs after the dramatic super-freeze. */
@@ -28,7 +29,7 @@ class BeamSuper implements SuperMove {
         f.x + f.facing * (f.stats.hurtWidth * 0.5 + 0.35),
         f.y + Math.max(0.35, f.height * 0.55),
         f.facing,
-        210 * f.stats.damageMult,
+        GAME.superDamage.beam * f.stats.damageMult,
         robot.projectile ?? 'orb',
         robot.accent,
       ));
@@ -83,7 +84,7 @@ class RushSuper implements SuperMove {
       while (this.hits < schedule.length && this.comboT >= schedule[this.hits]) {
         const last = this.hits === schedule.length - 1;
         const spec: HitSpec = {
-          damage: (last ? 110 : 70) * f.stats.damageMult,
+          damage: (last ? GAME.superDamage.rushFinisher : GAME.superDamage.rushHit) * f.stats.damageMult,
           hitstun: 0.55, blockstun: 0.25,
           knockback: last ? 4.2 : 0.4,
           knockdown: last,
@@ -144,7 +145,7 @@ class QuakeSuper implements SuperMove {
         f.vy = 0;
         this.phase = 'recover';
         this.t = 0;
-        const dmg = 190 * f.stats.damageMult;
+        const dmg = GAME.superDamage.quake * f.stats.damageMult;
         world.spawn(new Shockwave(f.slot, f.x + 0.3, 1, dmg, f.robot.accent));
         world.spawn(new Shockwave(f.slot, f.x - 0.3, -1, dmg, f.robot.accent));
         world.events.emit('shockwave', { x: f.x, y: 0 });
