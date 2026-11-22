@@ -17,6 +17,8 @@ const SEQUENCES: Record<SpriteAnim, { frames: FrameName[]; ms: number }> = {
 interface Props {
   robotId: string;
   anim?: SpriteAnim;
+  /** Show this exact pose instead of an animation (used by the dance routine). */
+  frame?: FrameName;
   /** Display scale: CSS pixels per real-world metre (keeps relative heights true). */
   pxPerMeter: number;
   /** Face left instead of right. */
@@ -29,7 +31,7 @@ interface Props {
  * Shows a robot's pose images exactly as supplied, swapping frames like a
  * traditional animation. Renders with its feet at the element's origin.
  */
-export function RobotSprite({ robotId, anim = 'idle', pxPerMeter, faceLeft = false, className, style }: Props) {
+export function RobotSprite({ robotId, anim = 'idle', frame: fixedFrame, pxPerMeter, faceLeft = false, className, style }: Props) {
   const [tick, setTick] = useState(0);
   const seq = SEQUENCES[anim];
   useEffect(() => {
@@ -39,7 +41,7 @@ export function RobotSprite({ robotId, anim = 'idle', pxPerMeter, faceLeft = fal
     return () => window.clearInterval(id);
   }, [seq]);
   const set = getSpriteSet(robotId);
-  const frame = seq.frames[tick % seq.frames.length];
+  const frame = fixedFrame ?? seq.frames[tick % seq.frames.length];
   const g = set.frames[frame];
   const k = pxPerMeter / set.pixelsPerMeter;
   const flip = (faceLeft ? -1 : 1) * (g.facesLeft ? -1 : 1);

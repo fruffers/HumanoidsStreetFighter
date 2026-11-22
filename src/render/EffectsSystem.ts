@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { randRange } from '../core/math';
 import type { Hazard } from '../game/Hazard';
 import { Projectile } from '../game/Hazard';
-import { fxTexture, type FxTextureName } from './FxTextures';
+import { fxTexture, FX_TEXTURE_NAMES, type FxTextureName } from './FxTextures';
 
 export interface ParticleSpec {
   tex: FxTextureName | THREE.Texture;
@@ -42,7 +42,7 @@ export class EffectsSystem {
 
   constructor(private scene: THREE.Scene) {
     for (let i = 0; i < POOL_SIZE; i++) {
-      const mesh = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      const mesh = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ map: fxTexture('spark'), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
       mesh.visible = false;
       scene.add(mesh);
       this.pool.push({ mesh, age: 0, flip: 1 } as Particle);
@@ -56,7 +56,6 @@ export class EffectsSystem {
     m.map = typeof spec.tex === 'string' ? fxTexture(spec.tex) : spec.tex;
     m.color.set(spec.color ?? 0xffffff);
     m.blending = spec.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
-    m.needsUpdate = true;
     Object.assign(p, {
       x: spec.x, y: spec.y, vx: spec.vx ?? 0, vy: spec.vy ?? 0, gravity: spec.gravity ?? 0,
       life: spec.life, size: spec.size, endSize: spec.endSize ?? spec.size, aspect: spec.aspect ?? 1,
@@ -66,6 +65,14 @@ export class EffectsSystem {
     p.mesh.renderOrder = p.order;
     p.mesh.visible = true;
     this.active.push(p);
+  }
+
+  /** Spawn one of every effect off-screen so textures/shaders are ready before the first hit. */
+  warmUp(): void {
+    for (const tex of FX_TEXTURE_NAMES) {
+      this.spawn({ tex, x: 0, y: 1, life: 0.05, size: 0.01, opacity: 0.01 });
+      this.spawn({ tex, x: 0, y: 1, life: 0.05, size: 0.01, opacity: 0.01, additive: true });
+    }
   }
 
   // --- Named effects -----------------------------------------------------------

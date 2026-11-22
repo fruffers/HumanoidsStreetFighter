@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/EventBus';
 import { boxesOverlap, type Box } from '../core/math';
 import { GAME } from './config';
-import type { Fighter, HitSpec } from './Fighter';
+import { KOMBO_FINISHER_STAGE, type Fighter, type HitSpec } from './Fighter';
 import type { GameEvents } from './GameEvents';
 import type { Hazard } from './Hazard';
 
@@ -9,6 +9,20 @@ const centre = (a: Box, b: Box) => ({
   x: (Math.max(a.x0, b.x0) + Math.min(a.x1, b.x1)) / 2,
   y: (Math.max(a.y0, b.y0) + Math.min(a.y1, b.y1)) / 2,
 });
+
+/** Named 3-hit kombos, keyed by the buttons used (P = punch, K = kick). */
+const KOMBO_NAMES: Record<string, string> = {
+  PPP: 'PUNCH-O-MATIC KOMBO!',
+  KKK: 'KICK-TASTIC KOMBO!',
+  PPK: 'ONE-TWO-BOOT KOMBO!',
+  KKP: 'BOOT-BOOT-BONK KOMBO!',
+  PKP: 'BOLT SANDWICH KOMBO!',
+  KPK: 'NUTS & BOLTS KOMBO!',
+  PKK: 'JAB & JIG KOMBO!',
+  KPP: 'SPANNER IN THE WORKS KOMBO!',
+};
+/** Damage bonus for the finisher of a fully-landed kombo. */
+const KOMBO_BONUS = 1.35;
 
 /** Detects contact between attacks and bodies and applies damage, meter and stun. */
 export class CombatSystem {
@@ -18,10 +32,13 @@ export class CombatSystem {
   constructor(private events: EventBus<GameEvents>) {}
 
   private canBlock(defender: Fighter, attackerX: number): boolean {
-    const awayDir = Math.sign(defender.x - attackerX) || defender.facing * -1;
+    if (!defender.grounded) return false;
+    const awayDir = Math.sign(defender.x - attackerX) || -defender.facing;
     const intent = defender.lastIntent;
     const holdingAway = !!intent && intent.dir === awayDir;
-    return defender.grounded && holdingAway && (defender.isNeutral || defender.state === 'block');
+    // Guard button held, already in block-stun, or simply holding away from the attacker.
+    if (defender.state === 'guard' || defender.state === 'block') return true;
+    return holdingAway && defender.isNeutral;
   }
 
   strike(attacker: Fighter, defender: Fighter, hit: HitSpec, fromX = attacker.x): 'hit' | 'blocked' {
@@ -37,7 +54,8 @@ export class CombatSystem {
       this.events.emit('sfx', { name: 'block' });
       return 'blocked';
     }
-    const scale = Math.max(GAME.minComboScale, 1 - defender.comboCount * GAME.comboDecay);
+    // Normal hits get weaker deep into a combo; supers always hit at full strength.
+    const scale = hit.isSuper ? 1 : Math.max(GAME.minComboScale, 1 - defender.comboCount * GAME.comboDecay);
     const damage = hit.damage * scale;
     defender.receiveHit({ ...hit, damage }, fromX, false);
     attacker.addMeter(damage * 0.14);
@@ -61,16 +79,27 @@ export class CombatSystem {
     if (!boxesOverlap(box, hurt)) return;
     attacker.moveConnected = true;
     const c = centre(box, hurt);
-    this.strike(attacker, defender, {
-      damage: move.damage * attacker.stats.damageMult,
+    // A finisher whose two set-up hits both landed completes a KOMBO.
+    const isKombo = attacker.chainStage === KOMBO_FINISHER_STAGE && attacker.chainHits >= 2 && attacker.chainKinds.length === 3;
+    const result = this.strike(attacker, defender, {
+      damage: move.damage * attacker.stats.damageMult * (isKombo ? KOMBO_BONUS : 1),
       hitstun: move.hitstun,
       blockstun: move.blockstun,
-      knockback: move.knockback,
+      knockback: move.knockback * (isKombo ? 1.3 : 1),
       knockdown: !!move.knockdown,
-      impact: move.impact,
+      impact: isKombo ? 'super' : move.impact,
       x: c.x,
       y: c.y,
     });
+    if (result === 'hit' && attacker.chainStage >= 0) {
+      attacker.chainHits++;
+      if (isKombo) {
+        const key = attacker.chainKinds.map((k) => (k === 'punch' ? 'P' : 'K')).join('');
+        attacker.addMeter(12);
+        this.events.emit('kombo', { attacker: attacker.slot, name: KOMBO_NAMES[key] ?? 'MEGA KOMBO!', x: defender.x, y: defender.y + defender.height + 0.45 });
+        this.events.emit('sfx', { name: 'kombo' });
+      }
+    }
   }
 
   resolveHazards(hazards: Hazard[], fighters: [Fighter, Fighter]): void {

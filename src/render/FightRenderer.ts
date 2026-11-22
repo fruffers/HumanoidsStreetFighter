@@ -1,22 +1,39 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../core/types';
+import { getStage, stageImageUrl, type StageDefinition } from '../data/stages';
 import type { FightSimulation } from '../game/FightSimulation';
 import { CameraRig } from './CameraRig';
 import { EffectsSystem } from './EffectsSystem';
 import { FighterView, loadRobotTextures, type FrameTextures } from './FighterView';
-import { paintStage, type StageArt } from './stages/StageArt';
 import { StageView } from './StageView';
 
 export interface FightAssets {
-  stage: StageArt;
+  stage: StageDefinition;
+  backdrop: THREE.Texture;
   textures: [FrameTextures, FrameTextures];
 }
 
 /** Loads/paints everything a fight needs before it starts (no pop-in). */
 export async function loadFightAssets(stageId: string, robots: [string, string]): Promise<FightAssets> {
-  const [t0, t1] = await Promise.all([loadRobotTextures(robots[0]), loadRobotTextures(robots[1])]);
-  const stage = paintStage(stageId);
-  return { stage, textures: [t0, t1] };
+  const stage = getStage(stageId);
+  const [t0, t1, backdrop] = await Promise.all([loadRobotTextures(robots[0]), loadRobotTextures(robots[1]), loadBackdrop(stage)]);
+  return { stage, backdrop, textures: [t0, t1] };
+}
+
+const backdropCache = new Map<string, Promise<THREE.Texture>>();
+
+/** Loads (once) a stage's background picture as a texture. */
+export function loadBackdrop(stage: StageDefinition): Promise<THREE.Texture> {
+  let p = backdropCache.get(stage.id);
+  if (!p) {
+    p = new THREE.TextureLoader().loadAsync(stageImageUrl(stage)).then((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    });
+    backdropCache.set(stage.id, p);
+  }
+  return p;
 }
 
 /** Three.js presentation of a FightSimulation. Read-only towards the simulation. */
@@ -38,18 +55,34 @@ export class FightRenderer {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.setClearColor(0x1a1040);
     this.renderer.domElement.className = 'fight-canvas';
     host.appendChild(this.renderer.domElement);
+    if (import.meta.env.DEV) (window as unknown as { __renderer?: THREE.WebGLRenderer }).__renderer = this.renderer;
 
-    this.stage = new StageView(this.scene, assets.stage);
-    const tint = assets.stage.artist.fighterTint;
+    this.stage = new StageView(this.scene, assets.stage, assets.backdrop);
+    const tint = assets.stage.fighterTint;
     const mirror = sim.fighters[0].robot.id === sim.fighters[1].robot.id;
     this.fighters = [
       new FighterView(sim.fighters[0], assets.textures[0], tint, mirror),
       new FighterView(sim.fighters[1], assets.textures[1], tint, mirror),
     ];
-    for (const v of this.fighters) this.scene.add(v.shadow, v.mesh);
+    for (const v of this.fighters) this.scene.add(v.shadow, v.mesh, v.shield);
     this.effects = new EffectsSystem(this.scene);
+    this.effects.warmUp();
+    // Upload every pose and the backdrop to the GPU up front (no mid-fight hitches).
+    for (const set of assets.textures) for (const t of Object.values(set)) this.renderer.initTexture(t);
+    this.renderer.initTexture(assets.backdrop);
+    // Compile every shader now (incl. hidden pooled effects and guard shields) so the first hit never stalls.
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    this.renderer.compile(this.scene, this.rig.camera);
+    for (const o of hidden) o.visible = false;
     this.bindEvents();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -98,7 +131,7 @@ export class FightRenderer {
     this.first = false;
     const cam = this.rig.camera;
     this.darkness += ((sim.superFreeze ? 1 : 0) - this.darkness) * Math.min(1, dt * 10);
-    this.stage.update(dt, cam, this.darkness);
+    this.stage.update(cam, this.darkness);
 
     const [a, b] = sim.fighters;
     const aFront = a.isAttacking || (!b.isAttacking && a.slot === 0);

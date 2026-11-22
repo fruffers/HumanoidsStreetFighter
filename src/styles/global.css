@@ -371,7 +371,7 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 @keyframes droop { 0% { transform: translateY(-40px) rotate(-3deg); opacity: 0; } 60% { transform: translateY(0) rotate(-3deg); opacity: 1; } 100% { transform: translateY(8px) rotate(4deg); } }
 .result-stage { position: relative; z-index: 2; width: 100%; flex: 1; }
 .result-winner { position: absolute; left: 38%; bottom: 28vh; width: 0; height: 0; }
-.result-winner .robot-sprite { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)) drop-shadow(6px 6px 0 var(--ink)); animation: bounce 0.9s ease-in-out infinite; }
+.result-winner > .robot-sprite { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)) drop-shadow(6px 6px 0 var(--ink)); animation: bounce 0.9s ease-in-out infinite; }
 @keyframes bounce { 50% { transform: translateY(-14px); } }
 .spotlight { position: absolute; left: -180px; bottom: -40px; width: 360px; height: 80px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 255, 255, 0.55), transparent 70%); }
 .result-loser { position: absolute; left: 66%; bottom: 28vh; width: 0; height: 0; filter: grayscale(0.4); }
@@ -390,3 +390,54 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
   .menu-item { padding: 8px 20px; }
   .robot-bio { display: none; }
 }
+
+/* ---------- In-fight controls reminder ---------- */
+.controls-strip {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 11; pointer-events: none;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px;
+  padding: 4px 12px; font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: #fff;
+  background: linear-gradient(180deg, rgba(20, 12, 50, 0.88), rgba(20, 12, 50, 0.65));
+  border-bottom: 2px solid rgba(255, 255, 255, 0.15);
+}
+.strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
+.strip-row-1 { justify-content: flex-end; }
+.strip-label { font-family: var(--comic); font-size: 1.25em; letter-spacing: 0.05em; color: #fff; background: var(--pc); border: 2px solid var(--ink); border-radius: 6px; padding: 0 6px; }
+.strip-hint { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.strip-hint kbd { font-family: "Segoe UI Symbol", "Segoe UI", system-ui, sans-serif; font-weight: 700; padding: 0 5px; border-radius: 5px; font-size: 1em; line-height: 1.5; background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--pc); }
+.strip-action { margin-left: 3px; opacity: 0.92; }
+.fight-screen .hud { top: clamp(30px, 2.6vw, 40px); }
+.fight-screen ~ .mute-button { top: 132px; }
+.comic-label.kombo span { font-size: calc(var(--size) * clamp(30px, 3.4vw, 54px)); color: #fff; -webkit-text-stroke: 4px var(--ink); text-shadow: 4px 4px 0 var(--fill), 8px 8px 0 var(--ink); }
+.comic-label.kombo { animation-duration: 1.4s; }
+
+/* Bars animate via transform on their own compositor layers (cheap per-frame updates). */
+.health-fill, .health-lag, .super-fill { will-change: transform; transform: scaleX(0.001); }
+.health-fill, .health-lag { transform: scaleX(1); }
+.controls-screen { overflow-y: auto; padding-bottom: 24px; }
+.controls-screen .controls-table th, .controls-screen .controls-table td { padding: 3px 8px; }
+
+/* Winner's theme song card on the result screen */
+.now-playing { position: absolute; top: 2.5vh; right: 2vw; z-index: 5; background: rgba(42, 29, 79, 0.85); border: 3px solid var(--pc); border-radius: 999px; padding: 6px 16px; font-weight: 600; font-size: 15px; box-shadow: 0 0 18px var(--pc); animation: np-in 0.6s 1.9s both cubic-bezier(.2,1.6,.4,1); }
+.np-icon { display: inline-block; color: var(--yellow); animation: np-bounce 0.5s ease-in-out infinite; }
+@keyframes np-bounce { 50% { transform: translateY(-3px); } }
+.np-genre { font-family: var(--comic); letter-spacing: 0.06em; color: var(--ink); background: var(--yellow); border-radius: 6px; padding: 0 6px; margin-left: 4px; }
+@keyframes np-in { from { transform: translateY(-30px); opacity: 0; } }
+
+/* Winner's happy beep speech bubble */
+.beep-bubble { position: absolute; left: 30px; z-index: 4; white-space: nowrap; font-family: var(--comic); font-size: 30px; letter-spacing: 0.05em; color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 20px; padding: 2px 14px; box-shadow: 4px 4px 0 var(--ink); animation: beep-pop 1.6s cubic-bezier(.2,1.6,.4,1) forwards; pointer-events: none; }
+.beep-bubble::after { content: ''; position: absolute; left: 10px; bottom: -18px; border: 9px solid transparent; border-top: 12px solid var(--ink); }
+@keyframes beep-pop { 0% { transform: scale(0) rotate(-12deg); opacity: 0; } 15% { transform: scale(1.15) rotate(-6deg); opacity: 1; } 25% { transform: scale(1) rotate(-6deg); } 80% { opacity: 1; } 100% { transform: translateY(-14px) rotate(-6deg); opacity: 0; } }
+.beep-bubble.sad { font-size: 24px; color: #4b5b8c; background: #dfe6ff; transform-origin: bottom left; animation: sad-pop 1.8s ease-out forwards; }
+@keyframes sad-pop { 0% { transform: scale(0.4) rotate(6deg); opacity: 0; } 20% { transform: scale(1) rotate(6deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(16px) rotate(10deg); opacity: 0; } }
+
+/* Victory dance: each beat swaps the pose and plays a little move (timed to the theme's BPM) */
+.dance-move { position: absolute; width: 0; height: 0; }
+.dance-move .robot-sprite { filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.8)) drop-shadow(6px 6px 0 var(--ink)); }
+.dance-bob { animation: dance-bob var(--beat) ease-out; }
+.dance-hop { animation: dance-hop var(--beat) ease-out; }
+.dance-lean { animation: dance-lean var(--beat) ease-in-out; }
+.dance-spin { animation: dance-spin var(--beat) ease-in-out; }
+@keyframes dance-bob { 0% { transform: translateY(0) scale(1.06, 0.94); } 35% { transform: translateY(-22px) scale(0.97, 1.04); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes dance-hop { 0% { transform: translateY(0) scale(1.1, 0.9); } 45% { transform: translateY(-70px) scale(0.95, 1.06); } 100% { transform: translateY(0); } }
+@keyframes dance-lean { 0% { transform: rotate(0deg); } 50% { transform: rotate(-9deg) translateX(-14px); } 100% { transform: rotate(0deg); } }
+@keyframes dance-spin { 0% { transform: scaleX(1); } 25% { transform: scaleX(-1) translateY(-14px); } 50% { transform: scaleX(1) translateY(-20px); } 75% { transform: scaleX(-1) translateY(-14px); } 100% { transform: scaleX(1); } }

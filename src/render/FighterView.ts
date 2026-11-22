@@ -14,9 +14,11 @@ export function loadRobotTextures(robotId: string): Promise<FrameTextures> {
   let p = textureCache.get(robotId);
   if (!p) {
     const set = getSpriteSet(robotId);
-    p = Promise.all(FRAME_NAMES.map((f) => loader.loadAsync(set.frames[f].url).then((t) => {
+    p = Promise.all(FRAME_NAMES.map((f) => loader.loadAsync(set.frames[f].url).then(async (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
+      // Decode off the main thread now, so the first punch never hitches.
+      await (t.image as HTMLImageElement).decode?.().catch(() => undefined);
       return [f, t] as const;
     }))).then((entries) => Object.fromEntries(entries) as FrameTextures);
     textureCache.set(robotId, p);
@@ -62,6 +64,8 @@ void main() {
 export class FighterView {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** Hexagonal energy shield shown while guarding. */
+  readonly shield: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private sprites: RobotSpriteSet;
   private lastFrame: FrameName | null = null;
   private squash = 0;
@@ -95,6 +99,12 @@ export class FighterView {
       new THREE.MeshBasicMaterial({ map: fxTexture('shadow'), transparent: true, depthTest: false, depthWrite: false }),
     );
     this.shadow.renderOrder = 12;
+    this.shield = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: fxTexture('shield'), color: new THREE.Color(...color), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    this.shield.renderOrder = 22;
+    this.shield.visible = false;
   }
 
   /** Current pose texture + transform (used for afterimages). */
@@ -130,6 +140,16 @@ export class FighterView {
     this.mesh.scale.set(w * flip, h, 1);
     this.mesh.renderOrder = inFront ? 21 : 20;
 
+    // Guard shield in front of the fighter.
+    this.shield.visible = f.isGuarding;
+    if (f.isGuarding) {
+      const size = Math.max(0.55, f.height * 0.8);
+      const pulse = 1 + Math.sin(time * 14) * 0.04 + (f.state === 'block' ? 0.12 : 0);
+      this.shield.position.set(f.x + f.facing * f.stats.hurtWidth * 0.6, f.y + f.height * 0.5, 0);
+      this.shield.scale.set(size * 0.6 * pulse, size * pulse, 1);
+      this.shield.material.opacity = f.state === 'block' ? 1 : 0.75;
+    }
+
     const lift = Math.min(1, f.y / 2.5);
     const sw = f.stats.hurtWidth * 2.2 * (1 - lift * 0.5);
     this.shadow.position.set(f.x, 0.0, 0);
@@ -143,5 +163,7 @@ export class FighterView {
     this.mesh.material.dispose();
     this.shadow.geometry.dispose();
     this.shadow.material.dispose();
+    this.shield.geometry.dispose();
+    this.shield.material.dispose();
   }
 }

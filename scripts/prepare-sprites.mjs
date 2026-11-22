@@ -36,6 +36,36 @@ const FRAME_SOURCES = {
   lose: ['lose'],
 };
 
+/**
+ * Small clean-ups for artefacts in the supplied art. Each one flood-fills from a
+ * seed pixel, clearing connected pixels of similar colour (to full transparency).
+ * The originals in Resources/ are never modified – only the copies we serve.
+ */
+const ART_FIXES = [
+  // UBTECH Walker idle_02: translucent white haze in the gap between left arm and torso.
+  { folder: 'UBTECH_Walker', frame: 'idle2', seeds: [[140, 120]], tolerance: 40 },
+];
+
+function clearRegion(png, [sx, sy], tolerance) {
+  const { width: w, height: h, data } = png;
+  const s = (sy * w + sx) * 4;
+  const seed = [data[s], data[s + 1], data[s + 2]];
+  const seen = new Uint8Array(w * h);
+  const stack = [[sx, sy]];
+  let cleared = 0;
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    if (x < 0 || y < 0 || x >= w || y >= h || seen[y * w + x]) continue;
+    seen[y * w + x] = 1;
+    const i = (y * w + x) * 4;
+    if (data[i + 3] < 10 || Math.hypot(data[i] - seed[0], data[i + 1] - seed[1], data[i + 2] - seed[2]) > tolerance) continue;
+    data[i + 3] = 0;
+    cleared++;
+    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  return cleared;
+}
+
 const SOLID_ALPHA = 200; // ignore soft glow / effect pixels when measuring the body
 const MIN_ROW_PIXELS = 3;
 
@@ -101,8 +131,15 @@ for (const dir of fs.readdirSync(srcRoot, { withFileTypes: true })) {
   for (const [canon, candidates] of Object.entries(FRAME_SOURCES)) {
     const file = candidates.map((c) => path.join(posesDir, `${c}.png`)).find((f) => fs.existsSync(f));
     if (!file) throw new Error(`Missing frame ${canon} for ${dir.name}`);
-    const buf = fs.readFileSync(file);
-    frames[canon] = measure(PNG.sync.read(buf));
+    let buf = fs.readFileSync(file);
+    const png = PNG.sync.read(buf);
+    const fixes = ART_FIXES.filter((fx) => fx.folder === dir.name && fx.frame === canon);
+    for (const fx of fixes) {
+      const n = fx.seeds.reduce((sum, seed) => sum + clearRegion(png, seed, fx.tolerance), 0);
+      console.log(`  art fix: ${dir.name}/${canon} cleared ${n} px`);
+    }
+    if (fixes.length) buf = PNG.sync.write(png);
+    frames[canon] = measure(png);
     fs.writeFileSync(path.join(outDir, `${canon}.png`), buf);
   }
 

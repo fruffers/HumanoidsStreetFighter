@@ -11,8 +11,15 @@ import { MOVES, moveDuration, type MoveData, type MoveId } from './moves';
 import type { SuperMove } from './supers';
 
 export type FighterState =
-  | 'intro' | 'idle' | 'walk' | 'sprint' | 'crouch' | 'air' | 'land' | 'attack'
+  | 'intro' | 'idle' | 'walk' | 'sprint' | 'crouch' | 'guard' | 'air' | 'land' | 'attack'
   | 'block' | 'hitstun' | 'knockdown' | 'getup' | 'super' | 'win' | 'ko';
+
+/** Kombo strings: each press of punch/kick advances one step; the 3rd step is the finisher. */
+const CHAINS: Record<'punch' | 'kick', [MoveId, MoveId, MoveId]> = {
+  punch: ['jab', 'hook', 'upper'],
+  kick: ['frontKick', 'sideKick', 'spinKick'],
+};
+export const KOMBO_FINISHER_STAGE = 2;
 
 /** Services a fighter needs from the match it is part of. */
 export interface FighterWorld {
@@ -68,6 +75,13 @@ export class Fighter {
   holdingBack = false;
   private intent: FighterIntent | null = null;
   private knockLanded = false;
+  /** Position of the current move in its kombo string (0..2), -1 for air moves. */
+  chainStage = -1;
+  /** Buttons used so far in the current kombo string, e.g. ['punch', 'kick']. */
+  chainKinds: ('punch' | 'kick')[] = [];
+  /** How many moves of the current string have landed cleanly. */
+  chainHits = 0;
+  private queuedStage = 0;
 
   constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove) {
     this.stats = deriveStats(robot);
@@ -88,6 +102,11 @@ export class Fighter {
 
   get isNeutral(): boolean {
     return NEUTRAL.has(this.state);
+  }
+
+  /** True while the guard is up (used for the shield visual). */
+  get isGuarding(): boolean {
+    return this.state === 'guard' || this.state === 'block';
   }
 
   get isAttacking(): boolean {
@@ -176,12 +195,21 @@ export class Fighter {
       case 'crouch':
         this.updateNeutral(intent, world, opponent);
         break;
+      case 'guard':
+        this.facePlayer(opponent);
+        this.applyFriction(dt, 20);
+        if (this.tryActions(intent, world)) break;
+        if (!intent.block) this.setState('idle');
+        break;
       case 'land':
+        this.facePlayer(opponent);
         this.applyFriction(dt, 20);
         if (this.stateTime > 0.05 && this.tryActions(intent, world)) break;
         if (this.stateTime > 0.09) this.setState('idle');
         break;
       case 'air':
+        // Keep facing the opponent even when jumping over them.
+        this.facePlayer(opponent);
         this.updateAir(dt, intent, world);
         break;
       case 'attack':
@@ -189,6 +217,7 @@ export class Fighter {
         break;
       case 'block':
       case 'hitstun':
+        this.facePlayer(opponent);
         this.stunTime -= dt;
         this.applyFriction(dt, 7);
         if (!this.grounded) this.applyGravity(dt, world);
@@ -202,6 +231,7 @@ export class Fighter {
         this.updateKnockdown(dt, world);
         break;
       case 'getup':
+        this.facePlayer(opponent);
         this.vx = 0;
         if (this.stateTime > 0.3) {
           this.invulnerable = 0.25;
@@ -240,14 +270,16 @@ export class Fighter {
       return true;
     }
     const forward = intent.dir === this.facing;
+    const sprinting = this.state === 'sprint';
     if (this.punchBuffer > 0) {
       this.punchBuffer = 0;
-      this.startMove(intent.down ? 'upper' : this.state === 'sprint' ? 'hook' : 'jab', world);
+      // Down = straight to the finisher (uppercut); sprinting = dash hook.
+      this.startChain('punch', intent.down ? 2 : sprinting ? 1 : 0, world);
       return true;
     }
     if (this.kickBuffer > 0) {
       this.kickBuffer = 0;
-      this.startMove(intent.down ? 'spinKick' : forward || this.state === 'sprint' ? 'sideKick' : 'frontKick', world);
+      this.startChain('kick', intent.down ? 2 : forward || sprinting ? 1 : 0, world);
       return true;
     }
     if (this.jumpBuffer > 0) {
@@ -261,6 +293,12 @@ export class Fighter {
   private updateNeutral(intent: FighterIntent, world: FighterWorld, opponent: Fighter) {
     this.facePlayer(opponent);
     if (this.tryActions(intent, world)) return;
+    if (intent.block) {
+      this.setState('guard');
+      this.vx = 0;
+      this.vx = 0;
+      return;
+    }
     if (intent.down) {
       if (this.state !== 'crouch') this.setState('crouch');
       this.vx = 0;
@@ -272,10 +310,11 @@ export class Fighter {
       return;
     }
     const forward = intent.dir === this.facing;
-    if (intent.sprint && forward) {
+    if (intent.sprint) {
+      // Sprint either way, but always keep facing the opponent (back-dash when retreating).
       if (this.state !== 'sprint') {
         this.setState('sprint');
-        world.events.emit('dust', { x: this.x, y: 0, dir: -this.facing });
+        world.events.emit('dust', { x: this.x, y: 0, dir: -intent.dir });
         world.events.emit('sfx', { name: 'whoosh' });
       }
       this.vx = intent.dir * this.stats.sprintSpeed;
@@ -291,7 +330,7 @@ export class Fighter {
     // Low gravity should feel floaty, not orbital: cap the height gain at ~1.6x.
     const floaty = Math.sqrt(Math.min(1, (1.6 * world.gravity) / GAME.gravity));
     this.vy = s.jumpVelocity * floaty * (double ? 0.85 : 1);
-    this.vx = intent.dir * s.walkSpeed * 1.15 * run;
+    this.vx = intent.dir * s.jumpSpeed * run;
     this.y = Math.max(this.y, 0.001);
     if (!double) {
       this.usedDoubleJump = false;
@@ -314,12 +353,13 @@ export class Fighter {
       return;
     } else if (!this.usedAirAttack && (intent.punch || intent.kick)) {
       this.usedAirAttack = true;
+      this.chainStage = -1;
       this.startMove(intent.punch ? 'airPunch' : 'airKick', world);
       return;
     } else if (intent.dir !== 0) {
       // A little air control.
       this.vx += intent.dir * 6 * dt;
-      const cap = this.stats.walkSpeed * 1.8;
+      const cap = Math.max(this.stats.walkSpeed * 1.8, this.stats.jumpSpeed * 1.2);
       this.vx = clamp(this.vx, -cap, cap);
     }
     if (this.y <= 0 && this.vy <= 0) this.land(world);
@@ -329,10 +369,18 @@ export class Fighter {
     const hard = this.vy < -9;
     this.y = 0;
     this.vy = 0;
-    this.vx *= 0.3;
+    this.vx = 0; // land dead on the spot – no skid
     this.setState('land');
     world.events.emit('land', { slot: this.slot, x: this.x, y: 0, hard });
     world.events.emit('sfx', { name: 'land' });
+  }
+
+  /** Begins a new kombo string (or jumps straight to a later step of one). */
+  private startChain(kind: 'punch' | 'kick', stage: number, world: FighterWorld): void {
+    this.chainKinds = [kind];
+    this.chainHits = 0;
+    this.chainStage = stage;
+    this.startMove(CHAINS[kind][stage], world);
   }
 
   startMove(id: MoveId, world: FighterWorld): void {
@@ -343,7 +391,10 @@ export class Fighter {
     this.move = move;
     this.moveConnected = false;
     this.queuedMove = null;
-    if (!airborne) this.vy = 0;
+    if (!airborne) {
+      this.vy = 0;
+      this.vx = 0; // attacks happen on the spot – no carry-over slide
+    }
     world.events.emit('sfx', { name: 'whoosh' });
   }
 
@@ -357,14 +408,17 @@ export class Fighter {
         return;
       }
     } else {
-      this.vx = t < m.startup + m.active ? this.facing * m.lunge * (1 - t / (m.startup + m.active)) : this.vx * Math.exp(-14 * dt);
+      // No lunge and no slide: grounded attacks are performed standing still.
+      this.vx = 0;
     }
-    // Chain into the next move of the combo string.
-    if (m.next && t > m.startup * 0.5) {
-      const nextMove = MOVES[m.next];
-      if ((nextMove.kind === 'punch' && this.punchBuffer > 0) || (nextMove.kind === 'kick' && this.kickBuffer > 0)) {
-        this.queuedMove = m.next;
-        if (nextMove.kind === 'punch') this.punchBuffer = 0;
+    // Kombo: punch or kick during an attack queues the next step of the string.
+    // Mixing buttons is allowed – the 3rd step is always a knockdown finisher.
+    if (!this.queuedMove && this.chainStage >= 0 && this.chainStage < KOMBO_FINISHER_STAGE && t > m.startup * 0.5) {
+      const kind = this.punchBuffer > 0 ? 'punch' : this.kickBuffer > 0 ? 'kick' : null;
+      if (kind) {
+        this.queuedStage = this.chainStage + 1;
+        this.queuedMove = CHAINS[kind][this.queuedStage];
+        if (kind === 'punch') this.punchBuffer = 0;
         else this.kickBuffer = 0;
       }
     }
@@ -374,7 +428,10 @@ export class Fighter {
     }
     const cancelPoint = m.startup + m.active + m.recovery * (this.moveConnected ? 0.2 : 0.6);
     if (this.queuedMove && t >= cancelPoint) {
-      this.startMove(this.queuedMove, world);
+      const next = this.queuedMove;
+      this.chainStage = this.queuedStage;
+      this.chainKinds.push(MOVES[next].kind);
+      this.startMove(next, world);
       return;
     }
     if (t >= moveDuration(m)) {
@@ -461,6 +518,16 @@ export class Fighter {
     }
   }
 
+  /**
+   * Seconds per pose swap so the feet keep pace with the ground: one step covers
+   * about `stride` x body height, so small robots scurry and big ones stride.
+   */
+  private stepPeriod(stride: number, min: number, max: number): number {
+    const speed = Math.abs(this.vx);
+    if (speed < 0.05) return max;
+    return clamp((stride * this.height) / speed, min, max);
+  }
+
   /** Which sprite frame to show right now (traditional pose swapping). */
   currentFrame(time: number): FrameName {
     const t = this.stateTime;
@@ -469,9 +536,11 @@ export class Fighter {
       case 'idle':
         return Math.floor(time / 0.42) % 2 === 0 ? 'idle1' : 'idle2';
       case 'walk':
-        return Math.floor(t / 0.2) % 2 === 0 ? 'walk1' : 'walk2';
+        return Math.floor(t / this.stepPeriod(0.34, 0.1, 0.3)) % 2 === 0 ? 'walk1' : 'walk2';
       case 'sprint':
-        return Math.floor(t / 0.12) % 2 === 0 ? 'sprint1' : 'sprint2';
+        // Retreating at speed: quick backwards steps rather than running away.
+        if (Math.sign(this.vx) !== this.facing) return Math.floor(t / this.stepPeriod(0.34, 0.06, 0.2)) % 2 === 0 ? 'walk1' : 'walk2';
+        return Math.floor(t / this.stepPeriod(0.55, 0.06, 0.16)) % 2 === 0 ? 'sprint1' : 'sprint2';
       case 'crouch':
       case 'land':
       case 'getup':
@@ -480,6 +549,7 @@ export class Fighter {
         return this.isDoubleJumping ? 'jump2' : 'jump';
       case 'attack':
         return this.move?.frame ?? 'idle1';
+      case 'guard':
       case 'block':
         return 'idle2';
       case 'hitstun':

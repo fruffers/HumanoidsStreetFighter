@@ -11,12 +11,6 @@ async function boot() {
     document.fonts.load('600 32px "Fredoka"'),
   ]).catch(() => undefined);
   const root = document.getElementById('root')!;
-  const params = new URLSearchParams(location.search);
-  if (params.get('debug') === 'stages') {
-    const { mountStagePreview } = await import('./debug/StagePreview');
-    await mountStagePreview(root);
-    return;
-  }
   const [{ createRoot }, { App }] = await Promise.all([import('react-dom/client'), import('./ui/App')]);
   createRoot(root).render(<App />);
 }

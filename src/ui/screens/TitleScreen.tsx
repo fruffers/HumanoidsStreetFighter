@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Difficulty, GameMode } from '../../core/types';
 import { ROBOTS, TALLEST_CM } from '../../data/robots';
-import { STAGES } from '../../data/stages';
-import { warmStageThumbnails } from '../../render/stages/StageArt';
+import { STAGES, stageThumbUrl } from '../../data/stages';
 import type { NavAction } from '../../input/MenuNavigator';
 import { Logo } from '../components/Logo';
 import { RobotSprite } from '../components/RobotSprite';
@@ -25,8 +24,10 @@ export function TitleScreen({ onStart, onControls }: Props) {
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const { w, h } = useViewport();
   useMusic('title');
-  // Pre-paint stage thumbnails while the player reads the title screen.
-  useEffect(() => warmStageThumbnails(STAGES.map((s) => s.id), 480, 270), []);
+  // Preload stage thumbnails while the player reads the title screen.
+  useEffect(() => {
+    for (const s of STAGES) new Image().src = stageThumbUrl(s);
+  }, []);
 
   const lineup = useMemo(() => {
     // V-shaped line-up: tallest at the edges, tiny NAO front and centre.

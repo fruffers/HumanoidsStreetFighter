@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { PLAYER_COLORS, type MatchSetup, type PlayerSlot } from '../../core/types';
 import { pick } from '../../core/math';
 import { TALLEST_CM, getRobot } from '../../data/robots';
+import { getRobotTheme, robotThemeId } from '../../audio/songs';
+import { DancingRobot } from '../components/DancingRobot';
 import { RobotSprite } from '../components/RobotSprite';
 import { useViewport } from '../hooks';
 import { useMenuNav, useServices } from '../services';
@@ -15,6 +17,8 @@ interface Props {
 }
 
 const LOSER_LINES = ['I… need a reboot.', 'Error 404: victory not found.', 'Ow. My servos.', 'Is it too late to call tech support?', 'Blue screen of… defeat.'];
+const BEEP_WORDS = ['BEEP BOOP!', 'BWEEP!', 'BEEP-BEEP!', 'BOOP!', 'WHIRRR-BEEP!', 'BLEEP BLOOP!'];
+const SAD_WORDS = ['bwooo...', 'beep... boop.', 'b-b-bzzt...', 'wheeoooww...', '...meep.'];
 const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f43'];
 
 /** Win / lose screen with the victor's victory pose and a cheeky quote. */
@@ -22,6 +26,9 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const { audio } = useServices();
   const { h } = useViewport();
   const [index, setIndex] = useState(0);
+  const [beep, setBeep] = useState(0);
+  const [sadBeep, setSadBeep] = useState(0);
+  const [dancing, setDancing] = useState(false);
   const loser: PlayerSlot = winner === 0 ? 1 : 0;
   const winBot = getRobot(setup.robots[winner]);
   const loseBot = getRobot(setup.robots[loser]);
@@ -29,16 +36,31 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const playerLost = cpu && winner === 1;
   const quote = useMemo(() => pick(winBot.winQuotes), [winBot]);
   const groan = useMemo(() => pick(LOSER_LINES), []);
+  const theme = getRobotTheme(winBot.id);
   const headline = cpu ? (playerLost ? 'YOU LOSE…' : 'YOU WIN!') : `PLAYER ${winner + 1} WINS!`;
 
   useEffect(() => {
     audio.music.stop(0.2);
     audio.sfx.play(playerLost ? 'lose' : 'win');
-    const say = window.setTimeout(() => audio.announcer.say(playerLost ? `You lose! ${winBot.name} wins!` : `${winBot.name} wins!`, { excited: true }), 300);
-    const music = window.setTimeout(() => audio.music.play('select'), 3200);
+    // A short robot conversation: 2 or 3 rounds of the winner beeping happily and the
+    // loser answering with sad beeps. Every round uses a different phrase.
+    const rounds = 2 + Math.floor(Math.random() * 2);
+    const first = playerLost ? 2100 : 1000;
+    const timers: number[] = [];
+    for (let i = 0; i < rounds; i++) {
+      const at = first + i * 3800;
+      timers.push(window.setTimeout(() => { audio.voice.happy(winBot.voice, i); setBeep((b) => b + 1); }, at));
+      timers.push(window.setTimeout(() => { audio.voice.sad(loseBot.voice, i); setSadBeep((b) => b + 1); }, at + 1300));
+    }
+    // After the jingle, the winner's own theme song kicks in.
+    const musicAt = playerLost ? 2300 : 1900;
+    const music = window.setTimeout(() => audio.music.play(robotThemeId(winBot.id)), musicAt);
+    // ...and the winner starts dancing to it, on the beat.
+    const dance = window.setTimeout(() => setDancing(true), musicAt + 120);
     return () => {
-      window.clearTimeout(say);
       window.clearTimeout(music);
+      window.clearTimeout(dance);
+      timers.forEach((t) => window.clearTimeout(t));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -72,14 +94,21 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
       <h1 className="result-headline">{headline}</h1>
       <div className="result-stage">
         <div className="result-winner">
+          {beep > 0 && <div key={beep} className="beep-bubble" style={{ bottom: (winBot.heightCm / 100) * pxPerMeter + 20 }}>{BEEP_WORDS[beep % BEEP_WORDS.length]}</div>}
           <div className="spotlight" />
-          <RobotSprite robotId={winBot.id} anim="win" pxPerMeter={pxPerMeter} style={{ left: '50%', bottom: 0, top: 'auto' }} />
+          <DancingRobot robotId={winBot.id} bpm={theme?.bpm ?? 125} dancing={dancing} pxPerMeter={pxPerMeter} style={{ left: '50%', bottom: 0, top: 'auto' }} />
         </div>
         <div className="result-loser">
+          {sadBeep > 0 && <div key={sadBeep} className="beep-bubble sad" style={{ bottom: (loseBot.heightCm / 100) * pxPerMeter * 0.6 + 20 }}>{SAD_WORDS[sadBeep % SAD_WORDS.length]}</div>}
           <RobotSprite robotId={loseBot.id} anim="lose" pxPerMeter={pxPerMeter * 0.6} faceLeft style={{ left: '50%', bottom: 0, top: 'auto' }} />
           <div className="loser-caption">{loseBot.name}: "{groan}"</div>
         </div>
       </div>
+      {theme && (
+        <div className="now-playing">
+          <span className="np-icon">♪</span> {winBot.name}'s theme: <b>{theme.title}</b> <span className="np-genre">{theme.genre}</span>
+        </div>
+      )}
       <div className="result-card">
         <div className="result-name">{winBot.name} <span>"{winBot.tagline}"</span></div>
         <div className="speech-bubble">{quote}</div>

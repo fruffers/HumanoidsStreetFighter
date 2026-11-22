@@ -3,6 +3,7 @@ import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types'
 import { pick } from '../../core/math';
 import { ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import type { NavAction } from '../../input/MenuNavigator';
+import { getRobotTheme } from '../../audio/songs';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
 import { useMusic, useViewport } from '../hooks';
 import { useMenuNav, useServices, type NavSource } from '../services';
@@ -62,6 +63,7 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId
           </div>
           <div className="robot-bio">{r.bio}</div>
           <div className="robot-super">SUPER: <b>{r.superName}</b></div>
+          {getRobotTheme(r.id) && <div className="robot-super">♪ THEME: <b>{getRobotTheme(r.id)!.title}</b> ({getRobotTheme(r.id)!.genre})</div>}
           {r.soldByAutodiscovery && <div className="ad-badge">★ Available from Autodiscovery</div>}
         </div>
       ) : (
@@ -114,7 +116,6 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
     let id = TILES[tileIndex];
     if (id === RANDOM) id = pick(ROBOTS).id;
     audio.sfx.play('confirm');
-    audio.announcer.say(getRobot(id).name, { excited: true });
     setLocked((l) => {
       const n = [...l] as [string | null, string | null];
       n[slot] = id;

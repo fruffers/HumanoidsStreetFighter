@@ -4,13 +4,13 @@ export type KeyLayout = Partial<Record<Button, string[]>>;
 
 export const KEYBOARD_LEFT: KeyLayout = {
   left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
-  punch: ['KeyF'], kick: ['KeyG'], super: ['KeyH'],
+  punch: ['KeyF'], kick: ['KeyG'], super: ['KeyH'], sprint: ['ShiftLeft'], block: ['KeyQ'], jump: ['Space'],
   confirm: ['KeyF', 'Enter', 'Space'], back: ['Escape', 'Backspace'], start: ['Escape'],
 };
 
 export const KEYBOARD_RIGHT: KeyLayout = {
   left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
-  punch: ['Numpad1', 'Comma'], kick: ['Numpad2', 'Period'], super: ['Numpad3', 'Slash'],
+  punch: ['Numpad1', 'Comma'], kick: ['Numpad2', 'Period'], super: ['Numpad3', 'Slash'], sprint: ['Numpad5', 'KeyK'], block: ['Numpad0', 'KeyL'],
   confirm: ['Numpad1', 'Comma'], back: ['Numpad0', 'Delete'], start: ['NumpadEnter'],
 };
 

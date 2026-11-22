@@ -45,7 +45,7 @@ export class MatchDirector {
     this.events.emit('roundStart', { round: this.round });
     const finalRound = this.fighters[0].roundWins === GAME.roundsToWin - 1 && this.fighters[1].roundWins === GAME.roundsToWin - 1;
     const text = finalRound ? 'FINAL ROUND' : `ROUND ${this.round}`;
-    this.events.emit('announce', { text, style: 'round', voice: finalRound ? 'Final round!' : `Round ${this.round}!` });
+    this.events.emit('announce', { text, style: 'round' });
     this.events.emit('sfx', { name: 'bell' });
   }
 
@@ -55,7 +55,7 @@ export class MatchDirector {
       case 'intro':
         if (!this.announcedFight && this.t > INTRO_ROUND) {
           this.announcedFight = true;
-          this.events.emit('announce', { text: 'FIGHT!', style: 'fight', voice: 'Fight!' });
+          this.events.emit('announce', { text: 'FIGHT!', style: 'fight' });
         }
         if (this.t > INTRO_FIGHT) {
           this.phase = 'fight';
@@ -112,18 +112,18 @@ export class MatchDirector {
     this.roundWinner = winner;
     if (winner !== null) this.fighters[winner].roundWins++;
     if (reason === 'ko') {
-      this.events.emit('announce', { text: 'K.O.!', style: 'ko', voice: 'K O!' });
+      this.events.emit('announce', { text: 'K.O.!', style: 'ko' });
       this.events.emit('sfx', { name: 'ko' });
       this.events.emit('shake', { amount: 0.45 });
       if (winner !== null) this.events.emit('ko', { loser: winner === 0 ? 1 : 0 });
     } else {
-      this.events.emit('announce', { text: 'TIME UP!', style: 'time', voice: 'Time up!' });
+      this.events.emit('announce', { text: 'TIME UP!', style: 'time' });
       this.events.emit('sfx', { name: 'bell' });
     }
     if (winner === null) {
-      window.setTimeout(() => this.events.emit('announce', { text: 'DRAW!', style: 'draw', voice: 'Draw!' }), 1300);
+      window.setTimeout(() => this.events.emit('announce', { text: 'DRAW!', style: 'draw' }), 1300);
     } else if (this.fighters[winner].health >= this.fighters[winner].stats.maxHealth) {
-      window.setTimeout(() => this.events.emit('announce', { text: 'PERFECT!', style: 'perfect', voice: 'Perfect!' }), 1300);
+      window.setTimeout(() => this.events.emit('announce', { text: 'PERFECT!', style: 'perfect' }), 1300);
     }
     this.events.emit('roundOver', { winner });
   }

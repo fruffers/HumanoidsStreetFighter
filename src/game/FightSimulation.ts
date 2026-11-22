@@ -6,7 +6,7 @@ import { CombatSystem } from './CombatSystem';
 import { GAME } from './config';
 import type { FighterController } from './controllers';
 import { Fighter, type FighterWorld, type HitSpec } from './Fighter';
-import { neutralIntent } from './FighterIntent';
+import { neutralIntent, type FighterIntent } from './FighterIntent';
 import type { GameEvents } from './GameEvents';
 import type { Hazard } from './Hazard';
 import { MatchDirector } from './MatchDirector';
@@ -66,6 +66,21 @@ export class FightSimulation implements FighterWorld {
     return this.combat.strike(attacker, defender, hit);
   }
 
+  /** Presses made during hit-stop / super-freeze, so kombo inputs are never lost. */
+  private frozenPresses: [FighterIntent, FighterIntent] = [neutralIntent(), neutralIntent()];
+
+  private bufferFrozenInput(): void {
+    if (!this.director.inputEnabled) return;
+    for (const f of this.fighters) {
+      const i = this.controllers[f.slot].next(0, { self: f, opponent: this.opponentOf(f.slot), hazards: this.hazards });
+      const p = this.frozenPresses[f.slot];
+      p.punch ||= i.punch;
+      p.kick ||= i.kick;
+      p.jump ||= i.jump;
+      p.super ||= i.super;
+    }
+  }
+
   // ---------------------------------------------------------------------------
   step(realDt: number): void {
     if (this.paused) return;
@@ -74,10 +89,12 @@ export class FightSimulation implements FighterWorld {
     if (this.superFreeze) {
       this.superFreeze.t -= realDt;
       if (this.superFreeze.t <= 0) this.superFreeze = null;
+      this.bufferFrozenInput();
       return;
     }
     if (this.hitstop > 0) {
       this.hitstop -= realDt;
+      this.bufferFrozenInput();
       return;
     }
 
@@ -89,6 +106,13 @@ export class FightSimulation implements FighterWorld {
     for (const f of this.fighters) {
       const ctrl = this.controllers[f.slot];
       const intent = inputOn ? ctrl.next(dt, { self: f, opponent: this.opponentOf(f.slot), hazards: this.hazards }) : neutralIntent();
+      // Replay any button presses made while the action was frozen.
+      const held = this.frozenPresses[f.slot];
+      intent.punch ||= held.punch;
+      intent.kick ||= held.kick;
+      intent.jump ||= held.jump;
+      intent.super ||= held.super;
+      this.frozenPresses[f.slot] = neutralIntent();
       f.update(dt, intent, this);
     }
 
@@ -109,7 +133,7 @@ export class FightSimulation implements FighterWorld {
     }
   }
 
-  /** Keeps bodies from overlapping and limits how far apart fighters can drift. */
+  /** Keeps bodies from overlapping (pushes them apart). */
   private separate(a: Fighter, b: Fighter) {
     const minGap = (a.stats.hurtWidth + b.stats.hurtWidth) * 0.42;
     const ha = a.hurtbox();
@@ -125,12 +149,6 @@ export class FightSimulation implements FighterWorld {
       const lim = GAME.stageHalfWidth;
       if (Math.abs(a.x) > lim) { b.x += a.x - Math.sign(a.x) * lim; a.x = Math.sign(a.x) * lim; }
       if (Math.abs(b.x) > lim) { a.x += b.x - Math.sign(b.x) * lim; b.x = Math.sign(b.x) * lim; }
-    }
-    const sep = b.x - a.x;
-    if (Math.abs(sep) > GAME.maxSeparation) {
-      const excess = (Math.abs(sep) - GAME.maxSeparation) / 2;
-      a.x += Math.sign(sep) * excess;
-      b.x -= Math.sign(sep) * excess;
     }
   }
 }

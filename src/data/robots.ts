@@ -3,6 +3,17 @@ import type { FrameName } from '../core/types';
 export type SuperKind = 'beam' | 'rush' | 'quake';
 export type ProjectileLook = 'orb' | 'heart' | 'ball' | 'star';
 
+/** How a robot 'talks' in happy beeps on the win screen. */
+export interface BeepVoice {
+  /** Base pitch in Hz – small robots squeak higher, big robots sound deeper. */
+  pitch: number;
+  wave: 'sine' | 'square' | 'triangle' | 'sawtooth' | 'pulse';
+  /** Beep pattern: rising chirps, wobbly warble, rapid trill, arpeggio, or bouncy beep-boop. */
+  style: 'chirp' | 'warble' | 'trill' | 'arp' | 'boop';
+  /** Speed multiplier (1 = normal). */
+  speed: number;
+}
+
 export interface RobotStats {
   /** 1..5 – damage dealt */
   power: number;
@@ -34,12 +45,14 @@ export interface RobotDefinition {
   soldByAutodiscovery?: boolean;
   /** Frames drawn facing left in the source art (everything else faces right). */
   leftFacingFrames?: FrameName[];
+  voice: BeepVoice;
 }
 
 export const ROBOTS: RobotDefinition[] = [
   {
     id: 'h1',
     folder: 'Unitree_H1',
+    voice: { pitch: 620, wave: 'square', style: 'trill', speed: 1.2 },
     name: 'Unitree H1',
     maker: 'Unitree Robotics',
     heightCm: 180,
@@ -60,6 +73,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'h2',
     folder: 'Unitree_H2',
+    voice: { pitch: 520, wave: 'sine', style: 'warble', speed: 0.9 },
     name: 'Unitree H2',
     maker: 'Unitree Robotics',
     heightCm: 182,
@@ -81,10 +95,11 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'h2x',
     folder: 'Unitree_H2-X',
+    voice: { pitch: 700, wave: 'sawtooth', style: 'warble', speed: 1.1 },
     name: 'Unitree H2-X',
     maker: 'Unitree Robotics',
-    heightCm: 180,
-    heightSource: 'Estimated full-size scale (no official height published)',
+    heightCm: 170,
+    heightSource: 'Autodiscovery specification',
     tagline: 'The eXtra Spicy One',
     bio: 'Like an H2, but with an X. Nobody is quite sure what the X stands for. eXtreme? eXcessive? eXcellent at punching? Scientists agree: all of the above.',
     winQuotes: [
@@ -100,6 +115,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'g1',
     folder: 'Unitree_G1',
+    voice: { pitch: 980, wave: 'square', style: 'chirp', speed: 1.3 },
     name: 'Unitree G1',
     maker: 'Unitree Robotics',
     heightCm: 132,
@@ -120,6 +136,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'g1boxing',
     folder: 'Unitree_G1_Boxing',
+    voice: { pitch: 860, wave: 'pulse', style: 'arp', speed: 1.2 },
     name: 'G1 Boxing',
     maker: 'Unitree Robotics',
     heightCm: 132,
@@ -141,6 +158,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'nao',
     folder: 'NAO_SoftBank_Robotics',
+    voice: { pitch: 1450, wave: 'square', style: 'trill', speed: 1.4 },
     name: 'NAO',
     maker: 'SoftBank Robotics',
     heightCm: 58,
@@ -161,6 +179,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'pepper',
     folder: 'Pepper_Robot',
+    voice: { pitch: 920, wave: 'sine', style: 'warble', speed: 1 },
     name: 'Pepper',
     maker: 'SoftBank Robotics',
     heightCm: 121,
@@ -181,6 +200,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'ameca',
     folder: 'Ameca',
+    voice: { pitch: 470, wave: 'triangle', style: 'chirp', speed: 0.85 },
     name: 'Ameca',
     maker: 'Engineered Arts (UK)',
     heightCm: 187,
@@ -201,10 +221,11 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'atlas',
     folder: 'Atlas_2',
+    voice: { pitch: 560, wave: 'square', style: 'arp', speed: 1.1 },
     name: 'Atlas',
     maker: 'Boston Dynamics',
-    heightCm: 152,
-    heightSource: 'Boston Dynamics (approx. 5 ft)',
+    heightCm: 190,
+    heightSource: 'Boston Dynamics electric Atlas (approx. 1.9 m)',
     tagline: 'The Parkour Pro',
     bio: 'The Boston Dynamics legend went fully electric. Famous for parkour, backflips and dancing to "Do You Love Me?". Its joints spin all the way round, which is impressive and also slightly unsettling.',
     winQuotes: [
@@ -220,6 +241,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'digit',
     folder: 'Digit',
+    voice: { pitch: 640, wave: 'triangle', style: 'boop', speed: 1 },
     name: 'Digit',
     maker: 'Agility Robotics',
     heightCm: 175,
@@ -239,6 +261,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'k1',
     folder: 'Booster_K1',
+    voice: { pitch: 1250, wave: 'pulse', style: 'arp', speed: 1.3 },
     name: 'Booster K1',
     maker: 'Booster Robotics',
     heightCm: 95,
@@ -259,6 +282,9 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'bumi',
     folder: 'Noetix_Bumi_Pro',
+    // Bumi's run / jump / landing poses are drawn facing left in the source art.
+    leftFacingFrames: ['sprint1', 'sprint2', 'jump', 'jump2', 'land'],
+    voice: { pitch: 1150, wave: 'triangle', style: 'boop', speed: 1.25 },
     name: 'Noetix Bumi Pro',
     maker: 'Noetix Robotics',
     heightCm: 98,
@@ -278,6 +304,7 @@ export const ROBOTS: RobotDefinition[] = [
   {
     id: 'walker',
     folder: 'UBTECH_Walker',
+    voice: { pitch: 540, wave: 'pulse', style: 'chirp', speed: 1 },
     name: 'UBTECH Walker S2',
     maker: 'UBTECH Robotics',
     heightCm: 176,

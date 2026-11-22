@@ -4,7 +4,8 @@ const AXIS_DEADZONE = 0.45;
 
 /**
  * A browser Gamepad API controller using the "standard" mapping:
- *  X/Square = punch, A/Cross = kick, B/Circle or RB/RT = super, Y/Triangle = jump.
+ *  X/Square = punch, A/Cross = kick, B/Circle or RT = super, Y/Triangle = jump,
+ *  LB/LT = block, RB = sprint, Start = pause.
  */
 export class GamepadDevice implements InputDevice {
   readonly kind = 'gamepad' as const;
@@ -34,9 +35,11 @@ export class GamepadDevice implements InputDevice {
     out.right = b(15) || ax > AXIS_DEADZONE;
     out.up = b(12) || ay < -AXIS_DEADZONE * 1.3 || b(3);
     out.down = b(13) || ay > AXIS_DEADZONE * 1.3;
-    out.punch = b(2) || b(4);
-    out.kick = b(0) || b(6);
-    out.super = b(1) || b(5) || b(7);
+    out.punch = b(2);
+    out.kick = b(0);
+    out.super = b(1) || b(7);
+    out.block = b(4) || b(6);
+    out.sprint = b(5);
     out.confirm = b(0);
     out.back = b(1) || b(8);
     out.start = b(9);

@@ -2,3 +2,4 @@ node_modules
 dist
 public/sprites
 src/data/spriteMeta.generated.json
+public/backgrounds
