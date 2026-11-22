@@ -88,6 +88,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
   - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, a **piano synth** (in every song – block chords, flowing broken chords or sparkling runs) and an **electric violin**, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
   - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the six stages**.
   - **Every robot has its own victory theme**, either EPIC or DANCE, which plays on the win screen after the fanfare (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
+  - **Every robot has its own happy beep-boop voice** (pitch, tone and pattern set by the `voice` field in `robots.ts` – tiny robots squeak, big ones sound deeper). The winner chatters on the win screen with a speech bubble, and clicking the winner makes it beep again.
   - Sound effects for punch, kick, heavy hit, block, jump, double jump, landing, kombo, super charge and release, KO, win fanfare, lose "wah-wah", VS stinger and round bell.
 - **CPU opponent** with Easy / Normal / Hard settings. It walks in, strings (sometimes mixed) kombos, guards, double-jumps in, anti-airs, dodges supers and uses its own super.
 
@@ -140,7 +141,7 @@ src/
   core/      types, EventBus, FrameClock (single rAF loop), math helpers
   data/      robots, stages, comic words, sprite metadata (pure data)
   input/     keyboard halves, gamepads, InputHub (device→player routing), MenuNavigator
-  audio/     AudioEngine graph, Synth voices, SoundEffects, Composer (melody/harmony generator),
+  audio/     AudioEngine graph, RobotVoice (beep voices), Synth voices, SoundEffects, Composer (melody/harmony generator),
              SynthInstruments (electronic instrument rack), MusicPlayer (scheduling), songs
   game/      pure simulation: Fighter (states, kombo chains, guard), moves, supers,
              CombatSystem, MatchDirector, controllers (Human / AI), FightSimulation

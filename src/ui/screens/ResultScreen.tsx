@@ -16,6 +16,7 @@ interface Props {
 }
 
 const LOSER_LINES = ['I… need a reboot.', 'Error 404: victory not found.', 'Ow. My servos.', 'Is it too late to call tech support?', 'Blue screen of… defeat.'];
+const BEEP_WORDS = ['BEEP BOOP!', 'BWEEP!', 'BEEP-BEEP!', 'BOOP!', 'WHIRRR-BEEP!', 'BLEEP BLOOP!'];
 const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f43'];
 
 /** Win / lose screen with the victor's victory pose and a cheeky quote. */
@@ -23,6 +24,7 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const { audio } = useServices();
   const { h } = useViewport();
   const [index, setIndex] = useState(0);
+  const [beep, setBeep] = useState(0);
   const loser: PlayerSlot = winner === 0 ? 1 : 0;
   const winBot = getRobot(setup.robots[winner]);
   const loseBot = getRobot(setup.robots[loser]);
@@ -36,10 +38,21 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   useEffect(() => {
     audio.music.stop(0.2);
     audio.sfx.play(playerLost ? 'lose' : 'win');
+    // The winner chatters happily in its own beep-boop voice, now and every few seconds.
+    let beepTimer = 0;
+    const chatter = (delay: number) => {
+      beepTimer = window.setTimeout(() => {
+        audio.voice.happy(winBot.voice);
+        setBeep((b) => b + 1);
+        chatter(4000 + Math.random() * 2500);
+      }, delay);
+    };
+    chatter(playerLost ? 2100 : 1000);
     // After the jingle, the winner's own theme song kicks in.
     const music = window.setTimeout(() => audio.music.play(robotThemeId(winBot.id)), playerLost ? 2300 : 1900);
     return () => {
       window.clearTimeout(music);
+      window.clearTimeout(beepTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -72,7 +85,8 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
       ))}
       <h1 className="result-headline">{headline}</h1>
       <div className="result-stage">
-        <div className="result-winner">
+        <div className="result-winner" onClick={() => { audio.voice.happy(winBot.voice); setBeep((b) => b + 1); }}>
+          {beep > 0 && <div key={beep} className="beep-bubble" style={{ bottom: (winBot.heightCm / 100) * pxPerMeter + 20 }}>{BEEP_WORDS[beep % BEEP_WORDS.length]}</div>}
           <div className="spotlight" />
           <RobotSprite robotId={winBot.id} anim="win" pxPerMeter={pxPerMeter} style={{ left: '50%', bottom: 0, top: 'auto' }} />
         </div>
