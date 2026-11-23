@@ -24,9 +24,9 @@ const TIPS = [
   'DOUBLE JUMP: press jump again in mid-air. Down + Punch = uppercut anti-air. Down + Kick = spinning kick.',
   'Landing hits fills your SUPER bar. Supers are beams, dashes or ground-quakes – jump over quakes!',
   'Taller robots reach further; tiny robots are harder to hit. Every robot is its real-life height.',
-  '2v2, DUCK WAVES & BOSS: each keyboard half (WASD / arrows) and each gamepad presses PUNCH in the lobby to join – up to 4 players. In co-op, Super adds a CPU buddy.',
+  'DUCK WAVES & DUCK BOSS come in 1 PLAYER (any keyboard or pad) and CO-OP versions. In CO-OP and 2v2, each keyboard half (WASD / arrows) and each gamepad presses PUNCH in the lobby to join – up to 4 players. In co-op, Super adds a CPU buddy.',
   'GIANT MICRODUCK: normal hits barely make it flinch – land kombos and supers, block its slow swings and JUMP over its stomp shockwaves!',
-  'Press M at any time to toggle sound.',
+  'Press M at any time to toggle sound, and O to turn the coloured outlines around the robots on or off (or use the corner buttons).',
 ];
 
 /** Controls reference plus controller-to-player assignment. */

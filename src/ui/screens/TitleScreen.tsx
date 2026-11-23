@@ -12,7 +12,8 @@ const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy-peasy', normal: 'Normal', hard: 'Ultra Hard' };
 
 interface Props {
-  onStart: (mode: GameMode, difficulty: Difficulty) => void;
+  /** `solo`: the duck modes played by one player (no join lobby). */
+  onStart: (mode: GameMode, difficulty: Difficulty, solo?: boolean) => void;
   onControls: () => void;
 }
 
@@ -42,9 +43,11 @@ export function TitleScreen({ onStart, onControls }: Props) {
   const items = [
     { label: '1 PLAYER vs CPU', cpu: true, run: () => onStart('cpu', difficulty) },
     { label: '2 PLAYER VERSUS', cpu: false, run: () => onStart('versus', difficulty) },
+    { label: '🦆 DUCK WAVES · 1 PLAYER', cpu: true, run: () => onStart('waves', difficulty, true) },
+    { label: '🦆 DUCK WAVES · CO-OP', cpu: true, run: () => onStart('waves', difficulty) },
+    { label: '🦆 DUCK BOSS · 1 PLAYER', cpu: true, run: () => onStart('boss', difficulty, true) },
+    { label: '🦆 DUCK BOSS · CO-OP', cpu: true, run: () => onStart('boss', difficulty) },
     { label: '2 vs 2 TEAM BATTLE', cpu: true, run: () => onStart('teams', difficulty) },
-    { label: '🦆 DUCK WAVES (CO-OP)', cpu: true, run: () => onStart('waves', difficulty) },
-    { label: '🦆 GIANT DUCK BOSS (CO-OP)', cpu: true, run: () => onStart('boss', difficulty) },
     { label: 'CONTROLS & HOW TO PLAY', cpu: false, run: onControls },
   ];
 

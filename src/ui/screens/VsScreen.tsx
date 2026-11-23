@@ -36,7 +36,7 @@ function sidesOf(setup: MatchSetup, h: number, pxPerMeter: number): [SideInfo, S
     if (members.length === 1) {
       const r = robots[0];
       return {
-        player: cpu ? (t === 0 ? 'YOU' : 'CPU') : `PLAYER ${t + 1}`,
+        player: setup.solo ? 'YOU' : cpu ? (t === 0 ? 'YOU' : 'CPU') : `PLAYER ${t + 1}`,
         name: r.name,
         tagline: r.tagline,
         detail: `${r.heightCm} cm of fury`,

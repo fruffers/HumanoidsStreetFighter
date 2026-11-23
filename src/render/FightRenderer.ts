@@ -47,6 +47,7 @@ export class FightRenderer {
   private fighters: FighterView[] = [];
   private effects: EffectsSystem;
   private tint: [number, number, number];
+  private outlines = true;
   private resizeObserver: ResizeObserver;
   private unsubscribers: (() => void)[] = [];
   private time = 0;
@@ -54,7 +55,8 @@ export class FightRenderer {
   private ghostTimer = 0;
   private first = true;
 
-  constructor(private host: HTMLElement, private sim: FightSimulation, private assets: FightAssets) {
+  constructor(private host: HTMLElement, private sim: FightSimulation, private assets: FightAssets, outlines = true) {
+    this.outlines = outlines;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -95,7 +97,7 @@ export class FightRenderer {
     if (!textures) throw new Error(`Textures for ${f.robot.id} were not preloaded`);
     // Mirror matches: copies of the same robot on the player side get a tint shift.
     const twin = f.label === 'DUCK' ? 0 : this.fighters.filter((v) => v.fighter.robot.id === f.robot.id && v.fighter.label !== 'DUCK').length;
-    const view = new FighterView(f, textures, this.tint, twin);
+    const view = new FighterView(f, textures, this.tint, twin, this.outlines);
     this.fighters[slot] = view;
     this.scene.add(view.shadow, view.mesh, view.shield);
   }
@@ -183,6 +185,12 @@ export class FightRenderer {
     this.effects.syncHazards(sim.hazards, dt);
     this.effects.update(sim.superFreeze ? dt * 0.5 : dt);
     this.renderer.render(this.scene, cam);
+  }
+
+  /** Turns the player-coloured outlines on or off (also for fighters that join later). */
+  setOutlines(on: boolean): void {
+    this.outlines = on;
+    for (const v of this.fighters) v?.setOutline(on);
   }
 
   /** World position -> CSS pixels inside the host element. */

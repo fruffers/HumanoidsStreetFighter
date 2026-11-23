@@ -64,7 +64,7 @@ A reminder of every control is shown **across the top of the screen during fight
   - *quake:* a ground slam whose shockwaves you dodge by jumping
 - Matches are best of 3 rounds with a 60-second timer. You pick robots before every fight, and the result screen offers Rematch / Change Robots / Title.
 
-Press **M** (or click the speaker icon) to toggle sound. Browsers only start audio after a key press or click, so press a key on the title screen.
+Press **M** (or click the speaker icon) to toggle sound, and **O** (or click the outline icon next to it) to turn the coloured outlines around the fighters on or off – the choice is remembered in this browser. Browsers only start audio after a key press or click, so press a key on the title screen.
 
 With the standard mapping, the first gamepad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
 
@@ -77,10 +77,12 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 | **1 Player vs CPU** | 1 | Classic best-of-three rounds against the CPU (Easy / Normal / Hard). |
 | **2 Player Versus** | 2 | Classic best-of-three rounds, player against player. |
 | **2 vs 2 Team Battle** | 1–4 | TEAM PINK vs TEAM BLUE. Knock out *both* enemy robots to win a round. Seats nobody joins are filled by CPU robots. |
-| **Duck Waves (co-op)** | 1–4 | Everyone on one team against three waves of Microducks, then the **GIANT MICRODUCK** boss. Downed robots reboot between waves at 40% health. |
-| **Giant Duck Boss (co-op)** | 1–4 | Straight into the boss battle against the GIANT MICRODUCK. |
+| **Duck Waves · 1 Player** | 1 | Pick one robot (any keyboard or gamepad controls it) and take on three waves of Microducks, then the **GIANT MICRODUCK** boss. |
+| **Duck Waves · Co-op** | 1–4 | Everyone on one team against three waves of Microducks, then the **GIANT MICRODUCK** boss. Downed robots reboot between waves at 40% health. |
+| **Duck Boss · 1 Player** | 1 | Straight into the boss battle against the GIANT MICRODUCK, on your own. |
+| **Duck Boss · Co-op** | 1–4 | The boss battle with friends and/or CPU buddies. |
 
-The three new modes start in a **join lobby**:
+The 1-player duck modes use the normal robot select. The co-op modes and 2v2 start in a **join lobby**:
 - Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
 - ◀ ▶ picks a robot, and in 2v2 ▲ ▼ switches team. Punch again means ready, and Back un-readies or leaves.
 - When everyone is ready, a short countdown starts the match.
@@ -216,6 +218,7 @@ At runtime every robot is scaled so its standing idle pose equals its real heigh
 ### Dev helpers (dev server only)
 
 - `/?quick=1&mode=versus&p1=nao&p2=ameca&stage=moon&cpu=hard` jumps straight into a fight.
+- `/?quick=1&mode=waves|boss&solo=1&p1=h1` starts a single-player duck mode.
 - `/?quick=1&mode=teams|waves|boss&seats=h1,g1,nao,atlas&humans=1` starts a multi-fighter match. The first `humans` seats use the WASD keyboard and then the arrow keys; the rest are CPUs.
 - Add `&screen=lobby|vs|result&winner=0` to open that screen instead of the fight.
 - `window.__sim`, `window.__services` and `window.__renderer` are exposed for console tinkering.

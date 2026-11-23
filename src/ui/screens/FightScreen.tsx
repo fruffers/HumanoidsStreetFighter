@@ -31,7 +31,7 @@ let nextId = 1;
 /** Hosts one match: simulation + Three.js renderer + HUD/comic overlays + pause menu. */
 export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
   const services = useServices();
-  const { input, audio, clock } = services;
+  const { input, audio, clock, settings } = services;
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HudHandle>(null);
   const simRef = useRef<FightSimulation | null>(null);
@@ -55,8 +55,9 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
       const simulation = new FightSimulation(buildMatch(setup, input, stage.gravityScale));
       const sideOf = (slot: PlayerSlot): 0 | 1 => (simulation.fighters[slot].team === 0 ? 0 : 1);
       const colorOf = (slot: PlayerSlot) => simulation.fighters[slot].colors.main;
-      const renderer = new FightRenderer(hostRef.current, simulation, assets);
+      const renderer = new FightRenderer(hostRef.current, simulation, assets, settings.outlines);
       cleanups.push(() => renderer.dispose());
+      cleanups.push(settings.subscribe(() => renderer.setOutlines(settings.outlines)));
       cleanups.push(bindFightAudio(simulation, audio));
 
       const addLabel = (text: string, color: string, x: number, y: number, size: number, kind: string) => {
@@ -153,7 +154,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     <div className={`screen fight-screen stage-${stage.id}`}>
       <div className="fight-host" ref={hostRef} />
       {!sim && <div className="loading">Booting robots… 🤖</div>}
-      <ControlsStrip mode={setup.mode} />
+      <ControlsStrip mode={setup.mode} solo={!!setup.solo} />
       {sim && <Hud ref={hudRef} sim={sim} />}
       <div className="labels-layer">
         {labels.map((l) => (

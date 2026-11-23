@@ -41,7 +41,9 @@ export function buildMatch(setup: MatchSetup, input: InputHub, gravityScale: num
       ? new AIController(setup.difficulty)
       : classic
         ? new HumanController(() => input.player(i, single))
-        : new HumanController(() => input.devicesFrame(seat.deviceIds)),
+        : seat.anyDevice
+          ? new HumanController(() => input.any())
+          : new HumanController(() => input.devicesFrame(seat.deviceIds)),
     options: { team: seat.team, colors: PLAYER_COLORS[seat.color % PLAYER_COLORS.length], label: seat.label },
   }));
   const coop = setup.mode === 'waves' || setup.mode === 'boss';

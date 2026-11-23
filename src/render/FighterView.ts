@@ -6,6 +6,9 @@ import { fxTexture } from './FxTextures';
 
 export type FrameTextures = Record<FrameName, THREE.Texture>;
 
+/** Outline thickness in metres (about what 3 art pixels are on a full-size robot). */
+const OUTLINE_WORLD = 0.02;
+
 const loader = new THREE.TextureLoader();
 const textureCache = new Map<string, Promise<FrameTextures>>();
 
@@ -76,7 +79,7 @@ export class FighterView {
    * @param twin 0 for the first fighter using this robot, 1+ for copies (mirror
    *   matches) – copies get a slightly shifted tint so they can be told apart.
    */
-  constructor(readonly fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], twin = 0) {
+  constructor(readonly fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], twin = 0, outlines = true) {
     this.sprites = getSpriteSet(fighter.robot.id);
     const color = fighter.colors.rgb;
     const shifts: [number, number, number][] = [[1, 1, 1], [0.86, 1, 1.18], [1.15, 0.95, 0.85], [0.9, 1.15, 0.9]];
@@ -94,7 +97,7 @@ export class FighterView {
         tint: { value: new THREE.Vector3(...t) },
         flash: { value: 0 },
         outlineColor: { value: new THREE.Vector3(...color) },
-        outlineAlpha: { value: 0.95 },
+        outlineAlpha: { value: outlines ? 0.95 : 0 },
         texel: { value: new THREE.Vector2(1 / 320, 1 / 320) },
         opacity: { value: 1 },
       },
@@ -112,6 +115,11 @@ export class FighterView {
     );
     this.shield.renderOrder = 22;
     this.shield.visible = false;
+  }
+
+  /** Shows or hides the player-coloured outline. */
+  setOutline(on: boolean): void {
+    this.mesh.material.uniforms.outlineAlpha.value = on ? 0.95 : 0;
   }
 
   /** Current pose texture + transform (used for afterimages). */
@@ -132,7 +140,9 @@ export class FighterView {
     const u = this.mesh.material.uniforms;
     if (frame !== this.lastFrame) {
       u.map.value = this.textures[frame];
-      u.texel.value.set(1 / geo.pixelsW, 1 / geo.pixelsH);
+      // The outline is a fixed thickness in the world, not in image pixels – otherwise
+      // high-resolution art shown small (the Microduck) gets an invisibly thin outline.
+      u.texel.value.set(Math.max(1 / geo.pixelsW, OUTLINE_WORLD / 3 / geo.width), Math.max(1 / geo.pixelsH, OUTLINE_WORLD / 3 / geo.height));
       if (frame === 'land' && this.lastFrame && this.lastFrame.startsWith('jump')) this.squash = 1;
       this.lastFrame = frame;
     }

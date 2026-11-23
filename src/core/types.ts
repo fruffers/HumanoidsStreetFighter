@@ -49,6 +49,8 @@ export interface SeatSetup {
   color: number;
   /** "P1", "P2", "CPU"... */
   label: string;
+  /** Single player: every keyboard and gamepad controls this seat. */
+  anyDevice?: boolean;
 }
 
 export interface MatchSetup {
@@ -59,4 +61,6 @@ export interface MatchSetup {
   stageId: string;
   /** Multi-player modes: everyone taking part. */
   seats?: SeatSetup[];
+  /** Duck waves / boss played by one player (no join lobby). */
+  solo?: boolean;
 }
