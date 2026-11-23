@@ -135,7 +135,6 @@ export function VsScreen({ setup, onDone }: { setup: MatchSetup; onDone: () => v
     <div className="screen vs-screen" onClick={() => performance.now() - started.current > 1200 && finish()}>
       {half(sides[0], 0)}
       {half(sides[1], 1)}
-      <div className="vs-bolt" />
       <div className="vs-text">VS</div>
       <div className="vs-stage">📍 {stage.name}{stage.badge ? ` · ${stage.badge}` : ''}</div>
     </div>
