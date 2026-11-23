@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FRAME_NAMES, PLAYER_COLORS, type FrameName } from '../core/types';
+import { FRAME_NAMES, type FrameName } from '../core/types';
 import { getSpriteSet, type RobotSpriteSet } from '../data/spriteMeta';
 import type { Fighter } from '../game/Fighter';
 import { fxTexture } from './FxTextures';
@@ -11,9 +11,11 @@ const textureCache = new Map<string, Promise<FrameTextures>>();
 
 /** Loads (once) every pose image for a robot as GPU textures. */
 export function loadRobotTextures(robotId: string): Promise<FrameTextures> {
-  let p = textureCache.get(robotId);
+  const set = getSpriteSet(robotId);
+  // Keyed by art folder: the giant boss shares the Microduck's pictures.
+  const key = set.robot.folder;
+  let p = textureCache.get(key);
   if (!p) {
-    const set = getSpriteSet(robotId);
     p = Promise.all(FRAME_NAMES.map((f) => loader.loadAsync(set.frames[f].url).then(async (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
@@ -21,7 +23,7 @@ export function loadRobotTextures(robotId: string): Promise<FrameTextures> {
       await (t.image as HTMLImageElement).decode?.().catch(() => undefined);
       return [f, t] as const;
     }))).then((entries) => Object.fromEntries(entries) as FrameTextures);
-    textureCache.set(robotId, p);
+    textureCache.set(key, p);
   }
   return p;
 }
@@ -70,11 +72,16 @@ export class FighterView {
   private lastFrame: FrameName | null = null;
   private squash = 0;
 
-  constructor(private fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], mirrorMatch: boolean) {
+  /**
+   * @param twin 0 for the first fighter using this robot, 1+ for copies (mirror
+   *   matches) – copies get a slightly shifted tint so they can be told apart.
+   */
+  constructor(readonly fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], twin = 0) {
     this.sprites = getSpriteSet(fighter.robot.id);
-    const color = PLAYER_COLORS[fighter.slot].rgb;
-    // Mirror matches: shift player 2's colours slightly so the twins can be told apart.
-    const t = mirrorMatch && fighter.slot === 1 ? [tint[0] * 0.86, tint[1] * 1.0, tint[2] * 1.18] : tint;
+    const color = fighter.colors.rgb;
+    const shifts: [number, number, number][] = [[1, 1, 1], [0.86, 1, 1.18], [1.15, 0.95, 0.85], [0.9, 1.15, 0.9]];
+    const k = shifts[twin % shifts.length];
+    const t = [tint[0] * k[0], tint[1] * k[1], tint[2] * k[2]];
     const material = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -112,8 +119,14 @@ export class FighterView {
     return this.mesh.material.uniforms.map.value;
   }
 
-  update(dt: number, time: number, inFront: boolean): FrameName {
+  update(dt: number, time: number, order: number): FrameName {
     const f = this.fighter;
+    const visible = !f.removed;
+    this.mesh.visible = this.shadow.visible = visible;
+    if (!visible) {
+      this.shield.visible = false;
+      return this.lastFrame ?? 'idle1';
+    }
     const frame = f.currentFrame(time);
     const geo = this.sprites.frames[frame];
     const u = this.mesh.material.uniforms;
@@ -138,7 +151,7 @@ export class FighterView {
     const cy = f.y + ((geo.anchorBottom - geo.pixelsH / 2) / ppm) * sy;
     this.mesh.position.set(cx, cy, 0);
     this.mesh.scale.set(w * flip, h, 1);
-    this.mesh.renderOrder = inFront ? 21 : 20;
+    this.mesh.renderOrder = order;
 
     // Guard shield in front of the fighter.
     this.shield.visible = f.isGuarding;

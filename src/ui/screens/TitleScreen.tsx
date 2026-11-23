@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Difficulty, GameMode } from '../../core/types';
-import { ROBOTS, TALLEST_CM } from '../../data/robots';
+import { SELECTABLE_ROBOTS, TALLEST_CM } from '../../data/robots';
 import { STAGES, stageThumbUrl } from '../../data/stages';
 import type { NavAction } from '../../input/MenuNavigator';
 import { Logo } from '../components/Logo';
@@ -31,17 +31,21 @@ export function TitleScreen({ onStart, onControls }: Props) {
 
   const lineup = useMemo(() => {
     // V-shaped line-up: tallest at the edges, tiny NAO front and centre.
-    const sorted = [...ROBOTS].sort((a, b) => a.heightCm - b.heightCm);
+    const sorted = [...SELECTABLE_ROBOTS].sort((a, b) => a.heightCm - b.heightCm);
     const out: typeof sorted = [];
     sorted.forEach((r, i) => (i % 2 === 0 ? out.push(r) : out.unshift(r)));
     return out;
   }, []);
-  const pxPerMeter = Math.min((h * 0.34) / (TALLEST_CM / 100), (w * 0.072) / 0.55);
+  const pxPerMeter = Math.min((h * 0.34) / (TALLEST_CM / 100), (w * 0.92) / lineup.length / 0.55);
 
+  // `cpu`: the menu item shows the CPU difficulty picker (modes with computer fighters).
   const items = [
-    { label: '1 PLAYER vs CPU', run: () => onStart('cpu', difficulty) },
-    { label: '2 PLAYER VERSUS', run: () => onStart('versus', difficulty) },
-    { label: 'CONTROLS & HOW TO PLAY', run: onControls },
+    { label: '1 PLAYER vs CPU', cpu: true, run: () => onStart('cpu', difficulty) },
+    { label: '2 PLAYER VERSUS', cpu: false, run: () => onStart('versus', difficulty) },
+    { label: '2 vs 2 TEAM BATTLE', cpu: true, run: () => onStart('teams', difficulty) },
+    { label: '🦆 DUCK WAVES (CO-OP)', cpu: true, run: () => onStart('waves', difficulty) },
+    { label: '🦆 GIANT DUCK BOSS (CO-OP)', cpu: true, run: () => onStart('boss', difficulty) },
+    { label: 'CONTROLS & HOW TO PLAY', cpu: false, run: onControls },
   ];
 
   const act = (a: NavAction) => {
@@ -56,7 +60,7 @@ export function TitleScreen({ onStart, onControls }: Props) {
     if (a === 'up' || a === 'down') {
       setIndex((i) => (i + (a === 'up' ? items.length - 1 : 1)) % items.length);
       audio.sfx.play('select');
-    } else if ((a === 'left' || a === 'right') && index === 0) {
+    } else if ((a === 'left' || a === 'right') && items[index].cpu) {
       setDifficulty((d) => DIFFICULTIES[Math.max(0, Math.min(2, DIFFICULTIES.indexOf(d) + (a === 'left' ? -1 : 1)))]);
       audio.sfx.play('select');
     } else if (a === 'confirm' || a === 'start') {
@@ -89,7 +93,7 @@ export function TitleScreen({ onStart, onControls }: Props) {
               }}
             >
               {it.label}
-              {i === 0 && (
+              {it.cpu && i === index && (
                 <span className="difficulty" onClick={(e) => e.stopPropagation()}>
                   <span className="arrow" onClick={() => act('left')}>◀</span>
                   {DIFF_LABEL[difficulty]}

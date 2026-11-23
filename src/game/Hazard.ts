@@ -5,10 +5,17 @@ import { GAME } from './config';
 
 /** Anything other than a fighter's limbs that can hurt someone. */
 export interface Hazard {
+  /** Fighter who created it (credited with the hit). */
   readonly owner: PlayerSlot;
+  /** It only hurts fighters on other teams. */
+  readonly team: number;
   readonly kind: 'projectile' | 'shockwave';
   readonly damage: number;
   readonly hitsAirborne: boolean;
+  /** Keeps going after a hit (hitting each enemy once) instead of vanishing. */
+  readonly pierces: boolean;
+  /** Fighters already hit by a piercing hazard. */
+  readonly struck: Set<PlayerSlot>;
   alive: boolean;
   x: number;
   y: number;
@@ -21,6 +28,8 @@ export interface Hazard {
 export class Projectile implements Hazard {
   readonly kind = 'projectile' as const;
   readonly hitsAirborne = true;
+  readonly pierces = false;
+  readonly struck = new Set<PlayerSlot>();
   alive = true;
   age = 0;
   readonly radius = 0.32;
@@ -28,6 +37,7 @@ export class Projectile implements Hazard {
 
   constructor(
     readonly owner: PlayerSlot,
+    readonly team: number,
     public x: number,
     public y: number,
     public dir: 1 | -1,
@@ -48,21 +58,23 @@ export class Projectile implements Hazard {
   }
 }
 
-/** Ground-hugging wave from a quake super – jump over it! */
+/** Ground-hugging wave from a quake super – jump over it! It rolls through every grounded enemy. */
 export class Shockwave implements Hazard {
   readonly kind = 'shockwave' as const;
   readonly hitsAirborne = false;
+  readonly pierces = true;
+  readonly struck = new Set<PlayerSlot>();
   alive = true;
   age = 0;
   y = 0;
   private speed = 6.5;
 
-  constructor(readonly owner: PlayerSlot, public x: number, public dir: 1 | -1, readonly damage: number, readonly color: string) {}
+  constructor(readonly owner: PlayerSlot, readonly team: number, public x: number, public dir: 1 | -1, readonly damage: number, readonly color: string) {}
 
   update(dt: number): void {
     this.age += dt;
     this.x += this.dir * this.speed * dt;
-    if (Math.abs(this.x) > GAME.stageHalfWidth + 2 || this.age > 1.6) this.alive = false;
+    if (Math.abs(this.x) > GAME.stageHalfWidth + 2 || this.age > 1.8) this.alive = false;
   }
 
   hitbox(): Box {

@@ -1,6 +1,6 @@
 import type { EventBus } from '../core/EventBus';
 import { clamp, type Box } from '../core/math';
-import type { FrameName, PlayerSlot } from '../core/types';
+import { PLAYER_COLORS, type FighterColors, type FrameName, type PlayerSlot } from '../core/types';
 import type { RobotDefinition } from '../data/robots';
 import { GAME } from './config';
 import type { FighterIntent } from './FighterIntent';
@@ -25,7 +25,8 @@ export const KOMBO_FINISHER_STAGE = 2;
 export interface FighterWorld {
   readonly gravity: number;
   readonly events: EventBus<GameEvents>;
-  opponentOf(slot: PlayerSlot): Fighter;
+  /** The closest fighter on another team that is still in the fight (null if none). */
+  nearestEnemy(self: Fighter): Fighter | null;
   spawn(hazard: Hazard): void;
   strike(attacker: Fighter, defender: Fighter, hit: HitSpec): 'hit' | 'blocked';
 }
@@ -43,6 +44,17 @@ export interface HitSpec {
 }
 
 const NEUTRAL: ReadonlySet<FighterState> = new Set(['idle', 'walk', 'sprint', 'crouch', 'land']);
+
+/** Per-fighter match settings (team, colours, and overrides used by enemies/bosses). */
+export interface FighterOptions {
+  team?: number;
+  colors?: FighterColors;
+  label?: string;
+  /** Replaces the health derived from the robot's stats (wave ducks, bosses). */
+  maxHealth?: number;
+  /** Multiplies the damage this fighter deals. */
+  damageScale?: number;
+}
 
 export class Fighter {
   readonly stats: FighterStats;
@@ -82,14 +94,51 @@ export class Fighter {
   /** How many moves of the current string have landed cleanly. */
   chainHits = 0;
   private queuedStage = 0;
+  /** Everyone already hit by the current attack (one swing can clip several ducks). */
+  private hitTargets = new Set<number>();
+  /** Boss armour: damage soaked since the last stagger. */
+  private armourDamage = 0;
+  readonly team: number;
+  readonly colors: FighterColors;
+  readonly label: string;
+  /** Taken out of the match entirely (defeated wave enemies). Never rendered or updated. */
+  removed = false;
 
-  constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove) {
-    this.stats = deriveStats(robot);
+  constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove, opts: FighterOptions = {}) {
+    const base = deriveStats(robot);
+    this.stats = {
+      ...base,
+      maxHealth: opts.maxHealth ?? base.maxHealth,
+      damageMult: base.damageMult * (opts.damageScale ?? 1),
+    };
     this.health = this.stats.maxHealth;
+    this.team = opts.team ?? slot;
+    this.colors = opts.colors ?? PLAYER_COLORS[slot % PLAYER_COLORS.length];
+    this.label = opts.label ?? `P${slot + 1}`;
   }
 
   get height(): number {
     return this.stats.heightM;
+  }
+
+  /** Giant fighters (the boss) sweep the floor with every attack. */
+  get isGiant(): boolean {
+    return this.height > 2.5;
+  }
+
+  /** Still taking part (not knocked out, not removed). */
+  get isActive(): boolean {
+    return !this.removed && this.health > 0;
+  }
+
+  /** Has this attack already struck that fighter? */
+  hasHit(target: Fighter): boolean {
+    return this.hitTargets.has(target.slot);
+  }
+
+  markHit(target: Fighter): void {
+    this.hitTargets.add(target.slot);
+    this.moveConnected = true;
   }
 
   get grounded(): boolean {
@@ -154,14 +203,16 @@ export class Fighter {
   /** Active attack hitbox, if the current move is in its active window. */
   attackBox(): Box | null {
     const m = this.move;
-    if (!m || this.state !== 'attack' || this.moveConnected) return null;
+    if (!m || this.state !== 'attack') return null;
     if (this.stateTime < m.startup || this.stateTime > m.startup + m.active) return null;
     const near = this.x + this.facing * this.stats.hurtWidth * 0.2;
-    const far = this.x + this.facing * (this.stats.hurtWidth * 0.5 + m.reachBase + m.reach * this.height);
-    return {
-      x0: Math.min(near, far), x1: Math.max(near, far),
-      y0: this.y + m.bandLow * this.height, y1: this.y + m.bandHigh * this.height,
-    };
+    // A giant's arms don't reach in proportion to its size, or nobody could get close.
+    const reachHeight = this.isGiant ? Math.min(this.height, 2.4) : this.height;
+    const far = this.x + this.facing * (this.stats.hurtWidth * 0.5 + m.reachBase + m.reach * reachHeight);
+    // A giant's swipes come down to the floor so they can still hit tiny robots.
+    const y0 = this.isGiant ? this.y : this.y + m.bandLow * this.height;
+    const y1 = this.isGiant ? this.y + this.height * 0.55 : this.y + m.bandHigh * this.height;
+    return { x0: Math.min(near, far), x1: Math.max(near, far), y0, y1 };
   }
 
   addMeter(amount: number): void {
@@ -172,14 +223,15 @@ export class Fighter {
 
   update(dt: number, intent: FighterIntent, world: FighterWorld): void {
     this.intent = intent;
-    this.stateTime += dt;
+    // Giants attack in slow, heavy swings you can see coming (block or jump away!).
+    this.stateTime += this.isGiant && this.state === 'attack' ? dt * 0.6 : dt;
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.flash = Math.max(0, this.flash - dt * 5);
     this.punchBuffer = intent.punch ? GAME.inputBuffer : Math.max(0, this.punchBuffer - dt);
     this.kickBuffer = intent.kick ? GAME.inputBuffer : Math.max(0, this.kickBuffer - dt);
     this.jumpBuffer = intent.jump ? GAME.inputBuffer * 0.7 : Math.max(0, this.jumpBuffer - dt);
-    const opponent = world.opponentOf(this.slot);
-    this.holdingBack = intent.dir !== 0 && intent.dir === -Math.sign(opponent.x - this.x);
+    const opponent = world.nearestEnemy(this);
+    this.holdingBack = !!opponent && intent.dir !== 0 && intent.dir === -Math.sign(opponent.x - this.x);
 
     switch (this.state) {
       case 'intro':
@@ -250,8 +302,8 @@ export class Fighter {
     this.y = Math.max(0, this.y + this.vy * dt);
   }
 
-  private facePlayer(opponent: Fighter) {
-    if (Math.abs(opponent.x - this.x) > 0.05) this.facing = opponent.x > this.x ? 1 : -1;
+  private facePlayer(opponent: Fighter | null) {
+    if (opponent && Math.abs(opponent.x - this.x) > 0.05) this.facing = opponent.x > this.x ? 1 : -1;
   }
 
   private applyFriction(dt: number, k: number) {
@@ -290,7 +342,7 @@ export class Fighter {
     return false;
   }
 
-  private updateNeutral(intent: FighterIntent, world: FighterWorld, opponent: Fighter) {
+  private updateNeutral(intent: FighterIntent, world: FighterWorld, opponent: Fighter | null) {
     this.facePlayer(opponent);
     if (this.tryActions(intent, world)) return;
     if (intent.block) {
@@ -390,6 +442,7 @@ export class Fighter {
     this.stateTime = 0;
     this.move = move;
     this.moveConnected = false;
+    this.hitTargets.clear();
     this.queuedMove = null;
     if (!airborne) {
       this.vy = 0;
@@ -488,8 +541,23 @@ export class Fighter {
       return;
     }
     this.comboCount++;
-    this.activeSuper = null;
     this.health = Math.max(0, this.health - hit.damage);
+    // Boss armour: it shrugs off normal hits and only staggers every so often (or from supers).
+    const boss = this.robot.boss;
+    if (boss && this.health > 0) {
+      this.armourDamage += hit.damage;
+      if (!hit.isSuper && this.armourDamage < boss.staggerEvery) {
+        this.comboCount = 0; // no combo damage-scaling against an armoured boss
+        return;
+      }
+      this.armourDamage = 0;
+      this.activeSuper = null;
+      this.setState('hitstun');
+      this.stunTime = 0.9;
+      this.vx = dir * 1.2;
+      return;
+    }
+    this.activeSuper = null;
     if (this.health <= 0) {
       this.setState('ko');
       this.knockLanded = false;
@@ -551,7 +619,7 @@ export class Fighter {
         return this.move?.frame ?? 'idle1';
       case 'guard':
       case 'block':
-        return 'idle2';
+        return 'block';
       case 'hitstun':
         return 'land';
       case 'knockdown':

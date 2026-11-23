@@ -70,6 +70,28 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 
 ---
 
+## Game modes
+
+| Mode | Players | How it works |
+|---|---|---|
+| **1 Player vs CPU** | 1 | Classic best-of-three rounds against the CPU (Easy / Normal / Hard). |
+| **2 Player Versus** | 2 | Classic best-of-three rounds, player against player. |
+| **2 vs 2 Team Battle** | 1–4 | TEAM PINK vs TEAM BLUE. Knock out *both* enemy robots to win a round. Seats nobody joins are filled by CPU robots. |
+| **Duck Waves (co-op)** | 1–4 | Everyone on one team against three waves of Microducks, then the **GIANT MICRODUCK** boss. Downed robots reboot between waves at 40% health. |
+| **Giant Duck Boss (co-op)** | 1–4 | Straight into the boss battle against the GIANT MICRODUCK. |
+
+The three new modes start in a **join lobby**:
+- Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
+- ◀ ▶ picks a robot, and in 2v2 ▲ ▼ switches team. Punch again means ready, and Back un-readies or leaves.
+- When everyone is ready, a short countdown starts the match.
+- In the co-op modes, **Super** adds a CPU buddy and **Block** removes one (there are also on-screen buttons).
+
+**The GIANT MICRODUCK** is 4.8 m tall.
+- Its health grows with the number of heroes, and its stomp charges faster against bigger groups.
+- Its armour means normal hits barely make it flinch; it only staggers after enough damage or from a super.
+- Its slow, heavy swings knock robots down, but you can block them.
+- It charges an earth-shaking stomp on its own: jump over the shockwaves!
+
 ## Features
 
 - **Screens:**
@@ -96,7 +118,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 
 ## Roster
 
-All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a pink or cyan outline is drawn around each robot to show Player 1 / Player 2.
+All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a coloured outline shows who is who: pink, cyan, yellow and green for players 1–4 (in 2v2, pink and yellow are TEAM PINK, while cyan and green are TEAM BLUE). Enemy ducks get an orange outline. The giant boss reuses the Microduck art at 4.8 m and is hidden from the character select.
 
 | Robot | Height | Nickname | Super |
 |---|---|---|---|
@@ -112,7 +134,9 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | Pepper | 121 cm | The Emotional Damage Dealer | Emotional Damage (heart beam) |
 | Noetix Bumi Pro | 98 cm | The Bargain Bruiser | Clearance Sale Smash (quake) |
 | Booster K1 | 95 cm | The Penalty Kick Prodigy | Golden Goal (football beam) |
+| Unitree R1 ★ | 121 cm | The Budget Breakdancer | Cartwheel Cannonball (rush) |
 | NAO | 58 cm | The Tiny Professor | Pop Quiz Blast (star beam) |
+| Microduck | 45 cm | The Quack Attack | Mega Quack Quake (quake) |
 
 ★ = sold by Autodiscovery (shown with a badge in game). Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
 
@@ -146,7 +170,8 @@ src/
   audio/     AudioEngine graph, RobotVoice (beep voices), Synth voices, SoundEffects, Composer (melody/harmony generator),
              SynthInstruments (electronic instrument rack), MusicPlayer (scheduling), songs
   game/      pure simulation: Fighter (states, kombo chains, guard), moves, supers,
-             CombatSystem, MatchDirector, controllers (Human / AI), FightSimulation
+             CombatSystem, controllers (Human / AI), FightSimulation (any number of fighters and teams),
+             rules/ (MatchRules: RoundsRules for 1v1 and 2v2, HordeRules for duck waves and the boss)
   render/    Three.js: FightRenderer, CameraRig, FighterView (outline shader + guard shield),
              StageView (backdrop), EffectsSystem, FxTextures
   ui/        React screens, HUD, controls strip, services context, audio binder
@@ -155,11 +180,12 @@ src/
 How SOLID is applied:
 
 - **Single responsibility:** each concern sits in its own class.
-  - `CombatSystem` resolves hits and kombos, `MatchDirector` runs rounds and the timer, `CameraRig` frames the action, and `FighterView` draws one fighter.
+  - `CombatSystem` resolves hits and kombos, a `MatchRules` object runs rounds, waves and the timer, `CameraRig` frames the action, and `FighterView` draws one fighter.
   - `InputHub` routes devices to players, and `AudioBinder` turns game events into sounds.
 - **Open/closed:** you can add content without editing the engine.
   - A new robot is a data entry in `robots.ts`, and a new stage is a picture plus a data entry in `stages.ts`.
   - A new super type is a new `SuperMove` strategy in `supers.ts`.
+  - A new game mode is a new `MatchRules` implementation, plugged in from `ui/matchFactory.ts`. The simulation itself does not change.
   - A new song is a `SongSpec` in `songs.ts`, and a new kombo name is a line in `CombatSystem`.
 - **Liskov substitution:** these sets are interchangeable behind their interfaces.
   - `HumanController` and `AIController` both implement `FighterController`.
@@ -190,6 +216,8 @@ At runtime every robot is scaled so its standing idle pose equals its real heigh
 ### Dev helpers (dev server only)
 
 - `/?quick=1&mode=versus&p1=nao&p2=ameca&stage=moon&cpu=hard` jumps straight into a fight.
+- `/?quick=1&mode=teams|waves|boss&seats=h1,g1,nao,atlas&humans=1` starts a multi-fighter match. The first `humans` seats use the WASD keyboard and then the arrow keys; the rest are CPUs.
+- Add `&screen=lobby|vs|result&winner=0` to open that screen instead of the fight.
 - `window.__sim`, `window.__services` and `window.__renderer` are exposed for console tinkering.
 
 `npm run typecheck` runs the TypeScript compiler in strict mode.

@@ -72,6 +72,8 @@ const GAME_SONGS: SongSpec[] = [
   { id: 'riverside', bpm: 140, root: 67, scale: DORIAN, progression: [0, 3, 0, 6, 0, 3, 4, 6], seed: 55, lead: 'acid', leadDensity: 0.5, bass: 'drive', arp: 'octaves', pad: true, pulse: true },
   { id: 'whitehorse', bpm: 146, root: 62, scale: MINOR, progression: [0, 6, 5, 6, 0, 6, 3, 4], seed: 303, lead: 'violin', leadDensity: 0.58, bass: 'drive', arp: 'up', pad: true, pulse: true, power: true },
   { id: 'moon', bpm: 128, root: 69, scale: MINOR, progression: [0, 5, 2, 6, 0, 5, 3, 4], seed: 66, lead: 'bell', leadDensity: 0.5, bass: 'pump', arp: 'octaves', pad: true, pulse: true },
+  // Giant Microduck boss fight: dark, driving and dramatic.
+  { id: 'boss', bpm: 152, root: 64, scale: HARMONIC_MINOR, progression: [0, 0, 5, 4, 0, 6, 5, 4], seed: 909, lead: 'violin', leadDensity: 0.6, bass: 'drive', arp: 'octaves', pad: true, pulse: true, power: true, stabs: true },
 ];
 
 /** Each robot's victory anthem – epic or dance – played on the win screen. */
@@ -89,6 +91,8 @@ const ROBOT_THEMES: Record<string, Omit<SongSpec, 'id'>> = {
   k1: { title: 'Golden Goal Stadium Anthem', genre: 'EPIC', bpm: 130, root: 67, scale: MAJOR, progression: [0, 4, 5, 3], seed: 2111, lead: 'brass', leadDensity: 0.5, bass: 'octave', arp: 'up', pad: true, pulse: true, power: true, stabs: true },
   bumi: { title: 'Bargain Bin Banger', genre: 'DANCE', bpm: 126, root: 70, scale: MAJOR, progression: [0, 3, 0, 4], seed: 2212, lead: 'pluck', leadDensity: 0.66, bass: 'pump', arp: 'bounce', pad: true, pulse: true, stabs: true },
   walker: { title: 'Hot-Swap Overdrive', genre: 'EPIC', bpm: 145, root: 62, scale: PHRYGIAN, progression: [0, 1, 6, 0], seed: 2313, lead: 'supersaw', leadDensity: 0.55, bass: 'drive', arp: 'octaves', pad: true, pulse: true, power: true, stabs: true },
+  r1: { title: 'Cartwheel Cash-Back (B-Boy Mix)', genre: 'DANCE', bpm: 128, root: 71, scale: DORIAN, progression: [0, 3, 4, 3], seed: 2414, lead: 'pluck', leadDensity: 0.64, bass: 'offbeat', arp: 'bounce', pad: true, pulse: true, stabs: true },
+  microduck: { title: 'Quack to the Future', genre: 'DANCE', bpm: 126, root: 74, scale: MAJOR, progression: [0, 4, 5, 3], seed: 2515, lead: 'bell', leadDensity: 0.66, bass: 'offbeat', arp: 'octaves', pad: true, pulse: true, stabs: true },
 };
 
 /**
@@ -139,8 +143,8 @@ function arrange(spec: SongSpec): SongSpec {
   };
 }
 
-/** Song id of a robot's victory theme. */
-export const robotThemeId = (robotId: string) => `theme-${robotId}`;
+/** Song id of a robot's victory theme (the giant boss shares the Microduck anthem). */
+export const robotThemeId = (robotId: string) => `theme-${robotId.replace(/-boss$/, '')}`;
 
 export function getRobotTheme(robotId: string): SongSpec | undefined {
   return SONGS[robotThemeId(robotId)];

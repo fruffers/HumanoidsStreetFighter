@@ -74,24 +74,28 @@ export class CombatSystem {
   resolveMelee(attacker: Fighter, defender: Fighter): void {
     const box = attacker.attackBox();
     const move = attacker.move;
-    if (!box || !move || !defender.canBeHit) return;
+    if (!box || !move || !defender.canBeHit || attacker.hasHit(defender)) return;
     const hurt = defender.hurtbox();
     if (!boxesOverlap(box, hurt)) return;
-    attacker.moveConnected = true;
+    // One swing can clip several enemies, but the kombo only counts it once.
+    const firstHitOfMove = !attacker.moveConnected;
+    attacker.markHit(defender);
     const c = centre(box, hurt);
     // A finisher whose two set-up hits both landed completes a KOMBO.
     const isKombo = attacker.chainStage === KOMBO_FINISHER_STAGE && attacker.chainHits >= 2 && attacker.chainKinds.length === 3;
+    // A giant's swipe sends little robots flying (and gives them room to recover).
+    const giant = attacker.isGiant && !defender.isGiant;
     const result = this.strike(attacker, defender, {
       damage: move.damage * attacker.stats.damageMult * (isKombo ? KOMBO_BONUS : 1),
       hitstun: move.hitstun,
       blockstun: move.blockstun,
-      knockback: move.knockback * (isKombo ? 1.3 : 1),
-      knockdown: !!move.knockdown,
+      knockback: move.knockback * (isKombo ? 1.3 : 1) * (giant ? 1.5 : 1),
+      knockdown: !!move.knockdown || giant,
       impact: isKombo ? 'super' : move.impact,
       x: c.x,
       y: c.y,
     });
-    if (result === 'hit' && attacker.chainStage >= 0) {
+    if (result === 'hit' && attacker.chainStage >= 0 && firstHitOfMove) {
       attacker.chainHits++;
       if (isKombo) {
         const key = attacker.chainKinds.map((k) => (k === 'punch' ? 'P' : 'K')).join('');
@@ -102,11 +106,11 @@ export class CombatSystem {
     }
   }
 
-  resolveHazards(hazards: Hazard[], fighters: [Fighter, Fighter]): void {
-    // Projectiles cancel each other out.
+  resolveHazards(hazards: Hazard[], fighters: readonly Fighter[]): void {
+    // Opposing projectiles cancel each other out.
     for (const a of hazards) {
       for (const b of hazards) {
-        if (a === b || !a.alive || !b.alive || a.owner === b.owner || a.kind !== 'projectile' || b.kind !== 'projectile') continue;
+        if (a === b || !a.alive || !b.alive || a.team === b.team || a.kind !== 'projectile' || b.kind !== 'projectile') continue;
         if (boxesOverlap(a.hitbox(), b.hitbox())) {
           a.alive = b.alive = false;
           this.events.emit('clash', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -115,20 +119,22 @@ export class CombatSystem {
       }
     }
     for (const h of hazards) {
-      if (!h.alive) continue;
-      const target = fighters[h.owner === 0 ? 1 : 0];
       const owner = fighters[h.owner];
-      if (!target.canBeHit) continue;
-      if (!h.hitsAirborne && target.y > 0.25) continue;
-      const hb = h.hitbox();
-      const hurt = target.hurtbox();
-      if (!boxesOverlap(hb, hurt)) continue;
-      h.alive = false;
-      const c = centre(hb, hurt);
-      this.strike(owner, target, {
-        damage: h.damage, hitstun: 0.6, blockstun: 0.3, knockback: 3.6, knockdown: true,
-        impact: 'super', x: c.x, y: c.y, isSuper: true,
-      }, h.x - h.dir * 0.5);
+      for (const target of fighters) {
+        if (!h.alive) break;
+        if (target.team === h.team || target.removed || !target.canBeHit || h.struck.has(target.slot)) continue;
+        if (!h.hitsAirborne && target.y > 0.25) continue;
+        const hb = h.hitbox();
+        const hurt = target.hurtbox();
+        if (!boxesOverlap(hb, hurt)) continue;
+        h.struck.add(target.slot);
+        if (!h.pierces) h.alive = false;
+        const c = centre(hb, hurt);
+        this.strike(owner, target, {
+          damage: h.damage, hitstun: 0.6, blockstun: 0.3, knockback: 3.6, knockdown: true,
+          impact: 'super', x: c.x, y: c.y, isSuper: true,
+        }, h.x - h.dir * 0.5);
+      }
     }
   }
 }

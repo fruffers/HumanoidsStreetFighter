@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types';
 import { pick } from '../../core/math';
-import { ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
+import { SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import type { NavAction } from '../../input/MenuNavigator';
 import { getRobotTheme } from '../../audio/songs';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
 import { useMusic, useViewport } from '../hooks';
 import { useMenuNav, useServices, type NavSource } from '../services';
 
-const COLS = 7;
+const COLS = 8;
 const RANDOM = 'random';
-const TILES = [...ROBOTS.map((r) => r.id), RANDOM];
+const TILES = [...SELECTABLE_ROBOTS.map((r) => r.id), RANDOM];
 
 interface Props {
   mode: GameMode;
@@ -114,7 +114,7 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
   const confirm = (slot: PlayerSlot, tileIndex = cursor[slot]) => {
     if (locked[slot]) return;
     let id = TILES[tileIndex];
-    if (id === RANDOM) id = pick(ROBOTS).id;
+    if (id === RANDOM) id = pick(SELECTABLE_ROBOTS).id;
     audio.sfx.play('confirm');
     setLocked((l) => {
       const n = [...l] as [string | null, string | null];

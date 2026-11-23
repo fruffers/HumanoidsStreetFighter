@@ -1,0 +1,55 @@
+import { PLAYER_COLORS, type MatchSetup, type SeatSetup } from '../core/types';
+import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, getRobot } from '../data/robots';
+import { AIController, HumanController } from '../game/controllers';
+import type { Participant, SimulationOptions } from '../game/FightSimulation';
+import { HordeRules } from '../game/rules/HordeRules';
+import { RoundsRules } from '../game/rules/RoundsRules';
+import type { InputHub } from '../input/InputHub';
+
+/** Microduck waves before the giant boss in DUCK WAVES mode. */
+export const DUCK_WAVES = 3;
+
+/** Everyone in the match. 1v1 modes are described as two seats as well. */
+export function seatsOf(setup: MatchSetup): SeatSetup[] {
+  if (setup.seats?.length) return setup.seats;
+  const single = setup.mode === 'cpu';
+  return setup.robots.map((robotId, i) => ({
+    robotId,
+    team: i,
+    human: i === 0 || !single,
+    deviceIds: [],
+    color: i,
+    label: single ? (i === 0 ? 'YOU' : 'CPU') : `P${i + 1}`,
+  }));
+}
+
+/** Every robot whose art the match may need (incl. ducks and the boss that join later). */
+export function robotsNeeded(setup: MatchSetup): string[] {
+  const ids = seatsOf(setup).map((s) => s.robotId);
+  if (setup.mode === 'waves') ids.push(DUCK_ROBOT_ID, BOSS_ROBOT_ID);
+  if (setup.mode === 'boss') ids.push(BOSS_ROBOT_ID);
+  return [...new Set(ids)];
+}
+
+/** Builds the simulation options (fighters, controllers and rules) for a match setup. */
+export function buildMatch(setup: MatchSetup, input: InputHub, gravityScale: number): SimulationOptions {
+  const single = setup.mode === 'cpu';
+  const classic = !setup.seats?.length;
+  const participants: Participant[] = seatsOf(setup).map((seat, i) => ({
+    robot: getRobot(seat.robotId),
+    controller: !seat.human
+      ? new AIController(setup.difficulty)
+      : classic
+        ? new HumanController(() => input.player(i, single))
+        : new HumanController(() => input.devicesFrame(seat.deviceIds)),
+    options: { team: seat.team, colors: PLAYER_COLORS[seat.color % PLAYER_COLORS.length], label: seat.label },
+  }));
+  const coop = setup.mode === 'waves' || setup.mode === 'boss';
+  return {
+    participants,
+    gravityScale,
+    rules: coop
+      ? (host) => new HordeRules(host, { waves: setup.mode === 'waves' ? DUCK_WAVES : 0, difficulty: setup.difficulty })
+      : (host) => new RoundsRules(host),
+  };
+}

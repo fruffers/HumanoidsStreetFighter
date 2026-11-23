@@ -30,13 +30,18 @@ export class CameraRig {
   }
 
   update(dt: number, sim: FightSimulation, snap = false): void {
-    const [a, b] = sim.fighters;
-    const tallest = Math.max(a.height, b.height);
+    // Frame everyone still standing (fall back to everyone present).
+    const present = sim.fighters.filter((f) => !f.removed);
+    const standing = present.filter((f) => f.health > 0);
+    const group = standing.length ? standing : present;
+    const tallest = Math.max(...group.map((f) => f.height));
+    const minX = Math.min(...group.map((f) => f.x));
+    const maxX = Math.max(...group.map((f) => f.x));
     // Never show past the edges of the background picture.
     const maxView = Math.min(8.2, BACKDROP_WIDTH / this.aspect);
-    let targetX = (a.x + b.x) / 2;
-    const span = Math.abs(a.x - b.x) + tallest * 0.9 + 1.4;
-    const top = Math.max(a.y + a.height, b.y + b.height) + 0.35;
+    let targetX = (minX + maxX) / 2;
+    const span = maxX - minX + tallest * 0.9 + 1.4;
+    const top = Math.max(...group.map((f) => f.y + f.height)) + 0.35;
     let targetH = Math.max(span / this.aspect, tallest * 1.65 + 0.8, top / (0.9 - GROUND_MARGIN));
 
     const freeze = sim.superFreeze;
@@ -51,7 +56,8 @@ export class CameraRig {
     this.viewH = damp(this.viewH, targetH, k, dt);
     const halfW = (this.viewH * this.aspect) / 2;
     const limit = Math.max(0, BACKDROP_WIDTH / 2 - halfW);
-    this.x = damp(this.x, clamp(targetX, -limit, limit), snap ? 1000 : 5, dt);
+    // Clamp after damping too: a fast zoom-out must never reveal past the picture's edge.
+    this.x = clamp(damp(this.x, clamp(targetX, -limit, limit), snap ? 1000 : 5, dt), -limit, limit);
     let targetBottom = -GROUND_MARGIN * this.viewH;
     if (top > targetBottom + this.viewH * 0.9) targetBottom = top - this.viewH * 0.9;
     this.bottom = damp(this.bottom, targetBottom, snap ? 1000 : 5, dt);

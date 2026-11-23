@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PLAYER_COLORS } from '../core/types';
 import { getStage, stageImageUrl, type StageDefinition } from '../data/stages';
 import type { FightSimulation } from '../game/FightSimulation';
 import { CameraRig } from './CameraRig';
@@ -10,14 +9,16 @@ import { StageView } from './StageView';
 export interface FightAssets {
   stage: StageDefinition;
   backdrop: THREE.Texture;
-  textures: [FrameTextures, FrameTextures];
+  /** Pose textures by robot id. */
+  textures: Map<string, FrameTextures>;
 }
 
 /** Loads/paints everything a fight needs before it starts (no pop-in). */
-export async function loadFightAssets(stageId: string, robots: [string, string]): Promise<FightAssets> {
+export async function loadFightAssets(stageId: string, robotIds: string[]): Promise<FightAssets> {
   const stage = getStage(stageId);
-  const [t0, t1, backdrop] = await Promise.all([loadRobotTextures(robots[0]), loadRobotTextures(robots[1]), loadBackdrop(stage)]);
-  return { stage, backdrop, textures: [t0, t1] };
+  const ids = [...new Set(robotIds)];
+  const [backdrop, ...sets] = await Promise.all([loadBackdrop(stage), ...ids.map((id) => loadRobotTextures(id))]);
+  return { stage, backdrop, textures: new Map(ids.map((id, i) => [id, sets[i]])) };
 }
 
 const backdropCache = new Map<string, Promise<THREE.Texture>>();
@@ -42,8 +43,10 @@ export class FightRenderer {
   private scene = new THREE.Scene();
   private rig = new CameraRig();
   private stage: StageView;
-  private fighters: [FighterView, FighterView];
+  /** One view per simulation fighter, indexed by slot (created as fighters join). */
+  private fighters: FighterView[] = [];
   private effects: EffectsSystem;
+  private tint: [number, number, number];
   private resizeObserver: ResizeObserver;
   private unsubscribers: (() => void)[] = [];
   private time = 0;
@@ -51,7 +54,7 @@ export class FightRenderer {
   private ghostTimer = 0;
   private first = true;
 
-  constructor(private host: HTMLElement, private sim: FightSimulation, assets: FightAssets) {
+  constructor(private host: HTMLElement, private sim: FightSimulation, private assets: FightAssets) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -61,17 +64,12 @@ export class FightRenderer {
     if (import.meta.env.DEV) (window as unknown as { __renderer?: THREE.WebGLRenderer }).__renderer = this.renderer;
 
     this.stage = new StageView(this.scene, assets.stage, assets.backdrop);
-    const tint = assets.stage.fighterTint;
-    const mirror = sim.fighters[0].robot.id === sim.fighters[1].robot.id;
-    this.fighters = [
-      new FighterView(sim.fighters[0], assets.textures[0], tint, mirror),
-      new FighterView(sim.fighters[1], assets.textures[1], tint, mirror),
-    ];
-    for (const v of this.fighters) this.scene.add(v.shadow, v.mesh, v.shield);
+    this.tint = assets.stage.fighterTint;
+    for (const f of sim.fighters) this.addView(f.slot);
     this.effects = new EffectsSystem(this.scene);
     this.effects.warmUp();
     // Upload every pose and the backdrop to the GPU up front (no mid-fight hitches).
-    for (const set of assets.textures) for (const t of Object.values(set)) this.renderer.initTexture(t);
+    for (const set of assets.textures.values()) for (const t of Object.values(set)) this.renderer.initTexture(t);
     this.renderer.initTexture(assets.backdrop);
     // Compile every shader now (incl. hidden pooled effects and guard shields) so the first hit never stalls.
     const hidden: THREE.Object3D[] = [];
@@ -90,11 +88,37 @@ export class FightRenderer {
     this.resize();
   }
 
+  /** Creates the view for a fighter (at start, or when a wave enemy joins). */
+  private addView(slot: number) {
+    const f = this.sim.fighters[slot];
+    const textures = this.assets.textures.get(f.robot.id);
+    if (!textures) throw new Error(`Textures for ${f.robot.id} were not preloaded`);
+    // Mirror matches: copies of the same robot on the player side get a tint shift.
+    const twin = f.label === 'DUCK' ? 0 : this.fighters.filter((v) => v.fighter.robot.id === f.robot.id && v.fighter.label !== 'DUCK').length;
+    const view = new FighterView(f, textures, this.tint, twin);
+    this.fighters[slot] = view;
+    this.scene.add(view.shadow, view.mesh, view.shield);
+  }
+
+  private removeView(slot: number) {
+    const view = this.fighters[slot];
+    if (!view) return;
+    this.scene.remove(view.shadow, view.mesh, view.shield);
+    view.dispose();
+    delete this.fighters[slot];
+  }
+
   private bindEvents() {
     const ev = this.sim.events;
     const fx = this.effects;
-    const color = (slot: 0 | 1) => PLAYER_COLORS[slot].main;
+    const color = (slot: number) => this.sim.fighters[slot].colors.main;
     this.unsubscribers.push(
+      ev.on('fighterAdded', ({ slot }) => this.addView(slot)),
+      ev.on('fighterRemoved', ({ slot }) => {
+        const f = this.sim.fighters[slot];
+        fx.dust(f.x, 0, 0, 4);
+        this.removeView(slot);
+      }),
       ev.on('hit', (h) => {
         if (h.blocked) fx.blockSpark(h.x, h.y);
         else fx.hitSpark(h.x, h.y, h.heavy, color(h.attacker));
@@ -133,19 +157,23 @@ export class FightRenderer {
     this.darkness += ((sim.superFreeze ? 1 : 0) - this.darkness) * Math.min(1, dt * 10);
     this.stage.update(cam, this.darkness);
 
-    const [a, b] = sim.fighters;
-    const aFront = a.isAttacking || (!b.isAttacking && a.slot === 0);
-    this.fighters[0].update(dt, this.time, aFront);
-    this.fighters[1].update(dt, this.time, !aFront);
+    for (const f of sim.fighters) {
+      if (f.removed) continue;
+      // Attackers in front, the downed and the giant boss behind.
+      const order = f.isGiant ? 18 : f.health <= 0 ? 19 : f.isAttacking ? 21 : f.slot === 0 ? 20.5 : 20;
+      this.fighters[f.slot]?.update(dt, this.time, order);
+    }
 
     // Afterimages while sprinting or rushing.
     this.ghostTimer -= dt;
     if (this.ghostTimer <= 0) {
       this.ghostTimer = 0.045;
-      sim.fighters.forEach((f, i) => {
+      for (const f of sim.fighters) {
+        const view = this.fighters[f.slot];
+        if (f.removed || !view) continue;
         const rushing = f.state === 'super' && f.vx !== 0;
-        if (f.state === 'sprint' || rushing) this.effects.ghost(this.fighters[i].currentTexture, this.fighters[i].mesh, rushing ? f.robot.accent : PLAYER_COLORS[f.slot].main);
-      });
+        if (f.state === 'sprint' || rushing) this.effects.ghost(view.currentTexture, view.mesh, rushing ? f.robot.accent : f.colors.main);
+      }
     }
     if (sim.superFreeze && Math.random() < 0.5) {
       const w = cam.right - cam.left;
@@ -168,7 +196,7 @@ export class FightRenderer {
     this.resizeObserver.disconnect();
     this.effects.dispose();
     this.stage.dispose();
-    this.fighters.forEach((f) => f.dispose());
+    this.fighters.forEach((f) => f?.dispose());
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

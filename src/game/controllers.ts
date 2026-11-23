@@ -1,5 +1,5 @@
-import type { Difficulty, PlayerSlot } from '../core/types';
-import type { InputHub } from '../input/InputHub';
+import type { Difficulty } from '../core/types';
+import type { InputFrame } from '../input/InputTypes';
 import { GAME } from './config';
 import type { Fighter } from './Fighter';
 import { neutralIntent, type FighterIntent } from './FighterIntent';
@@ -9,7 +9,8 @@ import { MOVES } from './moves';
 /** Read-only view of the match the controllers can look at. */
 export interface ControllerContext {
   self: Fighter;
-  opponent: Fighter;
+  /** Nearest enemy still in the fight (null when there is nobody left to fight). */
+  opponent: Fighter | null;
   hazards: readonly Hazard[];
 }
 
@@ -27,11 +28,12 @@ export class HumanController implements FighterController {
   private sprinting = false;
   private time = 0;
 
-  constructor(private hub: InputHub, private slot: PlayerSlot, private singlePlayer: boolean) {}
+  /** @param read returns this player's input for the frame (whichever devices they use). */
+  constructor(private read: () => InputFrame) {}
 
   next(dt: number): FighterIntent {
     this.time += dt;
-    const { held, pressed } = this.hub.player(this.slot, this.singlePlayer);
+    const { held, pressed } = this.read();
     const dir: -1 | 0 | 1 = held.left && !held.right ? -1 : held.right && !held.left ? 1 : 0;
     const tapDir: -1 | 0 | 1 = pressed.left ? -1 : pressed.right ? 1 : 0;
     if (tapDir !== 0) {
@@ -63,10 +65,17 @@ interface DifficultyProfile {
   dodgeChance: number;
 }
 
-const PROFILES: Record<Difficulty, DifficultyProfile> = {
+/** CPU personalities: the three difficulties plus the duck horde and the giant boss. */
+export type AIProfileName = Difficulty | 'duck' | 'boss';
+
+const PROFILES: Record<AIProfileName, DifficultyProfile> = {
   easy: { reaction: 0.5, blockChance: 0.15, antiAirChance: 0.15, aggression: 0.45, comboChance: 0.2, dodgeChance: 0.15 },
   normal: { reaction: 0.3, blockChance: 0.45, antiAirChance: 0.4, aggression: 0.65, comboChance: 0.5, dodgeChance: 0.45 },
   hard: { reaction: 0.16, blockChance: 0.72, antiAirChance: 0.7, aggression: 0.8, comboChance: 0.8, dodgeChance: 0.75 },
+  // Ducks: reckless little biters – they never block and just keep coming.
+  duck: { reaction: 0.4, blockChance: 0, antiAirChance: 0.1, aggression: 0.8, comboChance: 0.25, dodgeChance: 0.15 },
+  // The boss: slow to think, never blocks, hits very hard and stomps when charged.
+  boss: { reaction: 0.6, blockChance: 0, antiAirChance: 0.35, aggression: 0.6, comboChance: 0.35, dodgeChance: 0 },
 };
 
 type Plan = { at: number; intent: Partial<FighterIntent> }[];
@@ -84,12 +93,13 @@ export class AIController implements FighterController {
   private hold: Partial<FighterIntent> = {};
   private holdTimer = 0;
 
-  constructor(difficulty: Difficulty) {
-    this.profile = PROFILES[difficulty];
+  constructor(profile: AIProfileName) {
+    this.profile = PROFILES[profile];
   }
 
   next(dt: number, ctx: ControllerContext): FighterIntent {
     const intent = neutralIntent();
+    if (!ctx.opponent) return intent; // nobody left to fight: stand and wait
     this.thinkTimer -= dt;
     this.holdTimer -= dt;
     if (this.holdTimer <= 0) this.hold = {};
@@ -103,7 +113,8 @@ export class AIController implements FighterController {
       this.think(ctx);
     }
     // Continuous "held" inputs (walking / blocking / crouching) are converted to world direction.
-    const { self, opponent } = ctx;
+    const { self } = ctx;
+    const opponent = ctx.opponent;
     const toward: -1 | 1 = opponent.x >= self.x ? 1 : -1;
     if (this.hold.dir !== undefined) intent.dir = (this.hold.dir === 0 ? 0 : this.hold.dir === 1 ? toward : -toward) as -1 | 0 | 1;
     if (this.hold.sprint) intent.sprint = true;
@@ -125,14 +136,16 @@ export class AIController implements FighterController {
   }
 
   private think({ self, opponent, hazards }: ControllerContext) {
+    if (!opponent) return;
     const p = this.profile;
     const dist = Math.abs(opponent.x - self.x);
-    const reach = self.stats.hurtWidth * 0.5 + MOVES.frontKick.reachBase + MOVES.frontKick.reach * self.height + opponent.stats.hurtWidth * 0.4;
-    const punchReach = self.stats.hurtWidth * 0.5 + MOVES.jab.reachBase + MOVES.jab.reach * self.height + opponent.stats.hurtWidth * 0.4;
+    const reachH = self.isGiant ? Math.min(self.height, 2.4) : self.height;
+    const reach = self.stats.hurtWidth * 0.5 + MOVES.frontKick.reachBase + MOVES.frontKick.reach * reachH + opponent.stats.hurtWidth * 0.4;
+    const punchReach = self.stats.hurtWidth * 0.5 + MOVES.jab.reachBase + MOVES.jab.reach * reachH + opponent.stats.hurtWidth * 0.4;
     const r = Math.random();
 
     // 1. Incoming super projectile / shockwave: dodge or block.
-    const threat = hazards.find((h) => h.owner !== self.slot && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 3.2);
+    const threat = hazards.find((h) => h.team !== self.team && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 3.2);
     if (threat) {
       if (Math.random() < p.dodgeChance) {
         this.startPlan([{ at: 0, intent: { jump: true } }]);

@@ -24,6 +24,8 @@ const TIPS = [
   'DOUBLE JUMP: press jump again in mid-air. Down + Punch = uppercut anti-air. Down + Kick = spinning kick.',
   'Landing hits fills your SUPER bar. Supers are beams, dashes or ground-quakes – jump over quakes!',
   'Taller robots reach further; tiny robots are harder to hit. Every robot is its real-life height.',
+  '2v2, DUCK WAVES & BOSS: each keyboard half (WASD / arrows) and each gamepad presses PUNCH in the lobby to join – up to 4 players. In co-op, Super adds a CPU buddy.',
+  'GIANT MICRODUCK: normal hits barely make it flinch – land kombos and supers, block its slow swings and JUMP over its stomp shockwaves!',
   'Press M at any time to toggle sound.',
 ];
 

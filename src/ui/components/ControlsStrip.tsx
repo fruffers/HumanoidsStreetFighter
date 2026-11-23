@@ -1,4 +1,4 @@
-import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types';
+import { PLAYER_COLORS, isMultiMode, type GameMode, type PlayerSlot } from '../../core/types';
 import { useDevices } from '../services';
 
 type Hint = [keys: string[], action: string];
@@ -58,6 +58,16 @@ function Row({ hints, label, slot }: { hints: Hint[]; label: string; slot: Playe
 export function ControlsStrip({ mode }: { mode: GameMode }) {
   const devices = useDevices();
   const hasPad = devices.some((d) => d.kind === 'gamepad');
+  if (isMultiMode(mode)) {
+    // Lobby modes: players are whoever joined with these devices.
+    return (
+      <div className="controls-strip">
+        <Row hints={P1_KEYS} label="⌨ WASD" slot={0} />
+        <Row hints={P2_KEYS} label="⌨ ARROWS" slot={1} />
+        {hasPad && <Row hints={PAD} label="🎮 PAD" slot={2} />}
+      </div>
+    );
+  }
   return (
     <div className="controls-strip">
       <Row hints={P1_KEYS} label={mode === 'cpu' ? 'YOU' : 'P1'} slot={0} />
