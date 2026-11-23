@@ -46,6 +46,17 @@ export interface RobotDefinition {
   /** Frames drawn facing left in the source art (everything else faces right). */
   leftFacingFrames?: FrameName[];
   voice: BeepVoice;
+  /** Overrides the guard-shield strength derived from toughness (blocked hits before it breaks). */
+  shieldHits?: number;
+  /** Not shown on the character select (e.g. the giant boss). */
+  hidden?: boolean;
+  /** Boss settings: huge health and "armour" (only big hits make it flinch). */
+  boss?: {
+    baseHealth: number;
+    healthPerPlayer: number;
+    /** Damage needed before the boss staggers. */
+    staggerEvery: number;
+  };
 }
 
 export const ROBOTS: RobotDefinition[] = [
@@ -152,6 +163,8 @@ export const ROBOTS: RobotDefinition[] = [
     superKind: 'rush',
     accent: '#ff5d73',
     stats: { power: 5, speed: 4, jump: 3, defense: 3 },
+    // A boxer's high guard: as strong a shield as the toughest robots have.
+    shieldHits: 7,
     soldByAutodiscovery: true,
     leftFacingFrames: ['idle1', 'idle2', 'walk1', 'walk2', 'jump', 'jump2', 'land', 'punch1', 'punch2', 'punch3', 'kick1', 'kick2', 'kick3'],
   },
@@ -321,6 +334,65 @@ export const ROBOTS: RobotDefinition[] = [
     accent: '#a3e635',
     stats: { power: 4, speed: 3, jump: 2, defense: 5 },
   },
+  {
+    id: 'r1',
+    folder: 'Unitree_R1',
+    voice: { pitch: 880, wave: 'square', style: 'chirp', speed: 1.35 },
+    name: 'Unitree R1',
+    maker: 'Unitree Robotics',
+    heightCm: 121,
+    heightSource: 'Unitree official (approx. 1.21 m)',
+    tagline: 'The Budget Breakdancer',
+    bio: 'Unitree\'s lightest, most affordable full humanoid – and a total show-off. Cartwheels, handstands, kip-ups and boxing combos, all for about the price of a second-hand car.',
+    winQuotes: [
+      'Cartwheel. Handstand. Victory. In that order.',
+      'Affordable? Yes. Beatable? No.',
+      'Did you see my kip-up? Everyone saw my kip-up.',
+    ],
+    superName: 'Cartwheel Cannonball',
+    superKind: 'rush',
+    accent: '#60a5fa',
+    stats: { power: 3, speed: 5, jump: 5, defense: 2 },
+    soldByAutodiscovery: true,
+  },
+  {
+    id: 'microduck',
+    folder: 'Microduck',
+    voice: { pitch: 720, wave: 'sawtooth', style: 'boop', speed: 1.4 },
+    name: 'Microduck',
+    maker: 'Duck Labs',
+    heightCm: 45,
+    heightSource: 'Pocket-sized robot duck',
+    tagline: 'The Quack Attack',
+    bio: 'A tiny bipedal robot duck with a big beak and an even bigger attitude. It waddles, it bites, it kicks – and it never, ever travels alone.',
+    winQuotes: [
+      'QUACK QUACK! (That means you lost.)',
+      'Bread. Now.',
+      'Never underestimate a duck with a grudge.',
+    ],
+    superName: 'Mega Quack Quake',
+    superKind: 'quake',
+    accent: '#fb923c',
+    stats: { power: 2, speed: 5, jump: 4, defense: 1 },
+  },
+  {
+    id: 'microduck-boss',
+    folder: 'Microduck',
+    hidden: true,
+    voice: { pitch: 260, wave: 'sawtooth', style: 'boop', speed: 0.8 },
+    name: 'GIANT MICRODUCK',
+    maker: 'Duck Labs',
+    heightCm: 480,
+    heightSource: 'Boss size',
+    tagline: 'The Final Quack',
+    bio: 'Something in the Letcombe Brook made one Microduck grow… and grow. Its stomps shake the ground – jump over the shockwaves!',
+    winQuotes: ['QUAAAAACK.', 'Wantage belongs to the ducks now.', 'Bow before the beak.'],
+    superName: 'Earth-Shaking STOMP',
+    superKind: 'quake',
+    accent: '#fb923c',
+    stats: { power: 4, speed: 1, jump: 1, defense: 5 },
+    boss: { baseHealth: 2400, healthPerPlayer: 3400, staggerEvery: 450 },
+  },
 ];
 
 const byId = new Map(ROBOTS.map((r) => [r.id, r]));
@@ -331,4 +403,10 @@ export function getRobot(id: string): RobotDefinition {
   return robot;
 }
 
-export const TALLEST_CM = Math.max(...ROBOTS.map((r) => r.heightCm));
+/** Robots that appear on the character select. */
+export const SELECTABLE_ROBOTS = ROBOTS.filter((r) => !r.hidden);
+
+export const TALLEST_CM = Math.max(...SELECTABLE_ROBOTS.map((r) => r.heightCm));
+
+export const BOSS_ROBOT_ID = 'microduck-boss';
+export const DUCK_ROBOT_ID = 'microduck';

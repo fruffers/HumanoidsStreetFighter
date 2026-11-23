@@ -105,6 +105,11 @@ export class InputHub {
     return this.frameForSeparate(this.devices.filter((d) => this.assignment.get(d.id) === slot).map((d) => d.id));
   }
 
+  /** Input from a specific set of devices (a lobby seat's controllers). */
+  devicesFrame(ids: readonly string[]): InputFrame {
+    return this.frameForSeparate([...ids]);
+  }
+
   any(): InputFrame {
     return this.frameForSeparate(this.devices.map((d) => d.id));
   }

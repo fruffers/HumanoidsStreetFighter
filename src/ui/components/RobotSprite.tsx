@@ -49,7 +49,8 @@ export function RobotSprite({ robotId, anim = 'idle', frame: fixedFrame, pxPerMe
     <div className={`robot-sprite ${className ?? ''}`} style={{ position: 'absolute', width: 0, height: 0, ...style }}>
       <img
         src={g.url}
-        alt={set.robot.name}
+        alt=""
+        aria-hidden
         draggable={false}
         style={{
           position: 'absolute',
@@ -80,7 +81,8 @@ export function Portrait({ robotId, size, faceLeft = false }: { robotId: string;
     <div className="portrait" style={{ width: size, height: size, overflow: 'hidden', position: 'relative' }}>
       <img
         src={g.url}
-        alt={set.robot.name}
+        alt=""
+        aria-hidden
         draggable={false}
         style={{
           position: 'absolute',

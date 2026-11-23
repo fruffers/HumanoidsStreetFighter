@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types';
 import { pick } from '../../core/math';
-import { ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
+import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import type { NavAction } from '../../input/MenuNavigator';
 import { getRobotTheme } from '../../audio/songs';
+import { deriveStats } from '../../game/FighterStats';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
 import { useMusic, useViewport } from '../hooks';
 import { useMenuNav, useServices, type NavSource } from '../services';
 
-const COLS = 7;
+const COLS = 8;
 const RANDOM = 'random';
-const TILES = [...ROBOTS.map((r) => r.id), RANDOM];
+const TILES = [...SELECTABLE_ROBOTS.map((r) => r.id), RANDOM];
 
 interface Props {
   mode: GameMode;
+  /** Single-player duck waves / boss: pick just your own robot. */
+  solo?: boolean;
   initial: [string, string];
   onBack: () => void;
   onDone: (robots: [string, string]) => void;
@@ -60,6 +63,8 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId
             <StatBar label="SPEED" value={r.stats.speed} />
             <StatBar label="JUMP" value={r.stats.jump} />
             <StatBar label="TOUGH" value={r.stats.defense} />
+            {/* Shield strength: 4..7 blocked hits shown as 2..5 pips. */}
+            <StatBar label="SHIELD" value={deriveStats(r).shieldHits - 2} />
           </div>
           <div className="robot-bio">{r.bio}</div>
           <div className="robot-super">SUPER: <b>{r.superName}</b></div>
@@ -73,10 +78,14 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId
   );
 }
 
-/** Each player picks a fighter. In 1P mode player 1 also picks the CPU's robot. */
-export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) {
+/**
+ * Each player picks a fighter. In 1P mode player 1 also picks the CPU's robot;
+ * in single-player duck modes only your own robot is picked (the enemy is shown).
+ */
+export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onDone }: Props) {
   const { audio } = useServices();
-  const single = mode === 'cpu';
+  const single = mode === 'cpu' || solo;
+  const enemyId = mode === 'boss' ? BOSS_ROBOT_ID : DUCK_ROBOT_ID;
   const [cursor, setCursor] = useState<[number, number]>([TILES.indexOf(initial[0]), TILES.indexOf(initial[1])]);
   const [locked, setLocked] = useState<[string | null, string | null]>([null, null]);
   const doneRef = useRef(false);
@@ -84,15 +93,15 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
   useMusic('select');
 
   // Which cursor the single player is currently steering.
-  const active: PlayerSlot = single && locked[0] ? 1 : 0;
+  const active: PlayerSlot = single && !solo && locked[0] ? 1 : 0;
 
   useEffect(() => {
-    if (locked[0] && locked[1] && !doneRef.current) {
+    if (locked[0] && (solo || locked[1]) && !doneRef.current) {
       doneRef.current = true;
-      const t = window.setTimeout(() => onDone([locked[0]!, locked[1]!]), 900);
+      const t = window.setTimeout(() => onDone([locked[0]!, locked[1] ?? locked[0]!]), 900);
       return () => window.clearTimeout(t);
     }
-  }, [locked, onDone]);
+  }, [locked, onDone, solo]);
 
   const move = (slot: PlayerSlot, a: NavAction) => {
     setCursor((c) => {
@@ -114,7 +123,7 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
   const confirm = (slot: PlayerSlot, tileIndex = cursor[slot]) => {
     if (locked[slot]) return;
     let id = TILES[tileIndex];
-    if (id === RANDOM) id = pick(ROBOTS).id;
+    if (id === RANDOM) id = pick(SELECTABLE_ROBOTS).id;
     audio.sfx.play('confirm');
     setLocked((l) => {
       const n = [...l] as [string | null, string | null];
@@ -160,14 +169,14 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
       <div className="bg-grid" />
       <h1 className="screen-title">CHOOSE YOUR ROBOT!</h1>
       <div className="select-instructions">
-        {single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
+        {solo ? 'Pick your fighter – the ducks are waiting!' : single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
       </div>
       <div className="select-layout">
         <Preview robotId={shown(0)} slot={0} label={label(0)} locked={!!locked[0]} pxPerMeter={pxPerMeter} height={previewH} />
         <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, ${tileSize}px)` }}>
           {TILES.map((id, i) => {
             const c0 = cursor[0] === i && (!single || active === 0 || !!locked[0]);
-            const c1 = cursor[1] === i && (!single || active === 1);
+            const c1 = !solo && cursor[1] === i && (!single || active === 1);
             const r = id === RANDOM ? null : getRobot(id);
             return (
               <button
@@ -193,7 +202,12 @@ export function CharacterSelectScreen({ mode, initial, onBack, onDone }: Props) 
           })}
           <div className="grid-legend">★ = sold by Autodiscovery</div>
         </div>
-        <Preview robotId={shown(1)} slot={1} label={label(1)} locked={!!locked[1]} pxPerMeter={pxPerMeter} height={previewH} />
+        {solo ? (
+          // The giant boss is far too tall for the ruler – shrink it to fit the panel.
+          <Preview robotId={enemyId} slot={1} label={mode === 'boss' ? 'THE BOSS' : 'THE ENEMY'} locked={false} pxPerMeter={Math.min(pxPerMeter, (previewH * 0.92) / (getRobot(enemyId).heightCm / 100))} height={previewH} />
+        ) : (
+          <Preview robotId={shown(1)} slot={1} label={label(1)} locked={!!locked[1]} pxPerMeter={pxPerMeter} height={previewH} />
+        )}
       </div>
     </div>
   );

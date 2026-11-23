@@ -1,19 +1,24 @@
 import * as THREE from 'three';
-import { FRAME_NAMES, PLAYER_COLORS, type FrameName } from '../core/types';
+import { FRAME_NAMES, type FrameName } from '../core/types';
 import { getSpriteSet, type RobotSpriteSet } from '../data/spriteMeta';
 import type { Fighter } from '../game/Fighter';
 import { fxTexture } from './FxTextures';
 
 export type FrameTextures = Record<FrameName, THREE.Texture>;
 
+/** Outline thickness in metres (about what 3 art pixels are on a full-size robot). */
+const OUTLINE_WORLD = 0.02;
+
 const loader = new THREE.TextureLoader();
 const textureCache = new Map<string, Promise<FrameTextures>>();
 
 /** Loads (once) every pose image for a robot as GPU textures. */
 export function loadRobotTextures(robotId: string): Promise<FrameTextures> {
-  let p = textureCache.get(robotId);
+  const set = getSpriteSet(robotId);
+  // Keyed by art folder: the giant boss shares the Microduck's pictures.
+  const key = set.robot.folder;
+  let p = textureCache.get(key);
   if (!p) {
-    const set = getSpriteSet(robotId);
     p = Promise.all(FRAME_NAMES.map((f) => loader.loadAsync(set.frames[f].url).then(async (t) => {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
@@ -21,7 +26,7 @@ export function loadRobotTextures(robotId: string): Promise<FrameTextures> {
       await (t.image as HTMLImageElement).decode?.().catch(() => undefined);
       return [f, t] as const;
     }))).then((entries) => Object.fromEntries(entries) as FrameTextures);
-    textureCache.set(robotId, p);
+    textureCache.set(key, p);
   }
   return p;
 }
@@ -68,13 +73,22 @@ export class FighterView {
   readonly shield: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private sprites: RobotSpriteSet;
   private lastFrame: FrameName | null = null;
+  private shieldColor: THREE.Color;
+  /** A nearly broken shield glows hot orange-red. */
+  private static readonly WORN = new THREE.Color('#ff5a36');
   private squash = 0;
 
-  constructor(private fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], mirrorMatch: boolean) {
+  /**
+   * @param twin 0 for the first fighter using this robot, 1+ for copies (mirror
+   *   matches) – copies get a slightly shifted tint so they can be told apart.
+   */
+  constructor(readonly fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], twin = 0, outlines = true) {
     this.sprites = getSpriteSet(fighter.robot.id);
-    const color = PLAYER_COLORS[fighter.slot].rgb;
-    // Mirror matches: shift player 2's colours slightly so the twins can be told apart.
-    const t = mirrorMatch && fighter.slot === 1 ? [tint[0] * 0.86, tint[1] * 1.0, tint[2] * 1.18] : tint;
+    const color = fighter.colors.rgb;
+    this.shieldColor = new THREE.Color(...color);
+    const shifts: [number, number, number][] = [[1, 1, 1], [0.86, 1, 1.18], [1.15, 0.95, 0.85], [0.9, 1.15, 0.9]];
+    const k = shifts[twin % shifts.length];
+    const t = [tint[0] * k[0], tint[1] * k[1], tint[2] * k[2]];
     const material = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -87,7 +101,7 @@ export class FighterView {
         tint: { value: new THREE.Vector3(...t) },
         flash: { value: 0 },
         outlineColor: { value: new THREE.Vector3(...color) },
-        outlineAlpha: { value: 0.95 },
+        outlineAlpha: { value: outlines ? 0.95 : 0 },
         texel: { value: new THREE.Vector2(1 / 320, 1 / 320) },
         opacity: { value: 1 },
       },
@@ -101,10 +115,16 @@ export class FighterView {
     this.shadow.renderOrder = 12;
     this.shield = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ map: fxTexture('shield'), color: new THREE.Color(...color), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }),
+      // Normal (not additive) blending, so the colour – cyan when fresh, orange when worn – shows on any background.
+      new THREE.MeshBasicMaterial({ map: fxTexture('shield'), color: new THREE.Color(...color), transparent: true, depthTest: false, depthWrite: false }),
     );
     this.shield.renderOrder = 22;
     this.shield.visible = false;
+  }
+
+  /** Shows or hides the player-coloured outline. */
+  setOutline(on: boolean): void {
+    this.mesh.material.uniforms.outlineAlpha.value = on ? 0.95 : 0;
   }
 
   /** Current pose texture + transform (used for afterimages). */
@@ -112,14 +132,22 @@ export class FighterView {
     return this.mesh.material.uniforms.map.value;
   }
 
-  update(dt: number, time: number, inFront: boolean): FrameName {
+  update(dt: number, time: number, order: number): FrameName {
     const f = this.fighter;
+    const visible = !f.removed;
+    this.mesh.visible = this.shadow.visible = visible;
+    if (!visible) {
+      this.shield.visible = false;
+      return this.lastFrame ?? 'idle1';
+    }
     const frame = f.currentFrame(time);
     const geo = this.sprites.frames[frame];
     const u = this.mesh.material.uniforms;
     if (frame !== this.lastFrame) {
       u.map.value = this.textures[frame];
-      u.texel.value.set(1 / geo.pixelsW, 1 / geo.pixelsH);
+      // The outline is a fixed thickness in the world, not in image pixels – otherwise
+      // high-resolution art shown small (the Microduck) gets an invisibly thin outline.
+      u.texel.value.set(Math.max(1 / geo.pixelsW, OUTLINE_WORLD / 3 / geo.width), Math.max(1 / geo.pixelsH, OUTLINE_WORLD / 3 / geo.height));
       if (frame === 'land' && this.lastFrame && this.lastFrame.startsWith('jump')) this.squash = 1;
       this.lastFrame = frame;
     }
@@ -138,16 +166,23 @@ export class FighterView {
     const cy = f.y + ((geo.anchorBottom - geo.pixelsH / 2) / ppm) * sy;
     this.mesh.position.set(cx, cy, 0);
     this.mesh.scale.set(w * flip, h, 1);
-    this.mesh.renderOrder = inFront ? 21 : 20;
+    this.mesh.renderOrder = order;
 
     // Guard shield in front of the fighter.
     this.shield.visible = f.isGuarding;
     if (f.isGuarding) {
-      const size = Math.max(0.55, f.height * 0.8);
+      // The shield wears down as it takes hits: it shrinks a little and turns from the
+      // player's colour to orange-red.
+      const strength = f.shieldFraction;
+      const size = Math.max(0.55, f.height * 0.8) * (0.85 + 0.15 * strength);
       const pulse = 1 + Math.sin(time * 14) * 0.04 + (f.state === 'block' ? 0.12 : 0);
+      // About to break: a warning blink between orange and white that shows on any stage.
+      const warningBlink = strength < 0.35 && Math.floor(time * 8) % 2 === 0;
+      if (warningBlink) this.shield.material.color.setRGB(1, 1, 1);
+      else this.shield.material.color.copy(this.shieldColor).lerp(FighterView.WORN, 1 - strength);
       this.shield.position.set(f.x + f.facing * f.stats.hurtWidth * 0.6, f.y + f.height * 0.5, 0);
       this.shield.scale.set(size * 0.6 * pulse, size * pulse, 1);
-      this.shield.material.opacity = f.state === 'block' ? 1 : 0.75;
+      this.shield.material.opacity = f.state === 'block' || strength < 0.35 ? 1 : 0.85;
     }
 
     const lift = Math.min(1, f.y / 2.5);

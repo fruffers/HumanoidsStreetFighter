@@ -64,11 +64,46 @@ A reminder of every control is shown **across the top of the screen during fight
   - *quake:* a ground slam whose shockwaves you dodge by jumping
 - Matches are best of 3 rounds with a 60-second timer. You pick robots before every fight, and the result screen offers Rematch / Change Robots / Title.
 
-Press **M** (or click the speaker icon) to toggle sound. Browsers only start audio after a key press or click, so press a key on the title screen.
+Press **M** (or click the speaker icon) to toggle sound, and **O** (or click the outline icon next to it) to turn the coloured outlines around the fighters on or off – the choice is remembered in this browser. Browsers only start audio after a key press or click, so press a key on the title screen.
 
 With the standard mapping, the first gamepad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
 
 ---
+
+## Game modes
+
+| Mode | Players | How it works |
+|---|---|---|
+| **1 Player vs CPU** | 1 | Classic best-of-three rounds against the CPU (Easy / Normal / Hard). |
+| **2 Player Versus** | 2 | Classic best-of-three rounds, player against player. |
+| **2 vs 2 Team Battle** | 1–4 | TEAM PINK vs TEAM BLUE. Knock out *both* enemy robots to win a round. Seats nobody joins are filled by CPU robots. |
+| **Duck Waves · 1 Player** | 1 | Pick one robot (any keyboard or gamepad controls it) and take on three waves of Microducks, then the **GIANT MICRODUCK** boss. |
+| **Duck Waves · Co-op** | 1–4 | Everyone on one team against three waves of Microducks, then the **GIANT MICRODUCK** boss. Downed robots reboot between waves at 40% health. |
+| **Duck Boss · 1 Player** | 1 | Straight into the boss battle against the GIANT MICRODUCK, on your own. |
+| **Duck Boss · Co-op** | 1–4 | The boss battle with friends and/or CPU buddies. |
+
+The 1-player duck modes use the normal robot select. The co-op modes and 2v2 start in a **join lobby**:
+- Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
+- ◀ ▶ picks a robot, and in 2v2 ▲ ▼ switches team. Punch again means ready, and Back un-readies or leaves.
+- When everyone is ready, a short countdown starts the match.
+- In the co-op modes, **Super** adds a CPU buddy and **Block** removes one (there are also on-screen buttons).
+
+**Counterattacks:** tap Punch or Kick just as an enemy's blow is about to land (within about a fifth of a second, after they started swinging). You dodge it and strike straight back with a knockdown finisher worth 1.5× a normal one, shown with a **COUNTER!** banner. Counters also make the armoured boss flinch. Mashing doesn't work: it has to be a single clean tap, and you can counter at most once a second. CPUs counter now and then, more often on Hard.
+
+**Shield wear:** every blocked hit wears down the guard shield.
+- A normal hit costs 1, a heavy hit or kombo finisher 1.5, and a super 2.5.
+- The shield shrinks and turns orange as it weakens, then blinks white near breaking point. A thin gauge under each health bar shows how much is left.
+- When it runs out: **GUARD BREAK!** The hit goes through, the robot is stunned, and it can't block for 1.5 s.
+- The shield recharges super fast (from 0.5 s after the last blocked hit, at 5 hits per second), so only a sustained flurry breaks it.
+- Strength depends on toughness: 4 hits (Microduck) up to 7 (UBTECH Walker S2). G1 Boxing has a boxer's 7-hit guard. The character select shows it as SHIELD.
+
+Robots normally bump into enemies, but **a sprinting robot runs straight through anyone**, including ducks and the boss. Use it to escape a corner or to get behind an enemy. Team-mates can always walk through each other.
+
+**The GIANT MICRODUCK** is 4.8 m tall.
+- Its health grows with the number of heroes, and its stomp charges faster against bigger groups.
+- Its armour means normal hits barely make it flinch; it only staggers after enough damage or from a super.
+- Its slow, heavy swings knock robots down, but you can block them.
+- It charges an earth-shaking stomp on its own: jump over the shockwaves!
 
 ## Features
 
@@ -96,7 +131,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 
 ## Roster
 
-All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a pink or cyan outline is drawn around each robot to show Player 1 / Player 2.
+All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a coloured outline shows who is who: pink, cyan, yellow and green for players 1–4 (in 2v2, pink and yellow are TEAM PINK, while cyan and green are TEAM BLUE). Enemy ducks get an orange outline. The giant boss reuses the Microduck art at 4.8 m and is hidden from the character select.
 
 | Robot | Height | Nickname | Super |
 |---|---|---|---|
@@ -112,7 +147,9 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | Pepper | 121 cm | The Emotional Damage Dealer | Emotional Damage (heart beam) |
 | Noetix Bumi Pro | 98 cm | The Bargain Bruiser | Clearance Sale Smash (quake) |
 | Booster K1 | 95 cm | The Penalty Kick Prodigy | Golden Goal (football beam) |
+| Unitree R1 ★ | 121 cm | The Budget Breakdancer | Cartwheel Cannonball (rush) |
 | NAO | 58 cm | The Tiny Professor | Pop Quiz Blast (star beam) |
+| Microduck | 45 cm | The Quack Attack | Mega Quack Quake (quake) |
 
 ★ = sold by Autodiscovery (shown with a badge in game). Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
 
@@ -146,7 +183,8 @@ src/
   audio/     AudioEngine graph, RobotVoice (beep voices), Synth voices, SoundEffects, Composer (melody/harmony generator),
              SynthInstruments (electronic instrument rack), MusicPlayer (scheduling), songs
   game/      pure simulation: Fighter (states, kombo chains, guard), moves, supers,
-             CombatSystem, MatchDirector, controllers (Human / AI), FightSimulation
+             CombatSystem, controllers (Human / AI), FightSimulation (any number of fighters and teams),
+             rules/ (MatchRules: RoundsRules for 1v1 and 2v2, HordeRules for duck waves and the boss)
   render/    Three.js: FightRenderer, CameraRig, FighterView (outline shader + guard shield),
              StageView (backdrop), EffectsSystem, FxTextures
   ui/        React screens, HUD, controls strip, services context, audio binder
@@ -155,11 +193,12 @@ src/
 How SOLID is applied:
 
 - **Single responsibility:** each concern sits in its own class.
-  - `CombatSystem` resolves hits and kombos, `MatchDirector` runs rounds and the timer, `CameraRig` frames the action, and `FighterView` draws one fighter.
+  - `CombatSystem` resolves hits and kombos, a `MatchRules` object runs rounds, waves and the timer, `CameraRig` frames the action, and `FighterView` draws one fighter.
   - `InputHub` routes devices to players, and `AudioBinder` turns game events into sounds.
 - **Open/closed:** you can add content without editing the engine.
   - A new robot is a data entry in `robots.ts`, and a new stage is a picture plus a data entry in `stages.ts`.
   - A new super type is a new `SuperMove` strategy in `supers.ts`.
+  - A new game mode is a new `MatchRules` implementation, plugged in from `ui/matchFactory.ts`. The simulation itself does not change.
   - A new song is a `SongSpec` in `songs.ts`, and a new kombo name is a line in `CombatSystem`.
 - **Liskov substitution:** these sets are interchangeable behind their interfaces.
   - `HumanController` and `AIController` both implement `FighterController`.
@@ -190,6 +229,9 @@ At runtime every robot is scaled so its standing idle pose equals its real heigh
 ### Dev helpers (dev server only)
 
 - `/?quick=1&mode=versus&p1=nao&p2=ameca&stage=moon&cpu=hard` jumps straight into a fight.
+- `/?quick=1&mode=waves|boss&solo=1&p1=h1` starts a single-player duck mode.
+- `/?quick=1&mode=teams|waves|boss&seats=h1,g1,nao,atlas&humans=1` starts a multi-fighter match. The first `humans` seats use the WASD keyboard and then the arrow keys; the rest are CPUs.
+- Add `&screen=lobby|vs|result&winner=0` to open that screen instead of the fight.
 - `window.__sim`, `window.__services` and `window.__renderer` are exposed for console tinkering.
 
 `npm run typecheck` runs the TypeScript compiler in strict mode.

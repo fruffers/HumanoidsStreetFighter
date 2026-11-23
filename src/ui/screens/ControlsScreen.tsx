@@ -18,13 +18,16 @@ const KEY_ROWS: [string, string, string, string][] = [
 ];
 
 const TIPS = [
-  'SPRINT: hold Sprint (or double-tap forward). Punch or kick while sprinting for a dash attack!',
+  'SPRINT: hold Sprint (or double-tap forward). Sprinting robots run straight through enemies – ducks and bosses too – so you can dash past and hit them from behind. Punch or kick while sprinting for a dash attack!',
   'KOMBOS: press punch/kick 3 times quickly. Mix them up for named kombos like "ONE-TWO-BOOT" – the finisher does bonus damage!',
-  'BLOCK: hold Block to raise a shield, or just hold back. Blocking still fills your super bar.',
+  'BLOCK: hold Block to raise a shield, or just hold back. Blocking still fills your super bar. Each blocked hit wears the shield down (watch the thin bar under your health) – it recharges super fast, but a long flurry turns it orange, makes it blink and then GUARD BREAK! Tougher robots have stronger shields.',
+  'COUNTER: tap Punch or Kick just as an enemy’s blow is about to land. You dodge it and hit back with a big knockdown – even the giant boss flinches. One clean tap, no mashing!',
   'DOUBLE JUMP: press jump again in mid-air. Down + Punch = uppercut anti-air. Down + Kick = spinning kick.',
   'Landing hits fills your SUPER bar. Supers are beams, dashes or ground-quakes – jump over quakes!',
   'Taller robots reach further; tiny robots are harder to hit. Every robot is its real-life height.',
-  'Press M at any time to toggle sound.',
+  'DUCK WAVES & DUCK BOSS come in 1 PLAYER (any keyboard or pad) and CO-OP versions. In CO-OP and 2v2, each keyboard half (WASD / arrows) and each gamepad presses PUNCH in the lobby to join – up to 4 players. In co-op, Super adds a CPU buddy.',
+  'GIANT MICRODUCK: normal hits barely make it flinch – land kombos and supers, block its slow swings and JUMP over its stomp shockwaves!',
+  'Press M at any time to toggle sound, and O to turn the coloured outlines around the robots on or off (or use the corner buttons).',
 ];
 
 /** Controls reference plus controller-to-player assignment. */

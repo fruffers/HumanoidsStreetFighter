@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { FrameName } from '../../core/types';
+import { getSpriteSet } from '../../data/spriteMeta';
 import { RobotSprite } from './RobotSprite';
 
 /** One beat of the dance: which pose, which way to face, and the move flavour. */
@@ -45,6 +46,15 @@ interface Props {
 export function DancingRobot({ robotId, bpm, pxPerMeter, dancing, style }: Props) {
   const [beat, setBeat] = useState(0);
   const beatMs = 60000 / bpm;
+  // Decode every dance pose up front so no beat ever shows a half-loaded picture.
+  useEffect(() => {
+    const set = getSpriteSet(robotId);
+    for (const step of ROUTINE) {
+      const img = new Image();
+      img.src = set.frames[step.frame].url;
+      void img.decode?.().catch(() => undefined);
+    }
+  }, [robotId]);
   useEffect(() => {
     if (!dancing) return;
     setBeat(0);

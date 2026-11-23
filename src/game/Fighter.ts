@@ -1,6 +1,6 @@
 import type { EventBus } from '../core/EventBus';
 import { clamp, type Box } from '../core/math';
-import type { FrameName, PlayerSlot } from '../core/types';
+import { PLAYER_COLORS, type FighterColors, type FrameName, type PlayerSlot } from '../core/types';
 import type { RobotDefinition } from '../data/robots';
 import { GAME } from './config';
 import type { FighterIntent } from './FighterIntent';
@@ -21,11 +21,25 @@ const CHAINS: Record<'punch' | 'kick', [MoveId, MoveId, MoveId]> = {
 };
 export const KOMBO_FINISHER_STAGE = 2;
 
+/** Counterattack: tap punch/kick at most this long before an enemy hit lands... */
+const COUNTER_WINDOW = 0.18;
+/** ...as a single, deliberate tap (no counter if the previous press was this recent – no mashing)... */
+const COUNTER_MASH_GAP = 0.3;
+/** ...and at most once in this long. */
+const COUNTER_COOLDOWN = 1.0;
+/** The guard shield starts recharging this soon after the last blocked hit... */
+const SHIELD_REGEN_DELAY = 0.5;
+/** ...and refills super fast (hits' worth per second): only a sustained flurry breaks it. */
+const SHIELD_REGEN_RATE = 5;
+/** After a GUARD BREAK the robot can't block for this long. */
+const GUARD_BREAK_TIME = 1.5;
+
 /** Services a fighter needs from the match it is part of. */
 export interface FighterWorld {
   readonly gravity: number;
   readonly events: EventBus<GameEvents>;
-  opponentOf(slot: PlayerSlot): Fighter;
+  /** The closest fighter on another team that is still in the fight (null if none). */
+  nearestEnemy(self: Fighter): Fighter | null;
   spawn(hazard: Hazard): void;
   strike(attacker: Fighter, defender: Fighter, hit: HitSpec): 'hit' | 'blocked';
 }
@@ -40,9 +54,22 @@ export interface HitSpec {
   x: number;
   y: number;
   isSuper?: boolean;
+  /** Makes even an armoured boss flinch (counterattacks). */
+  staggers?: boolean;
 }
 
 const NEUTRAL: ReadonlySet<FighterState> = new Set(['idle', 'walk', 'sprint', 'crouch', 'land']);
+
+/** Per-fighter match settings (team, colours, and overrides used by enemies/bosses). */
+export interface FighterOptions {
+  team?: number;
+  colors?: FighterColors;
+  label?: string;
+  /** Replaces the health derived from the robot's stats (wave ducks, bosses). */
+  maxHealth?: number;
+  /** Multiplies the damage this fighter deals. */
+  damageScale?: number;
+}
 
 export class Fighter {
   readonly stats: FighterStats;
@@ -82,14 +109,62 @@ export class Fighter {
   /** How many moves of the current string have landed cleanly. */
   chainHits = 0;
   private queuedStage = 0;
+  /** Everyone already hit by the current attack (one swing can clip several ducks). */
+  private hitTargets = new Set<number>();
+  /** Boss armour: damage soaked since the last stagger. */
+  private armourDamage = 0;
+  readonly team: number;
+  readonly colors: FighterColors;
+  readonly label: string;
+  /** Taken out of the match entirely (defeated wave enemies). Never rendered or updated. */
+  removed = false;
+  /** Guard shield strength left, in blocked hits. */
+  shield: number;
+  private guardBrokenFor = 0;
+  private lastBlockTime = -10;
+  /** Seconds since the fight began for this fighter (for counter timing). */
+  private clock = 0;
+  private lastStrikePress = -10;
+  private prevStrikePress = -10;
+  private lastStrikeKind: 'punch' | 'kick' = 'punch';
+  private counterCooldown = 0;
 
-  constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove) {
-    this.stats = deriveStats(robot);
+  constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove, opts: FighterOptions = {}) {
+    const base = deriveStats(robot);
+    this.stats = {
+      ...base,
+      maxHealth: opts.maxHealth ?? base.maxHealth,
+      damageMult: base.damageMult * (opts.damageScale ?? 1),
+    };
     this.health = this.stats.maxHealth;
+    this.team = opts.team ?? slot;
+    this.colors = opts.colors ?? PLAYER_COLORS[slot % PLAYER_COLORS.length];
+    this.label = opts.label ?? `P${slot + 1}`;
+    this.shield = this.stats.shieldHits;
   }
 
   get height(): number {
     return this.stats.heightM;
+  }
+
+  /** Giant fighters (the boss) sweep the floor with every attack. */
+  get isGiant(): boolean {
+    return this.height > 2.5;
+  }
+
+  /** Still taking part (not knocked out, not removed). */
+  get isActive(): boolean {
+    return !this.removed && this.health > 0;
+  }
+
+  /** Has this attack already struck that fighter? */
+  hasHit(target: Fighter): boolean {
+    return this.hitTargets.has(target.slot);
+  }
+
+  markHit(target: Fighter): void {
+    this.hitTargets.add(target.slot);
+    this.moveConnected = true;
   }
 
   get grounded(): boolean {
@@ -107,6 +182,71 @@ export class Fighter {
   /** True while the guard is up (used for the shield visual). */
   get isGuarding(): boolean {
     return this.state === 'guard' || this.state === 'block';
+  }
+
+  get shieldFraction(): number {
+    return clamp(this.shield / this.stats.shieldHits, 0, 1);
+  }
+
+  /** The shield has been smashed and can't be raised for a moment. */
+  get guardBroken(): boolean {
+    return this.guardBrokenFor > 0;
+  }
+
+  /**
+   * Wears the guard shield down after a blocked hit (`cost` in hits: heavier blows
+   * cost more). Returns true when this hit breaks it.
+   */
+  wearShield(cost: number): boolean {
+    this.lastBlockTime = this.clock;
+    this.shield = Math.max(0, this.shield - cost);
+    if (this.shield > 0.001) return false;
+    this.shield = 0;
+    this.guardBrokenFor = GUARD_BREAK_TIME;
+    return true;
+  }
+
+  /** After a GUARD BREAK: reeling, wide open. */
+  guardCrushed(): void {
+    if (this.state === 'hitstun') this.stunTime = Math.max(this.stunTime, 1.0);
+  }
+
+  /**
+   * Did this fighter tap punch/kick just in time to counter `attacker`'s blow landing now?
+   * The tap must be a reaction – made after the attacker started swinging – and works
+   * from neutral, from guard, or while the attack it started is still swinging (it
+   * hasn't hit anything yet and isn't in its recovery).
+   */
+  canCounter(attacker: Fighter): boolean {
+    if (this.health <= 0 || !this.grounded || this.counterCooldown > 0) return false;
+    const sinceTap = this.clock - this.lastStrikePress;
+    if (sinceTap > COUNTER_WINDOW || sinceTap > attacker.stateTime + 1e-6) return false;
+    if (this.lastStrikePress - this.prevStrikePress < COUNTER_MASH_GAP) return false;
+    if (this.isNeutral || this.state === 'guard') return true;
+    const m = this.move;
+    return this.state === 'attack' && !!m && !m.air && !this.moveConnected && this.stateTime <= m.startup + m.active;
+  }
+
+  /**
+   * Performs a counterattack: dodges the incoming blow and snaps straight into the
+   * follow-through of a finisher (uppercut or spin kick). Returns that move so the
+   * combat system can deal its damage.
+   */
+  startCounter(): MoveData {
+    const move = MOVES[CHAINS[this.lastStrikeKind][KOMBO_FINISHER_STAGE]];
+    this.counterCooldown = COUNTER_COOLDOWN;
+    this.lastStrikePress = -10;
+    this.punchBuffer = 0;
+    this.kickBuffer = 0;
+    this.state = 'attack';
+    this.move = move;
+    this.stateTime = move.startup + move.active; // already past its own hitbox
+    this.moveConnected = true;
+    this.queuedMove = null;
+    this.chainStage = -1;
+    this.vx = 0;
+    this.invulnerable = Math.max(this.invulnerable, 0.3);
+    return move;
   }
 
   get isAttacking(): boolean {
@@ -129,6 +269,9 @@ export class Fighter {
     this.comboCount = 0;
     this.invulnerable = 0;
     this.flash = 0;
+    this.shield = this.stats.shieldHits;
+    this.guardBrokenFor = 0;
+    this.counterCooldown = 0;
     this.setState('intro');
   }
 
@@ -154,14 +297,16 @@ export class Fighter {
   /** Active attack hitbox, if the current move is in its active window. */
   attackBox(): Box | null {
     const m = this.move;
-    if (!m || this.state !== 'attack' || this.moveConnected) return null;
+    if (!m || this.state !== 'attack') return null;
     if (this.stateTime < m.startup || this.stateTime > m.startup + m.active) return null;
     const near = this.x + this.facing * this.stats.hurtWidth * 0.2;
-    const far = this.x + this.facing * (this.stats.hurtWidth * 0.5 + m.reachBase + m.reach * this.height);
-    return {
-      x0: Math.min(near, far), x1: Math.max(near, far),
-      y0: this.y + m.bandLow * this.height, y1: this.y + m.bandHigh * this.height,
-    };
+    // A giant's arms don't reach in proportion to its size, or nobody could get close.
+    const reachHeight = this.isGiant ? Math.min(this.height, 2.4) : this.height;
+    const far = this.x + this.facing * (this.stats.hurtWidth * 0.5 + m.reachBase + m.reach * reachHeight);
+    // A giant's swipes come down to the floor so they can still hit tiny robots.
+    const y0 = this.isGiant ? this.y : this.y + m.bandLow * this.height;
+    const y1 = this.isGiant ? this.y + this.height * 0.55 : this.y + m.bandHigh * this.height;
+    return { x0: Math.min(near, far), x1: Math.max(near, far), y0, y1 };
   }
 
   addMeter(amount: number): void {
@@ -172,14 +317,28 @@ export class Fighter {
 
   update(dt: number, intent: FighterIntent, world: FighterWorld): void {
     this.intent = intent;
-    this.stateTime += dt;
+    // Giants attack in slow, heavy swings you can see coming (block or jump away!).
+    this.stateTime += this.isGiant && this.state === 'attack' ? dt * 0.6 : dt;
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.flash = Math.max(0, this.flash - dt * 5);
+    this.clock += dt;
+    this.counterCooldown = Math.max(0, this.counterCooldown - dt);
+    if (intent.punch || intent.kick) {
+      this.prevStrikePress = this.lastStrikePress;
+      this.lastStrikePress = this.clock;
+      this.lastStrikeKind = intent.punch ? 'punch' : 'kick';
+    }
+    if (this.guardBrokenFor > 0) {
+      this.guardBrokenFor -= dt;
+      if (this.guardBrokenFor <= 0) this.shield = Math.max(this.shield, this.stats.shieldHits * 0.4);
+    } else if (this.clock - this.lastBlockTime > SHIELD_REGEN_DELAY) {
+      this.shield = Math.min(this.stats.shieldHits, this.shield + SHIELD_REGEN_RATE * dt);
+    }
     this.punchBuffer = intent.punch ? GAME.inputBuffer : Math.max(0, this.punchBuffer - dt);
     this.kickBuffer = intent.kick ? GAME.inputBuffer : Math.max(0, this.kickBuffer - dt);
     this.jumpBuffer = intent.jump ? GAME.inputBuffer * 0.7 : Math.max(0, this.jumpBuffer - dt);
-    const opponent = world.opponentOf(this.slot);
-    this.holdingBack = intent.dir !== 0 && intent.dir === -Math.sign(opponent.x - this.x);
+    const opponent = world.nearestEnemy(this);
+    this.holdingBack = !!opponent && intent.dir !== 0 && intent.dir === -Math.sign(opponent.x - this.x);
 
     switch (this.state) {
       case 'intro':
@@ -199,7 +358,7 @@ export class Fighter {
         this.facePlayer(opponent);
         this.applyFriction(dt, 20);
         if (this.tryActions(intent, world)) break;
-        if (!intent.block) this.setState('idle');
+        if (!intent.block || this.guardBroken) this.setState('idle');
         break;
       case 'land':
         this.facePlayer(opponent);
@@ -250,8 +409,8 @@ export class Fighter {
     this.y = Math.max(0, this.y + this.vy * dt);
   }
 
-  private facePlayer(opponent: Fighter) {
-    if (Math.abs(opponent.x - this.x) > 0.05) this.facing = opponent.x > this.x ? 1 : -1;
+  private facePlayer(opponent: Fighter | null) {
+    if (opponent && Math.abs(opponent.x - this.x) > 0.05) this.facing = opponent.x > this.x ? 1 : -1;
   }
 
   private applyFriction(dt: number, k: number) {
@@ -290,10 +449,10 @@ export class Fighter {
     return false;
   }
 
-  private updateNeutral(intent: FighterIntent, world: FighterWorld, opponent: Fighter) {
+  private updateNeutral(intent: FighterIntent, world: FighterWorld, opponent: Fighter | null) {
     this.facePlayer(opponent);
     if (this.tryActions(intent, world)) return;
-    if (intent.block) {
+    if (intent.block && !this.guardBroken) {
       this.setState('guard');
       this.vx = 0;
       this.vx = 0;
@@ -390,6 +549,7 @@ export class Fighter {
     this.stateTime = 0;
     this.move = move;
     this.moveConnected = false;
+    this.hitTargets.clear();
     this.queuedMove = null;
     if (!airborne) {
       this.vy = 0;
@@ -488,8 +648,23 @@ export class Fighter {
       return;
     }
     this.comboCount++;
-    this.activeSuper = null;
     this.health = Math.max(0, this.health - hit.damage);
+    // Boss armour: it shrugs off normal hits and only staggers every so often (or from supers).
+    const boss = this.robot.boss;
+    if (boss && this.health > 0) {
+      this.armourDamage += hit.damage;
+      if (!hit.isSuper && !hit.staggers && this.armourDamage < boss.staggerEvery) {
+        this.comboCount = 0; // no combo damage-scaling against an armoured boss
+        return;
+      }
+      this.armourDamage = 0;
+      this.activeSuper = null;
+      this.setState('hitstun');
+      this.stunTime = 0.9;
+      this.vx = dir * 1.2;
+      return;
+    }
+    this.activeSuper = null;
     if (this.health <= 0) {
       this.setState('ko');
       this.knockLanded = false;
@@ -551,7 +726,7 @@ export class Fighter {
         return this.move?.frame ?? 'idle1';
       case 'guard':
       case 'block':
-        return 'idle2';
+        return 'block';
       case 'hitstun':
         return 'land';
       case 'knockdown':

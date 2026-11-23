@@ -26,6 +26,7 @@ class BeamSuper implements SuperMove {
       const robot = f.robot;
       world.spawn(new Projectile(
         f.slot,
+        f.team,
         f.x + f.facing * (f.stats.hurtWidth * 0.5 + 0.35),
         f.y + Math.max(0.35, f.height * 0.55),
         f.facing,
@@ -51,6 +52,8 @@ class RushSuper implements SuperMove {
   private hits = 0;
   private comboT = 0;
   private finisher: FrameName = 'punch3';
+  /** Whoever the dash connected with – the flurry stays on them. */
+  private target: Fighter | null = null;
 
   begin(f: Fighter): void {
     this.finisher = f.robot.stats.power >= f.robot.stats.speed ? 'punch3' : 'kick3';
@@ -58,7 +61,11 @@ class RushSuper implements SuperMove {
 
   update(dt: number, f: Fighter, world: FighterWorld): boolean {
     this.t += dt;
-    const opp = world.opponentOf(f.slot);
+    const opp = this.target ?? world.nearestEnemy(f);
+    if (!opp) {
+      f.vx = 0;
+      return this.t > 0.3;
+    }
     if (this.phase === 'dash') {
       f.vx = f.facing * 10.5;
       if (this.t > 0.02 && Math.floor(this.t / 0.08) !== Math.floor((this.t - dt) / 0.08)) {
@@ -67,6 +74,7 @@ class RushSuper implements SuperMove {
       const gap = Math.abs(opp.x - f.x) - (f.stats.hurtWidth + opp.stats.hurtWidth) / 2;
       const verticalOverlap = opp.y < f.y + f.height && opp.y + opp.height > f.y;
       if (gap < 0.25 && verticalOverlap && opp.canBeHit) {
+        this.target = opp;
         this.phase = 'combo';
         f.vx = 0;
         this.comboT = 0;
@@ -146,8 +154,8 @@ class QuakeSuper implements SuperMove {
         this.phase = 'recover';
         this.t = 0;
         const dmg = GAME.superDamage.quake * f.stats.damageMult;
-        world.spawn(new Shockwave(f.slot, f.x + 0.3, 1, dmg, f.robot.accent));
-        world.spawn(new Shockwave(f.slot, f.x - 0.3, -1, dmg, f.robot.accent));
+        world.spawn(new Shockwave(f.slot, f.team, f.x + 0.3, 1, dmg, f.robot.accent));
+        world.spawn(new Shockwave(f.slot, f.team, f.x - 0.3, -1, dmg, f.robot.accent));
         world.events.emit('shockwave', { x: f.x, y: 0 });
         world.events.emit('shake', { amount: 0.4 });
         world.events.emit('sfx', { name: 'shockwave' });

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { AudioService } from '../audio/AudioService';
 import { FrameClock } from '../core/FrameClock';
+import { Settings } from '../core/Settings';
 import type { PlayerSlot } from '../core/types';
 import { InputHub } from '../input/InputHub';
 import type { InputFrame } from '../input/InputTypes';
@@ -11,10 +12,11 @@ export interface Services {
   input: InputHub;
   audio: AudioService;
   clock: FrameClock;
+  settings: Settings;
 }
 
 export function createServices(): Services {
-  const services: Services = { input: new InputHub(), audio: new AudioService(), clock: new FrameClock() };
+  const services: Services = { input: new InputHub(), audio: new AudioService(), clock: new FrameClock(), settings: new Settings() };
   services.clock.addPreStep(() => services.input.update());
   services.clock.start();
   if (import.meta.env.DEV) (window as unknown as { __services?: Services }).__services = services;
@@ -67,6 +69,12 @@ export function useMenuNav(sources: NavSource[], onAction: (action: NavAction, s
       for (const action of nav.step(frame, dt)) handler.current(action, src);
     }
   });
+}
+
+/** Whether fighters are drawn with their coloured outlines. */
+export function useOutlines(): boolean {
+  const { settings } = useServices();
+  return useSyncExternalStore((cb) => settings.subscribe(cb), () => settings.outlines);
 }
 
 export function useMuted(): boolean {

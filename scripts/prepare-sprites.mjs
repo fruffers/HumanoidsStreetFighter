@@ -2,13 +2,21 @@
 // and measures every frame so the game can scale each robot to its real height
 // and anchor its feet. Output: src/data/spriteMeta.generated.json
 //
-// Two naming schemes exist in Resources (with and without manifest.json), so each
-// canonical frame lists the candidate filenames it may be stored under.
+// Several naming schemes exist in Resources (poses/ folders, loose files, different
+// names), so each canonical frame lists the candidate filenames it may be stored
+// under – in order – ending with a sensible stand-in pose when a robot lacks one
+// (e.g. Microduck's "bite" is used for its punches, R1's "block" for its super).
+// Very large source images are downscaled so the game stays light.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
+import sharp from 'sharp';
+
+/** Source images wider than this are resized to TARGET_SIZE for the game. */
+const MAX_SOURCE = 900;
+const TARGET_SIZE = 640;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const srcRoot = path.join(root, 'Resources', 'AutodiscoveryStreetFighterSprites');
@@ -16,24 +24,27 @@ const outRoot = path.join(root, 'public', 'sprites');
 const metaFile = path.join(root, 'src', 'data', 'spriteMeta.generated.json');
 
 const FRAME_SOURCES = {
-  idle1: ['idle_01'],
-  idle2: ['idle_02'],
-  walk1: ['walk_01_left_forward', 'walk_01'],
-  walk2: ['walk_02_right_forward', 'walk_02'],
-  sprint1: ['sprint_01_left_forward', 'sprint_01'],
-  sprint2: ['sprint_02_right_forward', 'sprint_02'],
-  jump: ['jump', 'jump_01'],
-  jump2: ['double_jump', 'jump_02'],
-  land: ['land', 'jump_land'],
-  punch1: ['punch_01_straight', 'punch_01'],
-  punch2: ['punch_02_hook', 'punch_02'],
-  punch3: ['punch_03_rising', 'punch_03'],
-  kick1: ['kick_01_front', 'kick_01'],
-  kick2: ['kick_02_side', 'kick_02'],
-  kick3: ['kick_03_spinning', 'kick_03'],
-  super: ['super'],
+  idle1: ['idle_01', 'idle1'],
+  idle2: ['idle_02', 'idle2'],
+  walk1: ['walk_01_left_forward', 'walk_01', 'walk1'],
+  walk2: ['walk_02_right_forward', 'walk_02', 'walk2'],
+  sprint1: ['sprint_01_left_forward', 'sprint_01', 'sprint1'],
+  sprint2: ['sprint_02_right_forward', 'sprint_02', 'sprint2'],
+  jump: ['jump', 'jump_01', 'jump1'],
+  jump2: ['double_jump', 'jump_02', 'jump2'],
+  land: ['land', 'jump_land', 'landing', 'idle2'],
+  // Microduck bites instead of punching: a peck, a long lunge, then a rising bite (also its anti-air).
+  punch1: ['punch_01_straight', 'punch_01', 'bite3', 'bite'],
+  punch2: ['punch_02_hook', 'punch_02', 'bite'],
+  punch3: ['punch_03_rising', 'punch_03', 'bite2', 'bite'],
+  kick1: ['kick_01_front', 'kick_01', 'kick'],
+  kick2: ['kick_02_side', 'kick_02', 'kick2', 'kick'],
+  kick3: ['kick_03_spinning', 'kick_03', 'kick3', 'kick'],
+  super: ['super', 'block', 'win'],
   win: ['win'],
   lose: ['lose'],
+  // Guard pose: a dedicated block pose where the art has one, otherwise idle.
+  block: ['block', 'idle_02', 'idle2'],
 };
 
 /**
@@ -123,15 +134,19 @@ const meta = {};
 for (const dir of fs.readdirSync(srcRoot, { withFileTypes: true })) {
   if (!dir.isDirectory()) continue;
   const posesDir = path.join(srcRoot, dir.name, 'poses');
-  if (!fs.existsSync(posesDir)) continue;
+  const looseDir = path.join(srcRoot, dir.name);
+  const findFile = (name) => [path.join(posesDir, `${name}.png`), path.join(looseDir, `${name}.png`)].find((p) => fs.existsSync(p));
+  if (!findFile('idle_01') && !findFile('idle1')) continue;
   const outDir = path.join(outRoot, dir.name);
   fs.mkdirSync(outDir, { recursive: true });
 
   const frames = {};
   for (const [canon, candidates] of Object.entries(FRAME_SOURCES)) {
-    const file = candidates.map((c) => path.join(posesDir, `${c}.png`)).find((f) => fs.existsSync(f));
+    const file = candidates.map(findFile).find(Boolean);
     if (!file) throw new Error(`Missing frame ${canon} for ${dir.name}`);
     let buf = fs.readFileSync(file);
+    const size = await sharp(buf).metadata();
+    if ((size.width ?? 0) > MAX_SOURCE) buf = await sharp(buf).resize({ width: TARGET_SIZE }).png().toBuffer();
     const png = PNG.sync.read(buf);
     const fixes = ART_FIXES.filter((fx) => fx.folder === dir.name && fx.frame === canon);
     for (const fx of fixes) {

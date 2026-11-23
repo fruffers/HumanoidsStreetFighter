@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { PLAYER_COLORS, type MatchSetup, type PlayerSlot } from '../../core/types';
+import type { MatchSetup, PlayerSlot } from '../../core/types';
 import { randRange } from '../../core/math';
 import { comicWord } from '../../data/comicWords';
-import { getRobot } from '../../data/robots';
 import { getStage } from '../../data/stages';
-import { AIController, HumanController } from '../../game/controllers';
 import { FightSimulation } from '../../game/FightSimulation';
 import type { AnnounceStyle } from '../../game/GameEvents';
 import { FightRenderer, loadFightAssets } from '../../render/FightRenderer';
@@ -13,15 +11,17 @@ import { ControlsStrip } from '../components/ControlsStrip';
 import { Hud, type HudHandle } from '../components/Hud';
 import { Portrait } from '../components/RobotSprite';
 import { useMusic } from '../hooks';
+import { buildMatch, robotsNeeded } from '../matchFactory';
 import { useMenuNav, useServices } from '../services';
 
 interface Label { id: number; text: string; color: string; x: number; y: number; rot: number; size: number; kind: string }
 interface Announcement { id: number; text: string; style: AnnounceStyle }
-interface CutIn { id: number; slot: PlayerSlot; robotId: string; name: string }
+interface CutIn { id: number; side: 0 | 1; color: string; robotId: string; name: string }
 
 interface Props {
   setup: MatchSetup;
-  onMatchOver: (winner: PlayerSlot) => void;
+  /** Called with the winning team. */
+  onMatchOver: (winner: number) => void;
   onQuit: () => void;
   onRestart: () => void;
 }
@@ -31,7 +31,7 @@ let nextId = 1;
 /** Hosts one match: simulation + Three.js renderer + HUD/comic overlays + pause menu. */
 export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
   const services = useServices();
-  const { input, audio, clock } = services;
+  const { input, audio, clock, settings } = services;
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HudHandle>(null);
   const simRef = useRef<FightSimulation | null>(null);
@@ -45,25 +45,19 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
   const pausedRef = useRef(false);
   pausedRef.current = paused;
   const stage = getStage(setup.stageId);
-  const single = setup.mode === 'cpu';
   useMusic(stage.musicId);
 
   useEffect(() => {
     let disposed = false;
     const cleanups: (() => void)[] = [];
-    void loadFightAssets(setup.stageId, setup.robots).then((assets) => {
+    void loadFightAssets(setup.stageId, robotsNeeded(setup)).then((assets) => {
       if (disposed || !hostRef.current) return;
-      const robots = setup.robots.map(getRobot) as [ReturnType<typeof getRobot>, ReturnType<typeof getRobot>];
-      const simulation = new FightSimulation({
-        robots,
-        gravityScale: stage.gravityScale,
-        controllers: [
-          new HumanController(input, 0, single),
-          single ? new AIController(setup.difficulty) : new HumanController(input, 1, false),
-        ],
-      });
-      const renderer = new FightRenderer(hostRef.current, simulation, assets);
+      const simulation = new FightSimulation(buildMatch(setup, input, stage.gravityScale));
+      const sideOf = (slot: PlayerSlot): 0 | 1 => (simulation.fighters[slot].team === 0 ? 0 : 1);
+      const colorOf = (slot: PlayerSlot) => simulation.fighters[slot].colors.main;
+      const renderer = new FightRenderer(hostRef.current, simulation, assets, settings.outlines);
       cleanups.push(() => renderer.dispose());
+      cleanups.push(settings.subscribe(() => renderer.setOutlines(settings.outlines)));
       cleanups.push(bindFightAudio(simulation, audio));
 
       const addLabel = (text: string, color: string, x: number, y: number, size: number, kind: string) => {
@@ -79,7 +73,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
         // Only one hit counter / kombo banner at a time per slot.
         const unique = kind === 'kombo' || kind.startsWith('combo');
         setLabels((ls) => [...ls.filter((l) => !(unique && l.kind === kind)).slice(-7), label]);
-        window.setTimeout(() => setLabels((ls) => ls.filter((l) => l.id !== label.id)), kind === 'kombo' ? 1400 : 950);
+        window.setTimeout(() => setLabels((ls) => ls.filter((l) => l.id !== label.id)), kind === 'kombo' || kind === 'counter' ? 1400 : 950);
       };
       const ev = simulation.events;
       cleanups.push(
@@ -88,15 +82,20 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
           addLabel(w.text, w.color, h.x, h.y + 0.25, h.blocked ? 0.7 : h.heavy ? 1.35 : 1, h.blocked ? 'block' : 'hit');
           if (h.heavy && !h.blocked) setFlash((f) => f + 1);
         }),
-        ev.on('combo', (c) => addLabel(`${c.count} HITS!`, PLAYER_COLORS[c.attacker].main, c.x, c.y, 0.9, `combo${c.attacker}`)),
+        ev.on('combo', (c) => addLabel(`${c.count} HITS!`, colorOf(c.attacker), c.x, c.y, 0.9, `combo${sideOf(c.attacker)}`)),
         ev.on('kombo', (k) => {
-          addLabel(k.name, PLAYER_COLORS[k.attacker].main, k.x, k.y + 0.4, 1.05, 'kombo');
+          addLabel(k.name, colorOf(k.attacker), k.x, k.y + 0.4, 1.05, 'kombo');
           setFlash((x) => x + 1);
         }),
+        ev.on('counter', (c) => {
+          addLabel('COUNTER!', colorOf(c.slot), c.x, c.y + 0.9, 1.45, 'counter');
+          setFlash((x) => x + 1);
+        }),
+        ev.on('guardBreak', (g) => addLabel('GUARD BREAK!', '#ff3d5a', g.x, g.y + 0.4, 1.2, 'counter')),
         ev.on('announce', (a) => setAnnounce({ id: nextId++, text: a.text, style: a.style })),
         ev.on('superStart', ({ slot }) => {
           const f = simulation.fighters[slot];
-          setCutIn({ id: nextId++, slot, robotId: f.robot.id, name: f.robot.superName });
+          setCutIn({ id: nextId++, side: sideOf(slot), color: f.colors.main, robotId: f.robot.id, name: f.robot.superName });
           setFlash((x) => x + 1);
         }),
         ev.on('matchOver', ({ winner }) => onMatchOver(winner)),
@@ -156,14 +155,12 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     } else if (a === 'back') setPaused(false);
   }, true);
 
-  const playerLabels: [string, string] = single ? ['YOU', 'CPU'] : ['P1', 'P2'];
-
   return (
     <div className={`screen fight-screen stage-${stage.id}`}>
       <div className="fight-host" ref={hostRef} />
       {!sim && <div className="loading">Booting robots… 🤖</div>}
-      <ControlsStrip mode={setup.mode} />
-      {sim && <Hud ref={hudRef} sim={sim} labels={playerLabels} />}
+      <ControlsStrip mode={setup.mode} solo={!!setup.solo} />
+      {sim && <Hud ref={hudRef} sim={sim} />}
       <div className="labels-layer">
         {labels.map((l) => (
           <div key={l.id} className={`comic-label ${l.kind.startsWith('combo') ? 'combo' : l.kind}`} style={{ left: l.x, top: l.y, ['--rot' as string]: `${l.rot}deg`, ['--size' as string]: l.size, ['--fill' as string]: l.color }}>
@@ -178,8 +175,8 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
         </div>
       )}
       {cutIn && (
-        <div key={cutIn.id} className={`cutin cutin-${cutIn.slot}`} style={{ ['--pc' as string]: PLAYER_COLORS[cutIn.slot].main }}>
-          <div className="cutin-portrait"><Portrait robotId={cutIn.robotId} size={150} faceLeft={cutIn.slot === 1} /></div>
+        <div key={cutIn.id} className={`cutin cutin-${cutIn.side}`} style={{ ['--pc' as string]: cutIn.color }}>
+          <div className="cutin-portrait"><Portrait robotId={cutIn.robotId} size={150} faceLeft={cutIn.side === 1} /></div>
           <div className="cutin-text">
             <div className="cutin-super">SUPER!</div>
             <div className="cutin-name">{cutIn.name}</div>
@@ -193,7 +190,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO</div>
+            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Tap Punch/Kick just as a hit lands = COUNTER · Blocking wears your shield down – too many hits and it breaks!</div>
           </div>
         </div>
       )}

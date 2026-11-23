@@ -1,25 +1,31 @@
 import { useMemo, useState } from 'react';
-import type { Difficulty, GameMode, MatchSetup, PlayerSlot } from '../core/types';
+import { isMultiMode, type Difficulty, type GameMode, type MatchSetup, type SeatSetup } from '../core/types';
 import { CharacterSelectScreen } from './screens/CharacterSelectScreen';
 import { ControlsScreen } from './screens/ControlsScreen';
 import { FightScreen } from './screens/FightScreen';
+import { LobbyScreen } from './screens/LobbyScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { StageSelectScreen } from './screens/StageSelectScreen';
 import { TitleScreen } from './screens/TitleScreen';
 import { VsScreen } from './screens/VsScreen';
 import { createServices, ServicesProvider } from './services';
 import { MuteButton } from './components/MuteButton';
+import { OutlineButton } from './components/OutlineButton';
 
 type Screen =
   | { id: 'title' }
   | { id: 'controls' }
   | { id: 'select' }
+  | { id: 'lobby' }
   | { id: 'stage' }
   | { id: 'vs' }
   | { id: 'fight'; key: number }
-  | { id: 'result'; winner: PlayerSlot };
+  | { id: 'result'; winner: number };
 
-/** Top-level flow: title -> select robots -> stage -> VS -> fight -> result -> (repeat). */
+/**
+ * Top-level flow: title -> select robots (1v1) or join lobby (2v2 / co-op) ->
+ * stage -> VS -> fight -> result -> (repeat).
+ */
 export function App() {
   const services = useMemo(createServices, []);
   // Dev-only shortcut: ?quick=1&p1=h1&p2=nao&stage=moon&mode=versus jumps straight into a fight.
@@ -27,23 +33,40 @@ export function App() {
     const q = new URLSearchParams(window.location.search);
     return import.meta.env.DEV && q.has('quick') ? q : null;
   }, []);
-  const [screen, setScreen] = useState<Screen>(quick ? { id: 'fight', key: 1 } : { id: 'title' });
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (!quick) return { id: 'title' };
+    // &screen=lobby|vs|result&winner=0 opens that screen instead of the fight.
+    const s = quick.get('screen');
+    if (s === 'result') return { id: 'result', winner: Number(quick.get('winner') ?? 0) };
+    if (s === 'lobby' || s === 'vs' || s === 'select' || s === 'title') return { id: s };
+    return { id: 'fight', key: 1 };
+  });
   const [mode, setMode] = useState<GameMode>((quick?.get('mode') as GameMode) ?? 'cpu');
   const [difficulty, setDifficulty] = useState<Difficulty>((quick?.get('cpu') as Difficulty) ?? 'normal');
   const [robots, setRobots] = useState<[string, string]>([quick?.get('p1') ?? 'h1', quick?.get('p2') ?? 'g1']);
   const [stageId, setStageId] = useState(quick?.get('stage') ?? 'market');
+  const [seats, setSeats] = useState<SeatSetup[]>(() => (quick ? quickSeats(quick, mode) : []));
+  /** Single-player duck waves / boss: robot select instead of the join lobby. */
+  const [solo, setSolo] = useState(quick?.get('solo') === '1');
 
-  const setup: MatchSetup = { mode, difficulty, robots, stageId };
+  const coopSolo = solo && (mode === 'waves' || mode === 'boss');
+  const lobby = isMultiMode(mode) && !coopSolo;
+  // In single-player co-op, every keyboard and gamepad drives the one hero.
+  const soloSeat: SeatSetup = { robotId: robots[0], team: 0, human: true, deviceIds: [], anyDevice: true, color: 0, label: 'YOU' };
+  const setup: MatchSetup = { mode, difficulty, robots, stageId, solo: coopSolo, seats: lobby ? seats : coopSolo ? [soloSeat] : undefined };
+  /** Where "change robots" goes for this mode. */
+  const pickScreen: Screen = lobby ? { id: 'lobby' } : { id: 'select' };
 
   let content: React.ReactNode;
   switch (screen.id) {
     case 'title':
       content = (
         <TitleScreen
-          onStart={(m, d) => {
+          onStart={(m, d, alone = false) => {
             setMode(m);
             setDifficulty(d);
-            setScreen({ id: 'select' });
+            setSolo(alone);
+            setScreen(isMultiMode(m) && !alone ? { id: 'lobby' } : { id: 'select' });
           }}
           onControls={() => setScreen({ id: 'controls' })}
         />
@@ -56,10 +79,24 @@ export function App() {
       content = (
         <CharacterSelectScreen
           mode={mode}
+          solo={coopSolo}
           initial={robots}
           onBack={() => setScreen({ id: 'title' })}
           onDone={(picked) => {
             setRobots(picked);
+            setScreen({ id: 'stage' });
+          }}
+        />
+      );
+      break;
+    case 'lobby':
+      content = (
+        <LobbyScreen
+          mode={mode}
+          initial={seats}
+          onBack={() => setScreen({ id: 'title' })}
+          onDone={(picked) => {
+            setSeats(picked);
             setScreen({ id: 'stage' });
           }}
         />
@@ -70,7 +107,7 @@ export function App() {
         <StageSelectScreen
           mode={mode}
           initial={stageId}
-          onBack={() => setScreen({ id: 'select' })}
+          onBack={() => setScreen(pickScreen)}
           onDone={(id) => {
             setStageId(id);
             setScreen({ id: 'vs' });
@@ -87,7 +124,7 @@ export function App() {
           key={screen.key}
           setup={setup}
           onMatchOver={(winner) => setScreen({ id: 'result', winner })}
-          onQuit={() => setScreen({ id: 'select' })}
+          onQuit={() => setScreen(pickScreen)}
           onRestart={() => setScreen({ id: 'fight', key: Date.now() })}
         />
       );
@@ -98,7 +135,7 @@ export function App() {
           setup={setup}
           winner={screen.winner}
           onRematch={() => setScreen({ id: 'vs' })}
-          onSelect={() => setScreen({ id: 'select' })}
+          onSelect={() => setScreen(pickScreen)}
           onTitle={() => setScreen({ id: 'title' })}
         />
       );
@@ -110,7 +147,27 @@ export function App() {
       <div className="app">
         {content}
         <MuteButton />
+        <OutlineButton />
       </div>
     </ServicesProvider>
   );
+}
+
+/**
+ * Dev-only (add &solo=1 for single-player duck modes, using p1): seats for ?quick=1&mode=teams|waves|boss&seats=h1,g1,nao,atlas&humans=1.
+ * Humans use the WASD keyboard, then the arrow keys. Teams alternate in 2v2.
+ */
+function quickSeats(q: URLSearchParams, mode: GameMode): SeatSetup[] {
+  if (!isMultiMode(mode) || q.get('solo') === '1') return [];
+  const ids = (q.get('seats') ?? (mode === 'teams' ? 'h1,g1,nao,atlas' : 'h1,nao')).split(',');
+  const humans = Number(q.get('humans') ?? 1);
+  const devices = ['kb-left', 'kb-right'];
+  return ids.map((robotId, i) => ({
+    robotId,
+    team: mode === 'teams' ? i % 2 : 0,
+    human: i < humans,
+    deviceIds: i < humans ? [devices[i] ?? 'kb-left'] : [],
+    color: i,
+    label: i < humans ? `P${i + 1}` : 'CPU',
+  }));
 }
