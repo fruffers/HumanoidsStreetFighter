@@ -88,6 +88,8 @@ The 1-player duck modes use the normal robot select. The co-op modes and 2v2 sta
 - When everyone is ready, a short countdown starts the match.
 - In the co-op modes, **Super** adds a CPU buddy and **Block** removes one (there are also on-screen buttons).
 
+Robots normally bump into enemies, but **a sprinting robot runs straight through anyone**, including ducks and the boss. Use it to escape a corner or to get behind an enemy. Team-mates can always walk through each other.
+
 **The GIANT MICRODUCK** is 4.8 m tall.
 - Its health grows with the number of heroes, and its stomp charges faster against bigger groups.
 - Its armour means normal hits barely make it flinch; it only staggers after enough damage or from a super.

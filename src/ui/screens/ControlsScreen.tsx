@@ -18,7 +18,7 @@ const KEY_ROWS: [string, string, string, string][] = [
 ];
 
 const TIPS = [
-  'SPRINT: hold Sprint (or double-tap forward). Punch or kick while sprinting for a dash attack!',
+  'SPRINT: hold Sprint (or double-tap forward). Sprinting robots run straight through enemies – ducks and bosses too – so you can dash past and hit them from behind. Punch or kick while sprinting for a dash attack!',
   'KOMBOS: press punch/kick 3 times quickly. Mix them up for named kombos like "ONE-TWO-BOOT" – the finisher does bonus damage!',
   'BLOCK: hold Block to raise a shield, or just hold back. Blocking still fills your super bar.',
   'DOUBLE JUMP: press jump again in mid-air. Down + Punch = uppercut anti-air. Down + Kick = spinning kick.',

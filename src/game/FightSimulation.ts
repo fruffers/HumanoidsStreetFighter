@@ -42,6 +42,8 @@ export class FightSimulation implements FighterWorld, RulesHost {
   private controllers: FighterController[] = [];
   /** Presses made during hit-stop / super-freeze, so kombo inputs are never lost. */
   private frozenPresses: FighterIntent[] = [];
+  /** Enemy pairs currently overlapping because one sprinted through the other. */
+  private passingThrough = new Set<string>();
   hitstop = 0;
   superFreeze: { slot: PlayerSlot; t: number } | null = null;
   paused = false;
@@ -176,7 +178,12 @@ export class FightSimulation implements FighterWorld, RulesHost {
     }
   }
 
-  /** Keeps bodies from overlapping (pushes them apart). */
+  /**
+   * Keeps bodies from overlapping (pushes them apart) – except that a sprinting
+   * robot runs straight through anyone, ducks and bosses included. A pair that
+   * passed through each other stays "ghosted" until they no longer overlap, so
+   * nobody gets shoved sideways when the sprint ends.
+   */
   private separate(a: Fighter, b: Fighter) {
     if (a.health <= 0 || b.health <= 0) return;
     const minGap = (a.stats.hurtWidth + b.stats.hurtWidth) * 0.42;
@@ -184,15 +191,21 @@ export class FightSimulation implements FighterWorld, RulesHost {
     const hb = b.hurtbox();
     const verticalOverlap = ha.y0 < hb.y1 && ha.y1 > hb.y0;
     const dx = b.x - a.x;
-    if (verticalOverlap && Math.abs(dx) < minGap) {
-      const push = (minGap - Math.abs(dx)) / 2;
-      const dir = dx === 0 ? (a.facing === 1 ? 1 : -1) : Math.sign(dx);
-      a.x -= dir * push;
-      b.x += dir * push;
-      // Pinned against a wall: the other fighter takes the whole push.
-      const lim = GAME.stageHalfWidth;
-      if (Math.abs(a.x) > lim) { b.x += a.x - Math.sign(a.x) * lim; a.x = Math.sign(a.x) * lim; }
-      if (Math.abs(b.x) > lim) { a.x += b.x - Math.sign(b.x) * lim; b.x = Math.sign(b.x) * lim; }
+    const overlapping = verticalOverlap && Math.abs(dx) < minGap;
+    const key = a.slot < b.slot ? `${a.slot}:${b.slot}` : `${b.slot}:${a.slot}`;
+    if (!overlapping) {
+      this.passingThrough.delete(key);
+      return;
     }
+    if (a.state === 'sprint' || b.state === 'sprint') this.passingThrough.add(key);
+    if (this.passingThrough.has(key)) return;
+    const push = (minGap - Math.abs(dx)) / 2;
+    const dir = dx === 0 ? (a.facing === 1 ? 1 : -1) : Math.sign(dx);
+    a.x -= dir * push;
+    b.x += dir * push;
+    // Pinned against a wall: the other fighter takes the whole push.
+    const lim = GAME.stageHalfWidth;
+    if (Math.abs(a.x) > lim) { b.x += a.x - Math.sign(a.x) * lim; a.x = Math.sign(a.x) * lim; }
+    if (Math.abs(b.x) > lim) { a.x += b.x - Math.sign(b.x) * lim; b.x = Math.sign(b.x) * lim; }
   }
 }
