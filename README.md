@@ -88,6 +88,15 @@ The 1-player duck modes use the normal robot select. The co-op modes and 2v2 sta
 - When everyone is ready, a short countdown starts the match.
 - In the co-op modes, **Super** adds a CPU buddy and **Block** removes one (there are also on-screen buttons).
 
+**Counterattacks:** tap Punch or Kick just as an enemy's blow is about to land (within about a fifth of a second, after they started swinging). You dodge it and strike straight back with a knockdown finisher worth 1.5× a normal one, shown with a **COUNTER!** banner. Counters also make the armoured boss flinch. Mashing doesn't work: it has to be a single clean tap, and you can counter at most once a second. CPUs counter now and then, more often on Hard.
+
+**Shield wear:** every blocked hit wears down the guard shield.
+- A normal hit costs 1, a heavy hit or kombo finisher 1.5, and a super 2.5.
+- The shield shrinks and turns orange as it weakens, then blinks white near breaking point. A thin gauge under each health bar shows how much is left.
+- When it runs out: **GUARD BREAK!** The hit goes through, the robot is stunned, and it can't block for 1.5 s.
+- The shield recharges super fast (from 0.5 s after the last blocked hit, at 5 hits per second), so only a sustained flurry breaks it.
+- Strength depends on toughness: 4 hits (Microduck) up to 7 (UBTECH Walker S2). G1 Boxing has a boxer's 7-hit guard. The character select shows it as SHIELD.
+
 Robots normally bump into enemies, but **a sprinting robot runs straight through anyone**, including ducks and the boss. Use it to escape a corner or to get behind an enemy. Team-mates can always walk through each other.
 
 **The GIANT MICRODUCK** is 4.8 m tall.

@@ -9,6 +9,10 @@ export interface GameEvents {
   hit: { attacker: PlayerSlot; defender: PlayerSlot; x: number; y: number; damage: number; impact: ImpactKind; blocked: boolean; heavy: boolean };
   combo: { attacker: PlayerSlot; count: number; x: number; y: number };
   kombo: { attacker: PlayerSlot; name: string; x: number; y: number };
+  /** A perfectly timed counterattack. */
+  counter: { slot: PlayerSlot; x: number; y: number };
+  /** A guard shield was worn down and smashed. */
+  guardBreak: { slot: PlayerSlot; x: number; y: number };
   sfx: { name: SfxName };
   jump: { slot: PlayerSlot; x: number; y: number; double: boolean };
   land: { slot: PlayerSlot; x: number; y: number; hard: boolean };

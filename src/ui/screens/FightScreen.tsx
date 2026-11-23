@@ -73,7 +73,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
         // Only one hit counter / kombo banner at a time per slot.
         const unique = kind === 'kombo' || kind.startsWith('combo');
         setLabels((ls) => [...ls.filter((l) => !(unique && l.kind === kind)).slice(-7), label]);
-        window.setTimeout(() => setLabels((ls) => ls.filter((l) => l.id !== label.id)), kind === 'kombo' ? 1400 : 950);
+        window.setTimeout(() => setLabels((ls) => ls.filter((l) => l.id !== label.id)), kind === 'kombo' || kind === 'counter' ? 1400 : 950);
       };
       const ev = simulation.events;
       cleanups.push(
@@ -87,6 +87,11 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
           addLabel(k.name, colorOf(k.attacker), k.x, k.y + 0.4, 1.05, 'kombo');
           setFlash((x) => x + 1);
         }),
+        ev.on('counter', (c) => {
+          addLabel('COUNTER!', colorOf(c.slot), c.x, c.y + 0.9, 1.45, 'counter');
+          setFlash((x) => x + 1);
+        }),
+        ev.on('guardBreak', (g) => addLabel('GUARD BREAK!', '#ff3d5a', g.x, g.y + 0.4, 1.2, 'counter')),
         ev.on('announce', (a) => setAnnounce({ id: nextId++, text: a.text, style: a.style })),
         ev.on('superStart', ({ slot }) => {
           const f = simulation.fighters[slot];
@@ -185,7 +190,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO</div>
+            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Tap Punch/Kick just as a hit lands = COUNTER · Blocking wears your shield down – too many hits and it breaks!</div>
           </div>
         </div>
       )}

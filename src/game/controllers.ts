@@ -63,19 +63,21 @@ interface DifficultyProfile {
   aggression: number;
   comboChance: number;
   dodgeChance: number;
+  /** Chance to try a timed counterattack when it sees a blow about to land. */
+  counterChance: number;
 }
 
 /** CPU personalities: the three difficulties plus the duck horde and the giant boss. */
 export type AIProfileName = Difficulty | 'duck' | 'boss';
 
 const PROFILES: Record<AIProfileName, DifficultyProfile> = {
-  easy: { reaction: 0.5, blockChance: 0.15, antiAirChance: 0.15, aggression: 0.45, comboChance: 0.2, dodgeChance: 0.15 },
-  normal: { reaction: 0.3, blockChance: 0.45, antiAirChance: 0.4, aggression: 0.65, comboChance: 0.5, dodgeChance: 0.45 },
-  hard: { reaction: 0.16, blockChance: 0.72, antiAirChance: 0.7, aggression: 0.8, comboChance: 0.8, dodgeChance: 0.75 },
+  easy: { reaction: 0.5, blockChance: 0.15, antiAirChance: 0.15, aggression: 0.45, comboChance: 0.2, dodgeChance: 0.15, counterChance: 0.05 },
+  normal: { reaction: 0.3, blockChance: 0.45, antiAirChance: 0.4, aggression: 0.65, comboChance: 0.5, dodgeChance: 0.45, counterChance: 0.15 },
+  hard: { reaction: 0.16, blockChance: 0.72, antiAirChance: 0.7, aggression: 0.8, comboChance: 0.8, dodgeChance: 0.75, counterChance: 0.35 },
   // Ducks: reckless little biters – they never block and just keep coming.
-  duck: { reaction: 0.4, blockChance: 0, antiAirChance: 0.1, aggression: 0.8, comboChance: 0.25, dodgeChance: 0.15 },
+  duck: { reaction: 0.4, blockChance: 0, antiAirChance: 0.1, aggression: 0.8, comboChance: 0.25, dodgeChance: 0.15, counterChance: 0 },
   // The boss: slow to think, never blocks, hits very hard and stomps when charged.
-  boss: { reaction: 0.6, blockChance: 0, antiAirChance: 0.35, aggression: 0.6, comboChance: 0.35, dodgeChance: 0 },
+  boss: { reaction: 0.6, blockChance: 0, antiAirChance: 0.35, aggression: 0.6, comboChance: 0.35, dodgeChance: 0, counterChance: 0 },
 };
 
 type Plan = { at: number; intent: Partial<FighterIntent> }[];
@@ -143,6 +145,9 @@ export class AIController implements FighterController {
     const reach = self.stats.hurtWidth * 0.5 + MOVES.frontKick.reachBase + MOVES.frontKick.reach * reachH + opponent.stats.hurtWidth * 0.4;
     const punchReach = self.stats.hurtWidth * 0.5 + MOVES.jab.reachBase + MOVES.jab.reach * reachH + opponent.stats.hurtWidth * 0.4;
     const r = Math.random();
+    // A worn-out shield is no use: stop leaning on the guard and back off instead.
+    const shieldWeak = self.guardBroken || self.shieldFraction < 0.35;
+    const blockChance = shieldWeak ? p.blockChance * 0.25 : p.blockChance;
 
     // 1. Incoming super projectile / shockwave: dodge or block.
     const threat = hazards.find((h) => h.team !== self.team && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 3.2);
@@ -150,12 +155,24 @@ export class AIController implements FighterController {
       if (Math.random() < p.dodgeChance) {
         this.startPlan([{ at: 0, intent: { jump: true } }]);
         this.holdFor(0.4, { dir: -1 });
-      } else if (Math.random() < p.blockChance) this.holdFor(0.6, { block: true });
+      } else if (Math.random() < blockChance) this.holdFor(0.6, { block: true });
       return;
     }
 
-    // 2. Opponent attacking nearby: block.
+    // 2a. A blow is about to land: try a timed counterattack.
+    const om = opponent.move;
+    const landingSoon = opponent.state === 'attack' && !!om && !om.air && opponent.stateTime < om.startup && om.startup - opponent.stateTime < 0.15;
+    if (landingSoon && dist < reach + 0.6 && Math.random() < p.counterChance) {
+      this.startPlan([{ at: 0, intent: { [Math.random() < 0.5 ? 'punch' : 'kick']: true } }]);
+      return;
+    }
+
+    // 2b. Opponent attacking nearby: block (or just back off if the shield is nearly gone).
     if (opponent.isAttacking && dist < reach + 0.6 && Math.random() < p.blockChance) {
+      if (shieldWeak) {
+        this.holdFor(0.4, { dir: -1, sprint: Math.random() < 0.4 });
+        return;
+      }
       // Sometimes raise the guard, sometimes just hold back.
       this.holdFor(0.4, Math.random() < 0.55 ? { block: true } : { dir: -1 });
       return;

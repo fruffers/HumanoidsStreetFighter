@@ -73,6 +73,9 @@ export class FighterView {
   readonly shield: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private sprites: RobotSpriteSet;
   private lastFrame: FrameName | null = null;
+  private shieldColor: THREE.Color;
+  /** A nearly broken shield glows hot orange-red. */
+  private static readonly WORN = new THREE.Color('#ff5a36');
   private squash = 0;
 
   /**
@@ -82,6 +85,7 @@ export class FighterView {
   constructor(readonly fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], twin = 0, outlines = true) {
     this.sprites = getSpriteSet(fighter.robot.id);
     const color = fighter.colors.rgb;
+    this.shieldColor = new THREE.Color(...color);
     const shifts: [number, number, number][] = [[1, 1, 1], [0.86, 1, 1.18], [1.15, 0.95, 0.85], [0.9, 1.15, 0.9]];
     const k = shifts[twin % shifts.length];
     const t = [tint[0] * k[0], tint[1] * k[1], tint[2] * k[2]];
@@ -111,7 +115,8 @@ export class FighterView {
     this.shadow.renderOrder = 12;
     this.shield = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ map: fxTexture('shield'), color: new THREE.Color(...color), transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }),
+      // Normal (not additive) blending, so the colour – cyan when fresh, orange when worn – shows on any background.
+      new THREE.MeshBasicMaterial({ map: fxTexture('shield'), color: new THREE.Color(...color), transparent: true, depthTest: false, depthWrite: false }),
     );
     this.shield.renderOrder = 22;
     this.shield.visible = false;
@@ -166,11 +171,18 @@ export class FighterView {
     // Guard shield in front of the fighter.
     this.shield.visible = f.isGuarding;
     if (f.isGuarding) {
-      const size = Math.max(0.55, f.height * 0.8);
+      // The shield wears down as it takes hits: it shrinks a little and turns from the
+      // player's colour to orange-red.
+      const strength = f.shieldFraction;
+      const size = Math.max(0.55, f.height * 0.8) * (0.85 + 0.15 * strength);
       const pulse = 1 + Math.sin(time * 14) * 0.04 + (f.state === 'block' ? 0.12 : 0);
+      // About to break: a warning blink between orange and white that shows on any stage.
+      const warningBlink = strength < 0.35 && Math.floor(time * 8) % 2 === 0;
+      if (warningBlink) this.shield.material.color.setRGB(1, 1, 1);
+      else this.shield.material.color.copy(this.shieldColor).lerp(FighterView.WORN, 1 - strength);
       this.shield.position.set(f.x + f.facing * f.stats.hurtWidth * 0.6, f.y + f.height * 0.5, 0);
       this.shield.scale.set(size * 0.6 * pulse, size * pulse, 1);
-      this.shield.material.opacity = f.state === 'block' ? 1 : 0.75;
+      this.shield.material.opacity = f.state === 'block' || strength < 0.35 ? 1 : 0.85;
     }
 
     const lift = Math.min(1, f.y / 2.5);

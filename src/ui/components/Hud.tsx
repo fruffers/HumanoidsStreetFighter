@@ -16,9 +16,19 @@ interface SideRefs {
   meter: HTMLDivElement | null;
   meterBox: HTMLDivElement | null;
   pips: HTMLElement | null;
+  shield: HTMLDivElement | null;
 }
 
-const emptyRefs = (): SideRefs => ({ root: null, health: null, lag: null, meter: null, meterBox: null, pips: null });
+const emptyRefs = (): SideRefs => ({ root: null, health: null, lag: null, meter: null, meterBox: null, pips: null, shield: null });
+
+/** Thin guard-shield gauge: drains as blocks wear the shield down, flashes when it breaks. */
+function ShieldBar({ refs }: { refs: SideRefs }) {
+  return (
+    <div className="shield-bar" title="Guard shield">
+      <div className="shield-fill" ref={(el) => { refs.shield = el; }} />
+    </div>
+  );
+}
 
 /** Big classic 1v1 health bar with its super meter in the bottom corner. */
 function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: SideRefs }) {
@@ -34,6 +44,7 @@ function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
           <div className="health-shine" />
         </div>
+        <ShieldBar refs={refs} />
         <div className="hud-pips" ref={(el) => { refs.pips = el; }}>
           {Array.from({ length: GAME.roundsToWin }, (_, i) => <span key={i} className="pip-star">★</span>)}
         </div>
@@ -59,6 +70,7 @@ function Card({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
           <div className="health-lag" ref={(el) => { refs.lag = el; }} />
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
         </div>
+        <ShieldBar refs={refs} />
         <div className="card-meter" ref={(el) => { refs.meterBox = el; }}>
           <div className="card-meter-fill" ref={(el) => { refs.meter = el; }} />
         </div>
@@ -106,6 +118,11 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
         if (r.meterBox) r.meterBox.classList.toggle('full', f.meter >= GAME.maxMeter);
         if (r.pips) Array.from(r.pips.children).forEach((p, k) => p.classList.toggle('won', k < f.roundWins));
         if (r.root) r.root.classList.toggle('down', f.health <= 0);
+        if (r.shield) {
+          r.shield.style.transform = `scaleX(${Math.max(0.001, f.shieldFraction)})`;
+          r.shield.classList.toggle('weak', f.shieldFraction < 0.35);
+          r.shield.parentElement?.classList.toggle('broken', f.guardBroken);
+        }
       }
       const rules = s.rules;
       if (timer.current && rules.timer !== null) {

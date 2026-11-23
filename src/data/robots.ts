@@ -46,6 +46,8 @@ export interface RobotDefinition {
   /** Frames drawn facing left in the source art (everything else faces right). */
   leftFacingFrames?: FrameName[];
   voice: BeepVoice;
+  /** Overrides the guard-shield strength derived from toughness (blocked hits before it breaks). */
+  shieldHits?: number;
   /** Not shown on the character select (e.g. the giant boss). */
   hidden?: boolean;
   /** Boss settings: huge health and "armour" (only big hits make it flinch). */
@@ -161,6 +163,8 @@ export const ROBOTS: RobotDefinition[] = [
     superKind: 'rush',
     accent: '#ff5d73',
     stats: { power: 5, speed: 4, jump: 3, defense: 3 },
+    // A boxer's high guard: as strong a shield as the toughest robots have.
+    shieldHits: 7,
     soldByAutodiscovery: true,
     leftFacingFrames: ['idle1', 'idle2', 'walk1', 'walk2', 'jump', 'jump2', 'land', 'punch1', 'punch2', 'punch3', 'kick1', 'kick2', 'kick3'],
   },

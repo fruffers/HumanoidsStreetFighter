@@ -4,6 +4,7 @@ import { pick } from '../../core/math';
 import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import type { NavAction } from '../../input/MenuNavigator';
 import { getRobotTheme } from '../../audio/songs';
+import { deriveStats } from '../../game/FighterStats';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
 import { useMusic, useViewport } from '../hooks';
 import { useMenuNav, useServices, type NavSource } from '../services';
@@ -62,6 +63,8 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId
             <StatBar label="SPEED" value={r.stats.speed} />
             <StatBar label="JUMP" value={r.stats.jump} />
             <StatBar label="TOUGH" value={r.stats.defense} />
+            {/* Shield strength: 4..7 blocked hits shown as 2..5 pips. */}
+            <StatBar label="SHIELD" value={deriveStats(r).shieldHits - 2} />
           </div>
           <div className="robot-bio">{r.bio}</div>
           <div className="robot-super">SUPER: <b>{r.superName}</b></div>

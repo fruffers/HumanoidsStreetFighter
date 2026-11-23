@@ -125,6 +125,15 @@ export class FightRenderer {
         if (h.blocked) fx.blockSpark(h.x, h.y);
         else fx.hitSpark(h.x, h.y, h.heavy, color(h.attacker));
       }),
+      ev.on('counter', (c) => {
+        fx.hitSpark(c.x, c.y, true, color(c.slot));
+        fx.koBurst(c.x, c.y);
+      }),
+      ev.on('guardBreak', (g) => {
+        // The shield shatters into sparks.
+        for (let i = 0; i < 3; i++) fx.blockSpark(g.x + (Math.random() - 0.5) * 0.4, g.y + (Math.random() - 0.5) * 0.6);
+        fx.koBurst(g.x, g.y);
+      }),
       ev.on('jump', (j) => fx.jumpBurst(j.x, j.y, j.double, color(j.slot))),
       ev.on('land', (l) => fx.dust(l.x, 0, 0, l.hard ? 5 : 2)),
       ev.on('dust', (d) => fx.dust(d.x, d.y, d.dir, 3)),

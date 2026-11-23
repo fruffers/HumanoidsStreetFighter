@@ -12,6 +12,8 @@ export interface FighterStats {
   maxHealth: number;
   damageMult: number;
   hurtWidth: number;
+  /** How many normal blocked hits the guard shield takes before it breaks. */
+  shieldHits: number;
 }
 
 export function deriveStats(robot: RobotDefinition): FighterStats {
@@ -29,5 +31,7 @@ export function deriveStats(robot: RobotDefinition): FighterStats {
     maxHealth: 850 + 75 * defense,
     damageMult: 0.75 + 0.12 * power,
     hurtWidth: Math.max(0.34, 0.28 * h),
+    // Tougher robots have stronger shields: 4 hits (toughness 1) up to 7 (toughness 5).
+    shieldHits: robot.shieldHits ?? 3 + Math.round(defense * 0.75),
   };
 }

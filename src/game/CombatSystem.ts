@@ -2,6 +2,7 @@ import type { EventBus } from '../core/EventBus';
 import { boxesOverlap, type Box } from '../core/math';
 import { GAME } from './config';
 import { KOMBO_FINISHER_STAGE, type Fighter, type HitSpec } from './Fighter';
+import type { MoveData } from './moves';
 import type { GameEvents } from './GameEvents';
 import type { Hazard } from './Hazard';
 
@@ -23,6 +24,14 @@ const KOMBO_NAMES: Record<string, string> = {
 };
 /** Damage bonus for the finisher of a fully-landed kombo. */
 const KOMBO_BONUS = 1.35;
+/** A counterattack hits this much harder than the finisher it is based on. */
+const COUNTER_BONUS = 1.5;
+
+/** Shield wear per blocked hit (in hits): heavy blows and supers chew through guards faster. */
+function shieldCost(hit: HitSpec): number {
+  if (hit.isSuper) return 2.5;
+  return hit.knockdown || hit.impact === 'heavy' ? 1.5 : 1;
+}
 
 /** Detects contact between attacks and bodies and applies damage, meter and stun. */
 export class CombatSystem {
@@ -32,7 +41,7 @@ export class CombatSystem {
   constructor(private events: EventBus<GameEvents>) {}
 
   private canBlock(defender: Fighter, attackerX: number): boolean {
-    if (!defender.grounded) return false;
+    if (!defender.grounded || defender.guardBroken) return false;
     const awayDir = Math.sign(defender.x - attackerX) || -defender.facing;
     const intent = defender.lastIntent;
     const holdingAway = !!intent && intent.dir === awayDir;
@@ -43,6 +52,15 @@ export class CombatSystem {
 
   strike(attacker: Fighter, defender: Fighter, hit: HitSpec, fromX = attacker.x): 'hit' | 'blocked' {
     const blocked = this.canBlock(defender, fromX);
+    if (blocked && defender.wearShield(shieldCost(hit))) {
+      // GUARD BREAK: the shield shatters and this blow smashes straight through.
+      this.events.emit('guardBreak', { slot: defender.slot, x: defender.x + defender.facing * defender.stats.hurtWidth * 0.6, y: defender.y + defender.height * 0.5 });
+      this.events.emit('sfx', { name: 'superRelease' });
+      this.events.emit('shake', { amount: 0.25 });
+      const result = this.strike(attacker, defender, hit, fromX); // can't block now: hits for real
+      defender.guardCrushed();
+      return result;
+    }
     if (blocked) {
       const chip = hit.damage * (hit.isSuper ? 0.25 : 0.1);
       defender.health = Math.max(1, defender.health - chip);
@@ -81,6 +99,10 @@ export class CombatSystem {
     const firstHitOfMove = !attacker.moveConnected;
     attacker.markHit(defender);
     const c = centre(box, hurt);
+    if (defender.canCounter(attacker)) {
+      this.counter(defender, attacker, move, c);
+      return;
+    }
     // A finisher whose two set-up hits both landed completes a KOMBO.
     const isKombo = attacker.chainStage === KOMBO_FINISHER_STAGE && attacker.chainHits >= 2 && attacker.chainKinds.length === 3;
     // A giant's swipe sends little robots flying (and gives them room to recover).
@@ -104,6 +126,30 @@ export class CombatSystem {
         this.events.emit('sfx', { name: 'kombo' });
       }
     }
+  }
+
+  /**
+   * The defender tapped punch/kick just as the blow landed: it dodges and hits back
+   * with a finisher worth half as much again (and makes even the boss flinch).
+   */
+  private counter(defender: Fighter, attacker: Fighter, incoming: MoveData, at: { x: number; y: number }) {
+    const finisher = defender.startCounter();
+    const damage = Math.max(finisher.damage, incoming.damage) * defender.stats.damageMult * COUNTER_BONUS;
+    defender.addMeter(10);
+    this.strike(defender, attacker, {
+      damage,
+      hitstun: 0.6,
+      blockstun: 0.3,
+      knockback: finisher.knockback * 1.4,
+      knockdown: true,
+      impact: 'super',
+      x: at.x,
+      y: at.y,
+      staggers: true,
+    }, defender.x);
+    // Announced after the hit, so the COUNTER! banner lands on top of the impact word.
+    this.events.emit('counter', { slot: defender.slot, x: at.x, y: at.y });
+    this.events.emit('sfx', { name: 'kombo' });
   }
 
   resolveHazards(hazards: Hazard[], fighters: readonly Fighter[]): void {

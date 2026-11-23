@@ -539,3 +539,14 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
    - The pink half is a plain rectangle that runs on underneath the blue half; only the blue
      half has the diagonal edge, so nothing can show through where the colours meet. */
 .vs-right .vs-stripes { left: calc(-42vw - 70px); }
+
+/* Guard shield gauge under each health bar. */
+.shield-bar { position: relative; height: 7px; margin-top: 4px; border: 2px solid var(--ink); border-radius: 5px; background: #2b1d55; overflow: hidden; transform: skewX(-12deg); }
+.hud-side-1 .shield-bar, .hud-card-1 .shield-bar { transform: skewX(12deg); }
+.shield-fill { position: absolute; inset: 0; transform-origin: right center; transform: scaleX(1); will-change: transform; background: linear-gradient(180deg, #e0f7ff, #7dd3fc); }
+.hud-side-1 .shield-fill, .hud-card-1 .shield-fill { transform-origin: left center; }
+.shield-fill.weak { background: linear-gradient(180deg, #ffd0a8, #ff3d5a); animation: danger 0.3s infinite alternate; }
+.shield-bar.broken { border-color: #ff3d5a; animation: shield-broken 0.25s infinite alternate; }
+@keyframes shield-broken { to { box-shadow: 0 0 10px #ff3d5a; } }
+.comic-label.counter { animation-duration: 1.4s; }
+.comic-label.counter span { -webkit-text-stroke: 5px var(--ink); text-shadow: 5px 5px 0 #fff, 9px 9px 0 var(--ink); }
