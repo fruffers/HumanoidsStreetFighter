@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../core/math';
 import type { FightSimulation } from '../game/FightSimulation';
-import { BACKDROP_WIDTH } from './StageView';
 
 /** Closest zoom (metres of world visible vertically) – keeps the backdrop crisp. */
 const MIN_VIEW = 5.4;
@@ -22,6 +21,8 @@ export class CameraRig {
   private aspect = 16 / 9;
   /** Top of the stage picture: the camera never shows above it. */
   ceiling = Infinity;
+  /** Width of the stage picture (metres): the camera never shows past its sides. */
+  backdropWidth = 16.5;
 
   setAspect(aspect: number): void {
     this.aspect = aspect;
@@ -40,7 +41,8 @@ export class CameraRig {
     const minX = Math.min(...group.map((f) => f.x));
     const maxX = Math.max(...group.map((f) => f.x));
     // Never show past the edges of the background picture.
-    const maxView = Math.min(8.2, BACKDROP_WIDTH / this.aspect);
+    const maxView = Math.min(8.2, this.backdropWidth / this.aspect);
+    const minView = Math.min(MIN_VIEW, maxView);
     let targetX = (minX + maxX) / 2;
     const span = maxX - minX + tallest * 0.9 + 1.4;
     const top = Math.max(...group.map((f) => f.y + f.height)) + 0.35;
@@ -52,12 +54,12 @@ export class CameraRig {
       targetX = f.x;
       targetH = f.height * 1.7 + 0.9;
     }
-    targetH = clamp(targetH, MIN_VIEW, maxView);
+    targetH = clamp(targetH, minView, maxView);
 
     const k = snap ? 1000 : freeze ? 10 : targetH > this.viewH ? 7 : 3;
     this.viewH = damp(this.viewH, targetH, k, dt);
     const halfW = (this.viewH * this.aspect) / 2;
-    const limit = Math.max(0, BACKDROP_WIDTH / 2 - halfW);
+    const limit = Math.max(0, this.backdropWidth / 2 - halfW);
     // Clamp after damping too: a fast zoom-out must never reveal past the picture's edge.
     this.x = clamp(damp(this.x, clamp(targetX, -limit, limit), snap ? 1000 : 5, dt), -limit, limit);
     let targetBottom = -GROUND_MARGIN * this.viewH;

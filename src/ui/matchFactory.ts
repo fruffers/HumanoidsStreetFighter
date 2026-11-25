@@ -6,6 +6,8 @@ import { AmecaBossRules } from '../game/rules/AmecaBossRules';
 import { HordeRules } from '../game/rules/HordeRules';
 import { RoundsRules } from '../game/rules/RoundsRules';
 import type { InputHub } from '../input/InputHub';
+import type { StageDefinition } from '../data/stages';
+import { GAME } from '../game/config';
 
 /** The robot with the optional Roast Mode. */
 export const AMECA_ID = 'ameca';
@@ -37,7 +39,7 @@ export function robotsNeeded(setup: MatchSetup): string[] {
 }
 
 /** Builds the simulation options (fighters, controllers and rules) for a match setup. */
-export function buildMatch(setup: MatchSetup, input: InputHub, gravityScale: number, ceiling?: number): SimulationOptions {
+export function buildMatch(setup: MatchSetup, input: InputHub, stage: StageDefinition, ceiling?: number): SimulationOptions {
   const single = setup.mode === 'cpu';
   const classic = !setup.seats?.length;
   const participants: Participant[] = seatsOf(setup).map((seat, i) => ({
@@ -58,8 +60,10 @@ export function buildMatch(setup: MatchSetup, input: InputHub, gravityScale: num
   }));
   return {
     participants,
-    gravityScale,
+    gravityScale: stage.gravityScale,
     ceiling,
+    // The fighting area is as wide as the (true-scale) stage picture allows.
+    arenaHalfWidth: Math.min(GAME.stageHalfWidth, stage.widthM / 2 - 0.55),
     rules: setup.mode === 'ameca'
       ? (host) => new AmecaBossRules(host, setup.difficulty)
       : setup.mode === 'waves' || setup.mode === 'boss'

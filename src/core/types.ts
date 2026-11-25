@@ -66,6 +66,6 @@ export interface MatchSetup {
   seats?: SeatSetup[];
   /** Duck waves / boss played by one player (no join lobby). */
   solo?: boolean;
-  /** Ameca fights in Roast Mode (stands still, attacks with sarcastic speech bubbles). */
+  /** Ameca fights in Roast Mode (adds sarcastic speech-bubble roasts as special moves). */
   amecaRoast?: boolean;
 }

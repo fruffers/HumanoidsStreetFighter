@@ -3,7 +3,7 @@ const STORAGE_KEY = 'humanoids-smash-down.settings';
 interface SettingsState {
   /** Draw the player-coloured outline around each fighter. */
   outlines: boolean;
-  /** Ameca fights in Roast Mode (stands still, attacks with sarcastic speech bubbles). */
+  /** Ameca fights in Roast Mode (adds sarcastic speech-bubble roasts as special moves). */
   amecaRoast: boolean;
 }
 

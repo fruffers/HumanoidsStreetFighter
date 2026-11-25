@@ -81,7 +81,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 | **Duck Waves · Co-op** | 1–4 | Everyone on one team against three waves of Microducks, then the **GIANT MICRODUCK** boss. Downed robots reboot between waves at 40% health. |
 | **Duck Boss · 1 Player** | 1 | Straight into the boss battle against the GIANT MICRODUCK, on your own. |
 | **Duck Boss · Co-op** | 1–4 | The boss battle with friends and/or CPU buddies. |
-| **Ameca Roast Boss** | 1 | A two-phase boss fight against Ameca. **Phase 1 – The Roast:** she stands her ground in Roast Mode, firing sarcastic speech bubbles and BRUTAL HONESTY barrages. **Phase 2 – No More Talking:** when her first health bar is gone she gets back up with a fresh one, stops talking and fights for real – moving, kombos and supers – to her own epic theme. Heroes get a 35% health top-up between phases. |
+| **Ameca Roast Boss** | 1 | A two-phase boss fight against Ameca. **Phase 1 – The Roast:** she stands her ground firing slow sarcastic speech bubbles (Punch = quip, Kick = burn) and BRUTAL HONESTY barrages – jump them, block them or punch them to pop them on your way in. **Phase 2 – No More Talking:** when her first health bar is gone she gets back up with a fresh one, stops talking and fights for real – moving, kombos and supers, hitting 35% harder – to her own epic theme. Heroes get a 35% health top-up between phases. |
 
 The 1-player duck modes use the normal robot select. The co-op modes and 2v2 start in a **join lobby**:
 - Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
@@ -92,10 +92,12 @@ The 1-player duck modes use the normal robot select. The co-op modes and 2v2 sta
 **Counterattacks (parry):** press **Block** at the exact moment an enemy's blow is about to land (within 0.15 s, after they started swinging). You parry it and strike straight back with a knockdown finisher worth 1.5× a normal one, shown with a **COUNTER!** banner: an uppercut for powerful robots, a spinning kick for nimble ones. Counters also make the armoured bosses flinch. Holding Block from earlier is just a normal block. Mashing doesn't work: it has to be a single fresh press, you can counter at most once a second, and not while your guard is broken. CPUs parry now and then, more often on Hard.
 
 **Ameca's Roast Mode** (optional, off by default): switch it on with the **ROAST MODE** button under Ameca on the character select (or press **Super** while she's showing), or on her seat card in a lobby. It's remembered in the browser and applies to every Ameca, yours or a CPU's.
-- Ameca stands still and fights with words: **Punch** fires a quick sarcastic quip (1.3 s cooldown), **Kick** a slower, heavier burn that knocks down (2.2 s), and **Super** is **BRUTAL HONESTY**, a barrage of three huge roasts.
+- Ameca moves and fights as normal, plus roasts as special moves: **Super** fires a sarcastic quip (2.2 s cooldown), **Down + Super** a heavier burn that knocks down (3.4 s), and with a full super bar **Super** is **BRUTAL HONESTY**, a barrage of three huge roasts.
 - Each speech bubble flies at its target and is a roast of that specific robot, e.g. *"Did someone order a garden gnome?"* at NAO or *"Kung fu? More like kung FLOPPED."* at G1. The lines live in [src/data/roasts.ts](src/data/roasts.ts).
-- Bubbles hit hard but can be jumped over, blocked or parried, and they cancel out against other projectiles. Ameca can still block and parry, but never walks or jumps.
-- In testing against normal CPUs she wins some and loses some: tiny robots are harder to hit.
+- Bubbles drift slowly (about 2 m/s) so every word can be read. They hit hard, but you can jump over them, block or parry them, or **punch or kick them to pop them** (POP!). They cancel out against other projectiles and sail over robots lying on the floor.
+- In testing against normal CPUs she wins some and loses some (3–2 over five matches).
+
+**Hitting robots that are down:** a knocked-down robot lying on the floor can be hit (low attacks like kicks connect best), for 60% damage and without keeping it down any longer. Each knockdown allows at most two follow-up hits, so a crowd can't juggle someone forever, and robots are safe for the brief moment they rise back up. Projectiles sail over robots lying on the floor; ground shockwaves still hit them.
 
 **Shield wear:** every blocked hit wears down the guard shield.
 - A normal hit costs 1, a heavy hit or kombo finisher 1.5, and a super 2.5.
@@ -164,19 +166,21 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 
 The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each picture is fixed in the world with its floor at the fighters' ground level, so it pans and zooms exactly with the robots – their feet stay planted and nothing appears to slide.
 
-| Stage | Picture | Notes |
-|---|---|---|
-| Wantage Marketplace | CyberPunkWantage | Neon market night beneath King Alfred's statue |
-| King Alfred's Head | KingAlfredsHead | The pub garden: fairy lights, benches, blossom tree |
-| The Old Mill | OldMill | Victorian brick mill at sunset |
-| Wantage Riverside | CyberPunkRiver | Glowing river walk |
-| Uffington White Horse | UffingdonWhiteHorse | The ancient chalk horse on White Horse Hill at sunset |
-| The Moon | Moon | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |
+**True scale:** each picture is sized in the world from things of known size standing at its floor line (people, a parked car, garden tables, a path, lights), so the robots – shown at their real heights – match their surroundings. That's the `widthM` value per stage. The fighting area is as wide as the picture allows, up to 12.4 m, so on the town stages it's a little narrower (9–12 m). Wider (panoramic) versions of those pictures at the same scale would give back the full width: only `widthM` would need changing.
+
+| Stage | Picture | Width (true scale) | Notes |
+|---|---|---|---|
+| Wantage Marketplace | CyberPunkWantage | 11.2 m | Neon market night beneath King Alfred's statue |
+| King Alfred's Head | KingAlfredsHead | 11 m | The pub garden: fairy lights, benches, blossom tree |
+| The Old Mill | OldMill | 10 m | Victorian brick mill at sunset |
+| Wantage Riverside | CyberPunkRiver | 12 m | Glowing river walk |
+| Uffington White Horse | UffingdonWhiteHorse | 13 m | The ancient chalk horse on White Horse Hill at sunset |
+| The Moon | Moon | 16.5 m | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |
 
 To add or swap a stage:
 
 1. Drop a picture into `Resources/Backgrounds/`.
-2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `groundY` says where the floor is in the picture (0 = top edge, 1 = bottom edge).
+2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `groundY` says where the floor is in the picture (0 = top edge, 1 = bottom edge), and `widthM` how many metres wide the picture is at that floor line (measure something of known size standing there).
 
 ---
 

@@ -26,6 +26,10 @@ export interface Hazard {
   x: number;
   y: number;
   dir: 1 | -1;
+  /** Horizontal speed (m/s), so dodgers can judge when it will arrive. */
+  readonly speed: number;
+  /** Can be popped with a punch or kick (Ameca's speech bubbles). */
+  readonly poppable?: boolean;
   age: number;
   update(dt: number): void;
   hitbox(): Box;
@@ -39,7 +43,7 @@ export class Projectile implements Hazard {
   alive = true;
   age = 0;
   readonly radius = 0.32;
-  private speed = 7.5;
+  readonly speed = 7.5;
 
   constructor(
     readonly owner: PlayerSlot,
@@ -73,7 +77,7 @@ export class Shockwave implements Hazard {
   alive = true;
   age = 0;
   y = 0;
-  private speed = 6.5;
+  readonly speed = 6.5;
 
   constructor(readonly owner: PlayerSlot, readonly team: number, public x: number, public dir: 1 | -1, readonly damage: number, readonly color: string) {}
 
@@ -92,9 +96,10 @@ export class Shockwave implements Hazard {
 export type RoastSize = 'quip' | 'burn' | 'ultimate';
 
 const ROAST_SPEC: Record<RoastSize, { speed: number; w: number; h: number; knockdown: boolean; isSuper: boolean }> = {
-  quip: { speed: 6.5, w: 1.5, h: 0.72, knockdown: false, isSuper: false },
-  burn: { speed: 5, w: 1.9, h: 0.9, knockdown: true, isSuper: false },
-  ultimate: { speed: 6, w: 2.2, h: 1.05, knockdown: true, isSuper: true },
+  // Slow enough to read every word as it drifts across the stage.
+  quip: { speed: 2.2, w: 1.5, h: 0.72, knockdown: false, isSuper: false },
+  burn: { speed: 1.8, w: 1.9, h: 0.9, knockdown: true, isSuper: false },
+  ultimate: { speed: 2.4, w: 2.2, h: 1.05, knockdown: true, isSuper: true },
 };
 
 /**
@@ -106,6 +111,7 @@ export class RoastBubble implements Hazard {
   readonly kind = 'projectile' as const;
   readonly hitsAirborne = true;
   readonly pierces = false;
+  readonly poppable = true;
   readonly struck = new Set<PlayerSlot>();
   readonly knockdown: boolean;
   readonly isSuper: boolean;
@@ -117,6 +123,7 @@ export class RoastBubble implements Hazard {
   alive = true;
   age = 0;
   dir: 1 | -1;
+  readonly speed: number;
   private vx: number;
   private vy: number;
 
@@ -141,6 +148,7 @@ export class RoastBubble implements Hazard {
     this.dir = dx >= 0 ? 1 : -1;
     // Always travel mostly sideways, so a bubble can be jumped over or ducked.
     const flight = Math.max(0.35, Math.abs(dx) / spec.speed);
+    this.speed = spec.speed;
     this.vx = this.dir * spec.speed;
     this.vy = (targetY - y) / flight;
   }
@@ -149,7 +157,7 @@ export class RoastBubble implements Hazard {
     this.age += dt;
     this.x += this.vx * dt;
     this.y = Math.max(0.2, this.y + this.vy * dt);
-    if (Math.abs(this.x) > GAME.stageHalfWidth + 3 || this.age > 3) this.alive = false;
+    if (Math.abs(this.x) > GAME.stageHalfWidth + 3 || this.age > 9) this.alive = false;
   }
 
   /** A bit smaller than the drawn bubble, so near-misses feel fair. */

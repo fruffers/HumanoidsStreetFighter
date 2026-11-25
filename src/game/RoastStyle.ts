@@ -6,15 +6,21 @@ import type { MoveId } from './moves';
 import type { SuperMove } from './supers';
 
 /** Base damage of each roast (multiplied by the robot's power) – they hit hard. */
-export const ROAST_DAMAGE: Record<RoastSize, number> = { quip: 85, burn: 130, ultimate: 120 };
+export const ROAST_DAMAGE: Record<RoastSize, number> = { quip: 65, burn: 100, ultimate: 110 };
 /** Seconds before the same kind of roast can be said again. */
-const COOLDOWN: Record<'quip' | 'burn', number> = { quip: 1.3, burn: 2.2 };
+const COOLDOWN: Record<'quip' | 'burn', number> = { quip: 2.2, burn: 3.4 };
+/** She can punch and kick too, so her roasts hit softer than the stand-still boss's. */
+const MOBILE_DAMAGE = 0.7;
+/** Standing her ground (the boss), roasting is all she does – so a little faster. */
+const ROOTED_COOLDOWN: Record<'quip' | 'burn', number> = { quip: 1.6, burn: 2.6 };
 const MOVE: Record<'quip' | 'burn', MoveId> = { quip: 'roastQuip', burn: 'roastBurn' };
 
 /**
- * Ameca's Roast Mode: she stands her ground and fights with words. Punch fires a
- * quick sarcastic quip, Kick a slower, heavier burn (a knockdown); each line is a
- * roast of whoever she is aiming at. She can still block and parry, but never moves.
+ * Ameca's Roast Mode: she adds sarcastic speech bubbles to her moves. Each one is a
+ * roast of whoever she is aiming at and drifts slowly enough to read.
+ * - Normally she moves and fights as usual; Super fires a quick quip and Down + Super
+ *   a heavier burn (a knockdown) as special moves, and a full bar is BRUTAL HONESTY.
+ * - Rooted (the Ameca boss, phase 1) she stands her ground: Punch = quip, Kick = burn.
  */
 export class RoastStyle {
   static readonly SUPER_NAME = 'Brutal Honesty';
@@ -23,7 +29,9 @@ export class RoastStyle {
   /** Lines used recently, so she doesn't repeat herself. */
   private recent: string[] = [];
 
-  /** She never walks, sprints, jumps or crouches. */
+  constructor(readonly rooted = false) {}
+
+  /** Rooted: she never walks, sprints, jumps or crouches. */
   filterIntent(intent: FighterIntent): FighterIntent {
     return { ...intent, dir: 0, sprint: false, jump: false, down: false };
   }
@@ -39,7 +47,7 @@ export class RoastStyle {
 
   /** Which move to play for this roast; the bubble is launched by `fire`. */
   begin(kind: 'quip' | 'burn'): MoveId {
-    this.cooldown[kind] = COOLDOWN[kind];
+    this.cooldown[kind] = (this.rooted ? ROOTED_COOLDOWN : COOLDOWN)[kind];
     this.pending = kind;
     return MOVE[kind];
   }
@@ -75,7 +83,7 @@ export class RoastStyle {
     const mouthY = f.y + f.height * 0.82;
     const tx = target ? target.x : mouthX + f.facing * 6;
     const ty = target ? target.y + target.height * 0.55 : mouthY;
-    world.spawn(new RoastBubble(f.slot, f.team, mouthX, mouthY, tx, ty, ROAST_DAMAGE[size] * f.stats.damageMult, text, size, f.robot.accent));
+    world.spawn(new RoastBubble(f.slot, f.team, mouthX, mouthY, tx, ty, ROAST_DAMAGE[size] * f.stats.damageMult * (this.rooted ? 1 : MOBILE_DAMAGE), text, size, f.robot.accent));
     world.events.emit('roast', { slot: f.slot, text, size });
     world.events.emit('sfx', { name: size === 'quip' ? 'whoosh' : 'projectile' });
   }

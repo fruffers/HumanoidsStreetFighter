@@ -67,6 +67,7 @@ export class FightRenderer {
 
     this.stage = new StageView(this.scene, assets.stage, assets.backdrop);
     this.rig.ceiling = backdropCeiling(assets.stage, assets.backdrop);
+    this.rig.backdropWidth = assets.stage.widthM;
     this.tint = assets.stage.fighterTint;
     for (const f of sim.fighters) this.addView(f.slot);
     this.effects = new EffectsSystem(this.scene);
@@ -129,6 +130,10 @@ export class FightRenderer {
       ev.on('counter', (c) => {
         fx.hitSpark(c.x, c.y, true, color(c.slot));
         fx.koBurst(c.x, c.y);
+      }),
+      ev.on('pop', (p) => {
+        fx.hitSpark(p.x, p.y, true, '#ffffff');
+        fx.blockSpark(p.x, p.y);
       }),
       ev.on('guardBreak', (g) => {
         // The shield shatters into sparks.

@@ -1,6 +1,5 @@
 import { ENEMY_COLORS, type Difficulty } from '../../core/types';
 import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, getRobot } from '../../data/robots';
-import { GAME } from '../config';
 import { AIController } from '../controllers';
 import type { Fighter } from '../Fighter';
 import type { MatchPhase, MatchRules, RulesHost } from './MatchRules';
@@ -176,7 +175,7 @@ export class HordeRules implements MatchRules {
       },
     });
     // Hop in from the edge of the stage.
-    duck.resetForRound(side * (GAME.stageHalfWidth - 0.2), side === 1 ? -1 : 1);
+    duck.resetForRound(side * (this.host.arenaHalfWidth - 0.2), side === 1 ? -1 : 1);
     duck.y = 0.6;
     duck.vy = 5;
     duck.vx = -side * 2.2;
@@ -244,7 +243,7 @@ export class HordeRules implements MatchRules {
         },
       });
       // Drops out of the sky on the far side from the players.
-      boss.resetForRound(GAME.stageHalfWidth - 1.2, -1);
+      boss.resetForRound(this.host.arenaHalfWidth - 1.2, -1);
       boss.y = 7;
       this.boss = boss;
       events.emit('announce', { text: 'GIANT MICRODUCK!', style: 'boss' });

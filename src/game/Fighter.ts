@@ -34,6 +34,8 @@ const SHIELD_REGEN_DELAY = 0.5;
 const SHIELD_REGEN_RATE = 5;
 /** In low gravity, jumps go at most this many times higher than normal. */
 const LOW_GRAVITY_MAX_HEIGHT = 2.6;
+/** A knocked-down robot can take this many follow-up hits before it's safe until it gets up. */
+const MAX_DOWNED_HITS = 2;
 /** After a GUARD BREAK the robot can't block for this long. */
 const GUARD_BREAK_TIME = 1.5;
 
@@ -72,8 +74,10 @@ export interface FighterOptions {
   maxHealth?: number;
   /** Multiplies the damage this fighter deals. */
   damageScale?: number;
-  /** Ameca's Roast Mode: stands still and attacks with sarcastic speech bubbles. */
+  /** Ameca's Roast Mode: sarcastic speech-bubble roasts as special moves. */
   roastMode?: boolean;
+  /** Roast Mode standing her ground: never moves, Punch/Kick are roasts (the Ameca boss, phase 1). */
+  roastRooted?: boolean;
 }
 
 export class Fighter {
@@ -133,6 +137,8 @@ export class Fighter {
   private prevBlockPress = -10;
   private blockHeld = false;
   private counterCooldown = 0;
+  /** Follow-up hits taken during the current knockdown. */
+  private downedHits = 0;
   /** Roast Mode behaviour (null when fighting normally). */
   roast: RoastStyle | null = null;
 
@@ -148,12 +154,12 @@ export class Fighter {
     this.colors = opts.colors ?? PLAYER_COLORS[slot % PLAYER_COLORS.length];
     this.label = opts.label ?? `P${slot + 1}`;
     this.shield = this.stats.shieldHits;
-    if (opts.roastMode) this.roast = new RoastStyle();
+    if (opts.roastMode) this.roast = new RoastStyle(!!opts.roastRooted);
   }
 
   /** Switches Roast Mode on or off (the Ameca boss drops it in phase 2). */
-  setRoastMode(on: boolean): void {
-    this.roast = on ? this.roast ?? new RoastStyle() : null;
+  setRoastMode(on: boolean, rooted = false): void {
+    this.roast = on ? new RoastStyle(rooted) : null;
   }
 
   get height(): number {
@@ -277,8 +283,18 @@ export class Fighter {
     return this.state === 'attack' || this.state === 'super';
   }
 
+  /**
+   * Knocked-down robots can be hit too (a couple of follow-ups per knockdown). Only KO'd
+   * robots, the intro, and the brief moment of rising back up (a fair wake-up) are safe.
+   */
   get canBeHit(): boolean {
-    return this.invulnerable <= 0 && this.state !== 'knockdown' && this.state !== 'getup' && this.state !== 'ko' && this.state !== 'intro';
+    if (this.isDowned && this.downedHits >= MAX_DOWNED_HITS) return false; // no endless pile-ons
+    return this.invulnerable <= 0 && this.state !== 'ko' && this.state !== 'intro' && this.state !== 'getup';
+  }
+
+  /** Lying on the floor after a knockdown (hits do less and don't keep it down longer). */
+  get isDowned(): boolean {
+    return this.state === 'knockdown';
   }
 
   resetForRound(x: number, facing: 1 | -1): void {
@@ -316,6 +332,11 @@ export class Fighter {
     let h = this.height;
     if (this.state === 'crouch') h *= 0.62;
     else if (this.state === 'air' && this.isDoubleJumping) h *= 0.8;
+    else if (this.state === 'knockdown' || this.state === 'ko') {
+      // Lying down: low and long – low attacks connect best.
+      const lw = Math.max(w, this.height * 0.75);
+      return { x0: this.x - lw / 2, x1: this.x + lw / 2, y0: this.y, y1: this.y + Math.max(0.25, h * 0.35) };
+    }
     return { x0: this.x - w / 2, x1: this.x + w / 2, y0: this.y, y1: this.y + h };
   }
 
@@ -342,7 +363,7 @@ export class Fighter {
 
   update(dt: number, intent: FighterIntent, world: FighterWorld): void {
     if (this.roast) {
-      intent = this.roast.filterIntent(intent);
+      if (this.roast.rooted) intent = this.roast.filterIntent(intent);
       this.roast.update(dt);
     }
     this.intent = intent;
@@ -458,8 +479,8 @@ export class Fighter {
       this.startSuper(world);
       return true;
     }
-    if (this.roast) {
-      // Roast Mode: Punch = quick quip, Kick = heavy burn (when off cooldown).
+    if (this.roast?.rooted) {
+      // Rooted Roast Mode (the boss): Punch = quick quip, Kick = heavy burn.
       const kind = this.punchBuffer > 0 ? 'quip' : this.kickBuffer > 0 ? 'burn' : null;
       if (kind && this.roast.ready(kind)) {
         this.punchBuffer = 0;
@@ -469,6 +490,15 @@ export class Fighter {
         return true;
       }
       return false;
+    }
+    if (this.roast && intent.super) {
+      // Roast Mode special move: Super = sarcastic quip, Down + Super = heavy burn.
+      const kind = intent.down ? 'burn' : 'quip';
+      if (this.roast.ready(kind)) {
+        this.chainStage = -1;
+        this.startMove(this.roast.begin(kind), world);
+        return true;
+      }
     }
     const forward = intent.dir === this.facing;
     const sprinting = this.state === 'sprint';
@@ -693,6 +723,12 @@ export class Fighter {
     }
     this.comboCount++;
     this.health = Math.max(0, this.health - hit.damage);
+    if (this.isDowned && this.health > 0) {
+      // Hit while down: it hurts, but doesn't keep the robot down any longer.
+      this.downedHits++;
+      if (!this.knockLanded) this.vx += dir * 0.6;
+      return;
+    }
     // Boss armour: it shrugs off normal hits and only staggers every so often (or from supers).
     const boss = this.robot.boss;
     if (boss && this.health > 0) {
@@ -719,6 +755,7 @@ export class Fighter {
     }
     if (hit.knockdown || !this.grounded) {
       this.setState('knockdown');
+      this.downedHits = 0;
       this.knockLanded = false;
       this.vy = hit.knockdown ? 5 : 3.2;
       this.vx = dir * hit.knockback * 1.1;

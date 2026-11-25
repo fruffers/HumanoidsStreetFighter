@@ -1,13 +1,10 @@
 import * as THREE from 'three';
 import type { StageDefinition } from '../data/stages';
 
-/** Width of the background picture in world metres (it covers the whole arena). */
-export const BACKDROP_WIDTH = 16.5;
-
 /** Height of the stage picture above the floor line, in metres: the "sky ceiling". */
 export function backdropCeiling(stage: StageDefinition, texture: THREE.Texture): number {
   const img = texture.image as { width: number; height: number };
-  return (BACKDROP_WIDTH / (img.width / img.height)) * stage.groundY;
+  return (stage.widthM / (img.width / img.height)) * stage.groundY;
 }
 
 /**
@@ -22,7 +19,8 @@ export class StageView {
 
   constructor(scene: THREE.Scene, stage: StageDefinition, texture: THREE.Texture) {
     const img = texture.image as { width: number; height: number };
-    const width = BACKDROP_WIDTH;
+    // Real-world scale: see StageDefinition.widthM.
+    const width = stage.widthM;
     const height = width / (img.width / img.height);
     texture.repeat.set(1, 1);
     texture.offset.set(0, 0);

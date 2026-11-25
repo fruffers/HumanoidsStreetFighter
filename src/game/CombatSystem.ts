@@ -24,6 +24,8 @@ const KOMBO_NAMES: Record<string, string> = {
 };
 /** Damage bonus for the finisher of a fully-landed kombo. */
 const KOMBO_BONUS = 1.35;
+/** Damage multiplier for hits on a knocked-down robot. */
+const DOWNED_DAMAGE = 0.6;
 /** A counterattack hits this much harder than the finisher it is based on. */
 const COUNTER_BONUS = 1.5;
 
@@ -74,7 +76,8 @@ export class CombatSystem {
     }
     // Normal hits get weaker deep into a combo; supers always hit at full strength.
     const scale = hit.isSuper ? 1 : Math.max(GAME.minComboScale, 1 - defender.comboCount * GAME.comboDecay);
-    const damage = hit.damage * scale;
+    // Hitting a robot that's already down does a bit less.
+    const damage = hit.damage * scale * (defender.isDowned ? DOWNED_DAMAGE : 1);
     defender.receiveHit({ ...hit, damage }, fromX, false);
     attacker.addMeter(damage * 0.14);
     defender.addMeter(damage * 0.07);
@@ -152,6 +155,24 @@ export class CombatSystem {
     this.events.emit('sfx', { name: 'kombo' });
   }
 
+  /** Punching or kicking an enemy speech bubble pops it – the way through a wall of roasts. */
+  resolvePops(hazards: readonly Hazard[], fighters: readonly Fighter[]): void {
+    for (const h of hazards) {
+      if (!h.poppable || !h.alive) continue;
+      const hb = h.hitbox();
+      for (const f of fighters) {
+        if (f.team === h.team || f.removed || f.health <= 0) continue;
+        const box = f.attackBox();
+        if (!box || !boxesOverlap(box, hb)) continue;
+        h.alive = false;
+        f.addMeter(4);
+        this.events.emit('pop', { slot: f.slot, x: h.x, y: h.y });
+        this.events.emit('sfx', { name: 'block' });
+        break;
+      }
+    }
+  }
+
   resolveHazards(hazards: Hazard[], fighters: readonly Fighter[]): void {
     // Opposing projectiles cancel each other out.
     for (const a of hazards) {
@@ -170,6 +191,8 @@ export class CombatSystem {
         if (!h.alive) break;
         if (target.team === h.team || target.removed || !target.canBeHit || h.struck.has(target.slot)) continue;
         if (!h.hitsAirborne && target.y > 0.25) continue;
+        // Projectiles sail over robots lying on the floor (ground shockwaves still roll into them).
+        if (h.kind === 'projectile' && target.isDowned) continue;
         const hb = h.hitbox();
         const hurt = target.hurtbox();
         if (!boxesOverlap(hb, hurt)) continue;

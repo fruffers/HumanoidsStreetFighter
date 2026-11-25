@@ -73,6 +73,7 @@ export class AmecaBossRules implements MatchRules {
         maxHealth: (1500 + 900 * (n - 1)) * this.scale,
         damageScale: 0.75 * this.scale,
         roastMode: true,
+        roastRooted: true,
       },
     });
     boss.resetForRound(3.2, -1);
@@ -157,6 +158,8 @@ export class AmecaBossRules implements MatchRules {
       this.stage = 2;
       boss.setRoastMode(false);
       boss.revive(1);
+      // Furious: she hits 35% harder once she's done talking.
+      boss.stats.damageMult *= 1.35;
       boss.meter = 50;
       // Players get a breather too.
       for (const f of this.players) if (f.health > 0) f.health = Math.min(f.stats.maxHealth, f.health + f.stats.maxHealth * 0.35);

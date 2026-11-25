@@ -9,6 +9,8 @@ export type MatchPhase = 'intro' | 'fight' | 'roundEnd' | 'waveClear' | 'matchEn
 export interface RulesHost {
   readonly fighters: readonly Fighter[];
   readonly events: EventBus<GameEvents>;
+  /** Half the width of the fighting area (metres). */
+  readonly arenaHalfWidth: number;
   /** Brings a new fighter onto the stage mid-match. */
   addFighter(p: Participant): Fighter;
 }

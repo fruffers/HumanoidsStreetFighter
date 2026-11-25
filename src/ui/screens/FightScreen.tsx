@@ -53,7 +53,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     const cleanups: (() => void)[] = [];
     void loadFightAssets(setup.stageId, robotsNeeded(setup)).then((assets) => {
       if (disposed || !hostRef.current) return;
-      const simulation = new FightSimulation(buildMatch(setup, input, stage.gravityScale, backdropCeiling(assets.stage, assets.backdrop)));
+      const simulation = new FightSimulation(buildMatch(setup, input, assets.stage, backdropCeiling(assets.stage, assets.backdrop)));
       const sideOf = (slot: PlayerSlot): 0 | 1 => (simulation.fighters[slot].team === 0 ? 0 : 1);
       const colorOf = (slot: PlayerSlot) => simulation.fighters[slot].colors.main;
       const renderer = new FightRenderer(hostRef.current, simulation, assets, settings.outlines);
@@ -92,6 +92,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
           addLabel('COUNTER!', colorOf(c.slot), c.x, c.y + 0.9, 1.45, 'counter');
           setFlash((x) => x + 1);
         }),
+        ev.on('pop', (p) => addLabel('POP!', '#ffe14d', p.x, p.y + 0.3, 1.1, 'hit')),
         ev.on('guardBreak', (g) => addLabel('GUARD BREAK!', '#ff3d5a', g.x, g.y + 0.4, 1.2, 'counter')),
         ev.on('announce', (a) => setAnnounce({ id: nextId++, text: a.text, style: a.style })),
         ev.on('superStart', ({ slot }) => {

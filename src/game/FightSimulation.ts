@@ -26,6 +26,8 @@ export interface SimulationOptions {
   rules: (host: RulesHost) => MatchRules;
   /** Highest point (metres) a robot's head can reach: the top of the stage picture. */
   ceiling?: number;
+  /** Half the width of the fighting area (metres); defaults to GAME.stageHalfWidth. */
+  arenaHalfWidth?: number;
 }
 
 /**
@@ -41,6 +43,8 @@ export class FightSimulation implements FighterWorld, RulesHost {
   readonly hazards: Hazard[] = [];
   readonly gravity: number;
   private readonly ceiling: number;
+  /** Fighters can't go further than this from the centre. */
+  readonly arenaHalfWidth: number;
   private combat: CombatSystem;
   private controllers: FighterController[] = [];
   /** Presses made during hit-stop / super-freeze, so kombo inputs are never lost. */
@@ -55,6 +59,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
   constructor(opts: SimulationOptions) {
     this.gravity = GAME.gravity * opts.gravityScale;
     this.ceiling = opts.ceiling ?? Infinity;
+    this.arenaHalfWidth = opts.arenaHalfWidth ?? GAME.stageHalfWidth;
     this.combat = new CombatSystem(this.events);
     for (const p of opts.participants) this.addFighter(p);
     this.rules = opts.rules(this);
@@ -164,7 +169,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
       }
     }
     for (const f of fighters) {
-      f.x = clamp(f.x, -GAME.stageHalfWidth, GAME.stageHalfWidth);
+      f.x = clamp(f.x, -this.arenaHalfWidth, this.arenaHalfWidth);
       // Bonk! Nobody floats off the top of the picture (matters in Moon gravity).
       if (f.y + f.height > this.ceiling) {
         f.y = Math.max(0, this.ceiling - f.height);
@@ -179,6 +184,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
         if (a.health <= 0) continue;
         for (const d of fighters) if (d.team !== a.team) this.combat.resolveMelee(a, d);
       }
+      this.combat.resolvePops(this.hazards, this.fighters);
       this.combat.resolveHazards(this.hazards, this.fighters);
     }
     for (let i = this.hazards.length - 1; i >= 0; i--) if (!this.hazards[i].alive) this.hazards.splice(i, 1);
@@ -215,7 +221,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
     a.x -= dir * push;
     b.x += dir * push;
     // Pinned against a wall: the other fighter takes the whole push.
-    const lim = GAME.stageHalfWidth;
+    const lim = this.arenaHalfWidth;
     if (Math.abs(a.x) > lim) { b.x += a.x - Math.sign(a.x) * lim; a.x = Math.sign(a.x) * lim; }
     if (Math.abs(b.x) > lim) { a.x += b.x - Math.sign(b.x) * lim; b.x = Math.sign(b.x) * lim; }
   }

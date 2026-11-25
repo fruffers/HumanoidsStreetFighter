@@ -1,8 +1,8 @@
 import { useAmecaRoast, useServices } from '../services';
 
 /**
- * Switches Ameca's Roast Mode on/off: she stands still and attacks with sarcastic
- * speech bubbles that roast her opponent. Shown wherever Ameca can be picked.
+ * Switches Ameca's Roast Mode on/off: as well as fighting normally, she can fire
+ * sarcastic speech bubbles that roast her opponent (Super / Down + Super). Shown wherever Ameca can be picked.
  */
 export function RoastToggle({ hint = true }: { hint?: boolean }) {
   const { settings, audio } = useServices();
@@ -18,7 +18,7 @@ export function RoastToggle({ hint = true }: { hint?: boolean }) {
       }}
     >
       <span>🎤 ROAST MODE: <b>{on ? 'ON' : 'OFF'}</b></span>
-      {hint && <span className="roast-hint">{on ? 'Stands still · roasts for big damage' : 'Press Super or click to switch on'}</span>}
+      {hint && <span className="roast-hint">{on ? 'In a fight: Super = roast · Down + Super = big burn' : 'Press Super or click to switch on'}</span>}
     </button>
   );
 }
