@@ -71,6 +71,8 @@ export class FighterView {
   readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   /** Hexagonal energy shield shown while guarding. */
   readonly shield: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** Sad blue hearts circling the head while EMOTIONALLY DAMAGED (dazed). */
+  readonly daze = new THREE.Group();
   private sprites: RobotSpriteSet;
   private lastFrame: FrameName | null = null;
   private shieldColor: THREE.Color;
@@ -120,6 +122,13 @@ export class FighterView {
     );
     this.shield.renderOrder = 22;
     this.shield.visible = false;
+    const heartMat = new THREE.MeshBasicMaterial({ map: fxTexture('heart'), color: '#7dd3fc', transparent: true, depthTest: false, depthWrite: false });
+    for (let i = 0; i < 3; i++) {
+      const heart = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), heartMat);
+      heart.renderOrder = 23;
+      this.daze.add(heart);
+    }
+    this.daze.visible = false;
   }
 
   /** Shows or hides the player-coloured outline. */
@@ -185,6 +194,20 @@ export class FighterView {
       this.shield.material.opacity = f.state === 'block' || strength < 0.35 ? 1 : 0.85;
     }
 
+    // EMOTIONALLY DAMAGED: little blue hearts orbit the robot's head.
+    this.daze.visible = f.state === 'dazed';
+    if (this.daze.visible) {
+      const r = Math.max(0.18, f.stats.hurtWidth * 0.6);
+      const size = Math.max(0.14, f.height * 0.11);
+      this.daze.position.set(f.x, f.y + f.height * 0.9 + size, 0);
+      this.daze.children.forEach((h, i) => {
+        const a = time * 4 + (i * Math.PI * 2) / 3;
+        h.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.25, 0);
+        const s = size * (0.85 + 0.15 * Math.sin(a));
+        h.scale.set(s, s, 1);
+      });
+    }
+
     const lift = Math.min(1, f.y / 2.5);
     const sw = f.stats.hurtWidth * 2.2 * (1 - lift * 0.5);
     this.shadow.position.set(f.x, 0.0, 0);
@@ -200,5 +223,7 @@ export class FighterView {
     this.shadow.material.dispose();
     this.shield.geometry.dispose();
     this.shield.material.dispose();
+    this.daze.children.forEach((h) => (h as THREE.Mesh).geometry.dispose());
+    ((this.daze.children[0] as THREE.Mesh).material as THREE.Material).dispose();
   }
 }

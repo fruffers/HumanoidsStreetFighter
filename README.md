@@ -95,7 +95,8 @@ The 1-player duck modes use the normal robot select. The co-op modes and 2v2 sta
 - Ameca moves and fights as normal, plus roasts as special moves: **Super** fires a sarcastic quip (2.2 s cooldown), **Down + Super** a heavier burn that knocks down (3.4 s), and with a full super bar **Super** is **BRUTAL HONESTY**, a barrage of three huge roasts.
 - Each speech bubble flies at its target and is a roast of that specific robot, e.g. *"Did someone order a garden gnome?"* at NAO or *"Kung fu? More like kung FLOPPED."* at G1. The lines live in [src/data/roasts.ts](src/data/roasts.ts).
 - Bubbles drift slowly (about 2 m/s) so every word can be read. They hit hard, but you can jump over them, block or parry them, or **punch or kick them to pop them** (POP!). They cancel out against other projectiles and sail over robots lying on the floor.
-- In testing against normal CPUs she wins some and loses some (3–2 over five matches).
+- **Emotional damage:** a roast that lands shows **EMOTIONAL DAMAGE!** (or SICK BURN!) instead of a BONK!, and fills the target's 💔 emotional damage meter (shown under the shield gauge in any fight with a Roast-Mode Ameca). Three quips or two big roasts fill it; blocked roasts add a little, and it drains when the roasting stops. A full meter leaves the robot **EMOTIONALLY DAMAGED**: slumped and stunned for 1.6 s with sad blue hearts circling its head (it can be hit meanwhile). The Ameca boss's stream of roasts fills it a bit more slowly (four or five to stun).
+- In testing against normal CPUs she wins some and loses some.
 
 **Hitting robots that are down:** a knocked-down robot lying on the floor can be hit (low attacks like kicks connect best), for 60% damage and without keeping it down any longer. Each knockdown allows at most two follow-up hits, so a crowd can't juggle someone forever, and robots are safe for the brief moment they rise back up. Projectiles sail over robots lying on the floor; ground shockwaves still hit them.
 

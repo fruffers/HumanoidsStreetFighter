@@ -17,9 +17,20 @@ interface SideRefs {
   meterBox: HTMLDivElement | null;
   pips: HTMLElement | null;
   shield: HTMLDivElement | null;
+  emotion: HTMLDivElement | null;
 }
 
-const emptyRefs = (): SideRefs => ({ root: null, health: null, lag: null, meter: null, meterBox: null, pips: null, shield: null });
+const emptyRefs = (): SideRefs => ({ root: null, health: null, lag: null, meter: null, meterBox: null, pips: null, shield: null, emotion: null });
+
+/** Emotional damage meter (fights with a Roast-Mode Ameca): fills with roasts, full = stunned. */
+function EmotionBar({ refs }: { refs: SideRefs }) {
+  return (
+    <div className="emotion-bar" title="Emotional damage – full means stunned">
+      <span className="emotion-icon">💔</span>
+      <div className="emotion-frame"><div className="emotion-fill" ref={(el) => { refs.emotion = el; }} /></div>
+    </div>
+  );
+}
 
 /** Thin guard-shield gauge: drains as blocks wear the shield down, flashes when it breaks. */
 function ShieldBar({ refs }: { refs: SideRefs }) {
@@ -31,7 +42,7 @@ function ShieldBar({ refs }: { refs: SideRefs }) {
 }
 
 /** Big classic 1v1 health bar with its super meter in the bottom corner. */
-function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: SideRefs }) {
+function Side({ fighter, side, refs, showEmotion }: { fighter: Fighter; side: 0 | 1; refs: SideRefs; showEmotion: boolean }) {
   const c = fighter.colors;
   const r = fighter.robot;
   return (
@@ -45,6 +56,7 @@ function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
           <div className="health-shine" />
         </div>
         <ShieldBar refs={refs} />
+        {showEmotion && <EmotionBar refs={refs} />}
         <div className="hud-pips" ref={(el) => { refs.pips = el; }}>
           {Array.from({ length: GAME.roundsToWin }, (_, i) => <span key={i} className="pip-star">★</span>)}
         </div>
@@ -58,7 +70,7 @@ function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
 }
 
 /** Compact card for team / co-op fights: name, health and super meter together. */
-function Card({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: SideRefs }) {
+function Card({ fighter, side, refs, showEmotion }: { fighter: Fighter; side: 0 | 1; refs: SideRefs; showEmotion: boolean }) {
   const c = fighter.colors;
   const r = fighter.robot;
   return (
@@ -71,6 +83,7 @@ function Card({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
         </div>
         <ShieldBar refs={refs} />
+        {showEmotion && <EmotionBar refs={refs} />}
         <div className="card-meter" ref={(el) => { refs.meterBox = el; }}>
           <div className="card-meter-fill" ref={(el) => { refs.meter = el; }} />
         </div>
@@ -124,6 +137,10 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
           r.shield.classList.toggle('weak', f.shieldFraction < 0.35);
           r.shield.parentElement?.classList.toggle('broken', f.guardBroken);
         }
+        if (r.emotion) {
+          r.emotion.style.transform = `scaleX(${Math.max(0.001, f.emotionalFraction)})`;
+          r.emotion.parentElement?.parentElement?.classList.toggle('dazed', f.state === 'dazed');
+        }
       }
       const rules = s.rules;
       if (timer.current && rules.timer !== null) {
@@ -151,6 +168,8 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
   }));
 
   const fighters = shown.current;
+  // The emotional damage meter only matters when a Roast-Mode Ameca is fighting.
+  const showEmotion = sim.fighters.some((f) => f.roast);
   const coop = sim.rules.timer === null;
 
   // Classic 1v1.
@@ -158,9 +177,9 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
     const [a, b] = fighters;
     return (
       <div className="hud">
-        <Side fighter={a} side={0} refs={refs.current.get(a.slot)!} />
+        <Side fighter={a} side={0} refs={refs.current.get(a.slot)!} showEmotion={showEmotion} />
         <div className="hud-timer"><div ref={timer}>{GAME.roundTime}</div></div>
-        <Side fighter={b} side={1} refs={refs.current.get(b.slot)!} />
+        <Side fighter={b} side={1} refs={refs.current.get(b.slot)!} showEmotion={showEmotion} />
       </div>
     );
   }
@@ -176,7 +195,7 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
           </span>
         </div>
       )}
-      {team(t).map((f) => <Card key={f.slot} fighter={f} side={side} refs={refs.current.get(f.slot)!} />)}
+      {team(t).map((f) => <Card key={f.slot} fighter={f} side={side} refs={refs.current.get(f.slot)!} showEmotion={showEmotion} />)}
     </div>
   );
 

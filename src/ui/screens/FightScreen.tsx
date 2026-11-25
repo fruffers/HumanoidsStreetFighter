@@ -69,7 +69,8 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
         // Kombo names go big in the middle; hit counters sit on the attacker's side; impacts pop at the hit.
         const pos = kind === 'kombo' ? { x: w / 2, y: h * 0.3, rot: -4 }
           : kind.startsWith('combo') ? { x: kind === 'combo0' ? w * 0.16 : w * 0.84, y: h * 0.32, rot: kind === 'combo0' ? -6 : 6 }
-          : { x: p.x + randRange(-20, 20), y: p.y + randRange(-30, 10), rot: randRange(-16, 16) };
+          // Keep words near the action but never hanging off the edge of the screen.
+          : { x: Math.min(w * 0.8, Math.max(w * 0.2, p.x + randRange(-20, 20))), y: Math.max(h * 0.22, p.y + randRange(-30, 10)), rot: randRange(-16, 16) };
         const label: Label = { id: nextId++, text, color, x: pos.x, y: pos.y, rot: pos.rot, size, kind };
         // Only one hit counter / kombo banner at a time per slot.
         const unique = kind === 'kombo' || kind.startsWith('combo');
@@ -80,7 +81,9 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
       cleanups.push(
         ev.on('hit', (h) => {
           const w = comicWord(h.blocked ? 'block' : h.impact);
-          addLabel(w.text, w.color, h.x, h.y + 0.25, h.blocked ? 0.7 : h.heavy ? 1.35 : 1, h.blocked ? 'block' : 'hit');
+          // EMOTIONAL DAMAGE! is a long phrase, so it's drawn smaller than a BONK!.
+          const size = h.blocked ? 0.7 : h.impact === 'emotional' ? 0.62 : h.heavy ? 1.35 : 1;
+          addLabel(w.text, w.color, h.x, h.y + 0.25, size, h.blocked ? 'block' : 'hit');
           if (h.heavy && !h.blocked) setFlash((f) => f + 1);
         }),
         ev.on('combo', (c) => addLabel(`${c.count} HITS!`, colorOf(c.attacker), c.x, c.y, 0.9, `combo${sideOf(c.attacker)}`)),
@@ -90,6 +93,10 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
         }),
         ev.on('counter', (c) => {
           addLabel('COUNTER!', colorOf(c.slot), c.x, c.y + 0.9, 1.45, 'counter');
+          setFlash((x) => x + 1);
+        }),
+        ev.on('heartbreak', (h) => {
+          addLabel('EMOTIONALLY DAMAGED!', '#7dd3fc', h.x, h.y + 1.1, 0.8, 'counter');
           setFlash((x) => x + 1);
         }),
         ev.on('pop', (p) => addLabel('POP!', '#ffe14d', p.x, p.y + 0.3, 1.1, 'hit')),

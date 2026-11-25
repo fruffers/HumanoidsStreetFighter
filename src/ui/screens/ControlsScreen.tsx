@@ -22,7 +22,7 @@ const TIPS = [
   'KOMBOS: press punch/kick 3 times quickly. Mix them up for named kombos like "ONE-TWO-BOOT" – the finisher does bonus damage!',
   'BLOCK: hold Block to raise a shield, or just hold back. With the shield up you can still walk (a little slower) and jump – it stays up in the air too. Blocking still fills your super bar. Each blocked hit wears the shield down (watch the thin bar under your health) – it recharges super fast, but a long flurry turns it orange, makes it blink and then GUARD BREAK! Tougher robots have stronger shields.',
   'KNOCKED DOWN? You can still be hit while lying on the floor (up to two follow-ups per knockdown, at reduced damage) – but you are safe while rising back up.',
-  'SPEECH BUBBLES: punch or kick Ameca’s roasts to pop them out of the air!',
+  'SPEECH BUBBLES: punch or kick Ameca’s roasts to pop them out of the air! Every roast that lands does EMOTIONAL DAMAGE and fills your 💔 meter – fill it and you are EMOTIONALLY DAMAGED, stunned for a moment. It drains again if you stop getting roasted.',
   'COUNTER (PARRY): press Block at the exact moment an enemy’s blow is about to land. You parry it and hit back with a big knockdown – even the giant boss flinches. Holding Block from earlier just blocks; one clean press, no mashing!',
   'AMECA’S ROAST MODE: switch it on with Super (or click) when Ameca is picked. She moves and fights as normal, plus: Super = sarcastic roast, Down + Super = heavy burn (knockdown), full super bar = BRUTAL HONESTY barrage. Each slow speech bubble roasts the robot it’s aimed at and hits hard: jump over it, block it or parry it.',
   'AMECA ROAST BOSS: in Phase 1 she stands her ground and roasts you – then she gets back up, stops talking and fights for real in Phase 2.',

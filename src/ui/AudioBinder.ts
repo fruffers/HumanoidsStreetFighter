@@ -8,6 +8,8 @@ export function bindFightAudio(sim: FightSimulation, audio: AudioService): () =>
     sim.events.on('music', ({ song }) => audio.music.play(song)),
     // Ameca's roasts come with a sarcastic "uh-HUH?".
     sim.events.on('roast', ({ slot }) => audio.voice.sass(sim.fighters[slot].robot.voice)),
+    // ...and the robot it broke answers with a sad little beep.
+    sim.events.on('heartbreak', ({ slot }) => audio.voice.sad(sim.fighters[slot].robot.voice)),
   ];
   return () => offs.forEach((off) => off());
 }

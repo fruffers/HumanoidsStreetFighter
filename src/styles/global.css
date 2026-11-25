@@ -559,3 +559,16 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 /* Nine modes: three columns keeps the title menu to three rows above the line-up. */
 .title-screen .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(96vw, 1120px); }
 .title-screen .menu-item { font-size: clamp(13px, 1.2vw, 18px); white-space: nowrap; }
+
+/* Emotional damage meter (fights with a Roast-Mode Ameca). */
+.emotion-bar { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+.hud-side-1 .emotion-bar, .hud-card-1 .emotion-bar { flex-direction: row-reverse; }
+.emotion-icon { font-size: 13px; line-height: 1; filter: drop-shadow(1px 1px 0 var(--ink)); }
+.emotion-frame { position: relative; flex: 1; height: 7px; border: 2px solid var(--ink); border-radius: 5px; background: #2b1d55; overflow: hidden; }
+.emotion-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0.001); will-change: transform; background: linear-gradient(90deg, #c4a6ff, #7dd3fc); }
+.hud-side-1 .emotion-fill, .hud-card-1 .emotion-fill { transform-origin: right center; }
+.emotion-bar.dazed .emotion-frame { box-shadow: 0 0 10px #7dd3fc; animation: danger 0.3s infinite alternate; }
+.emotion-frame { height: 10px; background: #3b2a5e; box-shadow: 0 2px 0 var(--ink); }
+.emotion-fill { background: linear-gradient(90deg, #ff9fd0, #c4a6ff 50%, #7dd3fc); }
+.hud-side-1 .emotion-fill, .hud-card-1 .emotion-fill { background: linear-gradient(270deg, #ff9fd0, #c4a6ff 50%, #7dd3fc); }
+.emotion-icon { font-size: 15px; }

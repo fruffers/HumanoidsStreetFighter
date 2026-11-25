@@ -101,13 +101,13 @@ export class FightRenderer {
     const twin = f.label === 'DUCK' ? 0 : this.fighters.filter((v) => v.fighter.robot.id === f.robot.id && v.fighter.label !== 'DUCK').length;
     const view = new FighterView(f, textures, this.tint, twin, this.outlines);
     this.fighters[slot] = view;
-    this.scene.add(view.shadow, view.mesh, view.shield);
+    this.scene.add(view.shadow, view.mesh, view.shield, view.daze);
   }
 
   private removeView(slot: number) {
     const view = this.fighters[slot];
     if (!view) return;
-    this.scene.remove(view.shadow, view.mesh, view.shield);
+    this.scene.remove(view.shadow, view.mesh, view.shield, view.daze);
     view.dispose();
     delete this.fighters[slot];
   }
@@ -131,6 +131,7 @@ export class FightRenderer {
         fx.hitSpark(c.x, c.y, true, color(c.slot));
         fx.koBurst(c.x, c.y);
       }),
+      ev.on('heartbreak', (h) => fx.hitSpark(h.x, h.y, true, '#7dd3fc')),
       ev.on('pop', (p) => {
         fx.hitSpark(p.x, p.y, true, '#ffffff');
         fx.blockSpark(p.x, p.y);

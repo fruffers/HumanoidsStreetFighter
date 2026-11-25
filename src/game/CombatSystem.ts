@@ -85,7 +85,8 @@ export class CombatSystem {
     defender.addMeter(damage * 0.07);
     const heavy = hit.knockdown || hit.impact === 'heavy' || hit.impact === 'super';
     this.pendingHitstop = Math.max(this.pendingHitstop, heavy ? GAME.hitstopHeavy : GAME.hitstopLight);
-    this.events.emit('hit', { attacker: attacker.slot, defender: defender.slot, x: hit.x, y: hit.y, damage, impact: hit.impact, blocked: false, heavy });
+    // A roast landing shows as EMOTIONAL DAMAGE! rather than a bruise.
+    this.events.emit('hit', { attacker: attacker.slot, defender: defender.slot, x: hit.x, y: hit.y, damage, impact: hit.emotional ? 'emotional' : hit.impact, blocked: false, heavy });
     this.events.emit('sfx', { name: hit.isSuper && hit.knockdown ? 'superRelease' : heavy ? 'heavy' : hit.impact === 'kick' ? 'kick' : 'punch' });
     if (heavy) this.events.emit('shake', { amount: hit.isSuper ? 0.3 : 0.16 });
     if (defender.comboCount >= 2) {
@@ -201,10 +202,14 @@ export class CombatSystem {
         h.struck.add(target.slot);
         if (!h.pierces) h.alive = false;
         const c = centre(hb, hurt);
-        this.strike(owner, target, {
+        const result = this.strike(owner, target, {
           damage: h.damage, hitstun: h.hitstun ?? 0.6, blockstun: 0.3, knockback: h.knockdown === false ? 1.6 : 3.6, knockdown: h.knockdown ?? true,
-          impact: h.isSuper === false ? 'heavy' : 'super', x: c.x, y: c.y, isSuper: h.isSuper ?? true,
+          impact: h.isSuper === false ? 'heavy' : 'super', x: c.x, y: c.y, isSuper: h.isSuper ?? true, emotional: !!h.emotionalDamage,
         }, h.x - h.dir * 0.5);
+        // Roasts hurt feelings – even blocked ones a little. A full meter: EMOTIONALLY DAMAGED.
+        if (h.emotionalDamage && target.addEmotionalDamage(result === 'blocked' ? 8 : h.emotionalDamage)) {
+          this.events.emit('heartbreak', { slot: target.slot, x: target.x, y: target.y + target.height + 0.3 });
+        }
       }
     }
   }

@@ -9,6 +9,8 @@ import type { SuperMove } from './supers';
 export const ROAST_DAMAGE: Record<RoastSize, number> = { quip: 65, burn: 100, ultimate: 110 };
 /** Seconds before the same kind of roast can be said again. */
 const COOLDOWN: Record<'quip' | 'burn', number> = { quip: 2.2, burn: 3.4 };
+/** The boss fires a stream of roasts, so each one hurts feelings a little less (4–5 to stun). */
+const ROOTED_EMOTIONAL = 0.7;
 /** She can punch and kick too, so her roasts hit softer than the stand-still boss's. */
 const MOBILE_DAMAGE = 0.7;
 /** Standing her ground (the boss), roasting is all she does – so a little faster. */
@@ -83,7 +85,7 @@ export class RoastStyle {
     const mouthY = f.y + f.height * 0.82;
     const tx = target ? target.x : mouthX + f.facing * 6;
     const ty = target ? target.y + target.height * 0.55 : mouthY;
-    world.spawn(new RoastBubble(f.slot, f.team, mouthX, mouthY, tx, ty, ROAST_DAMAGE[size] * f.stats.damageMult * (this.rooted ? 1 : MOBILE_DAMAGE), text, size, f.robot.accent));
+    world.spawn(new RoastBubble(f.slot, f.team, mouthX, mouthY, tx, ty, ROAST_DAMAGE[size] * f.stats.damageMult * (this.rooted ? 1 : MOBILE_DAMAGE), text, size, f.robot.accent, this.rooted ? ROOTED_EMOTIONAL : 1));
     world.events.emit('roast', { slot: f.slot, text, size });
     world.events.emit('sfx', { name: size === 'quip' ? 'whoosh' : 'projectile' });
   }

@@ -11,6 +11,8 @@ export interface GameEvents {
   kombo: { attacker: PlayerSlot; name: string; x: number; y: number };
   /** A perfectly timed counterattack. */
   counter: { slot: PlayerSlot; x: number; y: number };
+  /** Too many roasts: this robot is EMOTIONALLY DAMAGED (stunned). */
+  heartbreak: { slot: PlayerSlot; x: number; y: number };
   /** A speech bubble was punched out of the air. */
   pop: { slot: PlayerSlot; x: number; y: number };
   /** Ameca (Roast Mode) said something mean. */

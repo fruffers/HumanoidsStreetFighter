@@ -13,7 +13,9 @@ import type { SuperMove } from './supers';
 
 export type FighterState =
   | 'intro' | 'idle' | 'walk' | 'sprint' | 'crouch' | 'guard' | 'air' | 'land' | 'attack'
-  | 'block' | 'hitstun' | 'knockdown' | 'getup' | 'super' | 'win' | 'ko';
+  | 'block' | 'hitstun' | 'knockdown' | 'getup' | 'super' | 'win' | 'ko'
+  /** Emotionally damaged by too many roasts: slumped and stunned for a moment. */
+  | 'dazed';
 
 /** Kombo strings: each press of punch/kick advances one step; the 3rd step is the finisher. */
 const CHAINS: Record<'punch' | 'kick', [MoveId, MoveId, MoveId]> = {
@@ -34,6 +36,14 @@ const SHIELD_REGEN_DELAY = 0.5;
 const SHIELD_REGEN_RATE = 5;
 /** In low gravity, jumps go at most this many times higher than normal. */
 const LOW_GRAVITY_MAX_HEIGHT = 2.6;
+/** Emotional damage (Ameca's roasts): a full meter is this much... */
+export const EMOTIONAL_MAX = 100;
+/** ...it starts draining this long after the last roast... */
+const EMOTIONAL_RECOVER_DELAY = 2.5;
+/** ...at this much per second. */
+const EMOTIONAL_RECOVER_RATE = 12;
+/** How long an emotionally damaged robot is stunned. */
+const DAZE_TIME = 1.6;
 /** Walking behind a raised shield is a bit slower than a normal walk. */
 const GUARD_WALK = 0.6;
 /** A knocked-down robot can take this many follow-up hits before it's safe until it gets up. */
@@ -63,6 +73,8 @@ export interface HitSpec {
   isSuper?: boolean;
   /** Makes even an armoured boss flinch (counterattacks). */
   staggers?: boolean;
+  /** A roast: hurts feelings as well as the body (Ameca's speech bubbles). */
+  emotional?: boolean;
 }
 
 const NEUTRAL: ReadonlySet<FighterState> = new Set(['idle', 'walk', 'sprint', 'crouch', 'land']);
@@ -143,6 +155,11 @@ export class Fighter {
   private downedHits = 0;
   /** Holding the shield up while jumping. */
   private airGuard = false;
+  /** Emotional damage from Ameca's roasts (0..EMOTIONAL_MAX); full = stunned. */
+  emotional = 0;
+  private lastEmotional = -10;
+  /** Meter filled while knocked down: be stunned once back on its feet. */
+  private dazePending = false;
   /** Roast Mode behaviour (null when fighting normally). */
   roast: RoastStyle | null = null;
 
@@ -241,6 +258,32 @@ export class Fighter {
     this.invulnerable = 1.5;
   }
 
+  get emotionalFraction(): number {
+    return clamp(this.emotional / EMOTIONAL_MAX, 0, 1);
+  }
+
+  /**
+   * Hurt feelings from a roast. Returns true when the meter fills up and the robot is
+   * left EMOTIONALLY DAMAGED (stunned now, or as soon as it gets back up).
+   */
+  addEmotionalDamage(amount: number): boolean {
+    if (this.health <= 0 || this.state === 'dazed') return false;
+    this.lastEmotional = this.clock;
+    this.emotional = Math.min(EMOTIONAL_MAX, this.emotional + amount);
+    if (this.emotional < EMOTIONAL_MAX) return false;
+    if (this.state === 'knockdown' || this.state === 'getup' || !this.grounded) this.dazePending = true;
+    else this.startDaze();
+    return true;
+  }
+
+  private startDaze() {
+    this.dazePending = false;
+    this.activeSuper = null;
+    this.setState('dazed');
+    this.stunTime = DAZE_TIME;
+    this.vx = 0;
+  }
+
   /** After a GUARD BREAK: reeling, wide open. */
   guardCrushed(): void {
     if (this.state === 'hitstun') this.stunTime = Math.max(this.stunTime, 1.0);
@@ -314,6 +357,8 @@ export class Fighter {
     this.invulnerable = 0;
     this.flash = 0;
     this.shield = this.stats.shieldHits;
+    this.emotional = 0;
+    this.dazePending = false;
     this.guardBrokenFor = 0;
     this.counterCooldown = 0;
     this.setState('intro');
@@ -377,6 +422,9 @@ export class Fighter {
     this.flash = Math.max(0, this.flash - dt * 5);
     this.clock += dt;
     this.counterCooldown = Math.max(0, this.counterCooldown - dt);
+    if (this.emotional > 0 && this.state !== 'dazed' && this.clock - this.lastEmotional > EMOTIONAL_RECOVER_DELAY) {
+      this.emotional = Math.max(0, this.emotional - EMOTIONAL_RECOVER_RATE * dt);
+    }
     // A fresh press of Block (not holding it) can parry: see canCounter.
     if (intent.block && !this.blockHeld) {
       this.prevBlockPress = this.lastBlockPress;
@@ -445,6 +493,17 @@ export class Fighter {
           this.setState('idle');
         }
         break;
+      case 'dazed':
+        // Slumped, feelings hurt: can't act (but can be hit) until it pulls itself together.
+        this.facePlayer(opponent);
+        this.applyFriction(dt, 9);
+        if (!this.grounded) this.applyGravity(dt, world);
+        this.stunTime -= dt;
+        if (this.stunTime <= 0) {
+          this.emotional = 0;
+          this.setState('idle');
+        }
+        break;
       case 'knockdown':
       case 'ko':
         this.updateKnockdown(dt, world);
@@ -453,8 +512,12 @@ export class Fighter {
         this.facePlayer(opponent);
         this.vx = 0;
         if (this.stateTime > 0.3) {
-          this.invulnerable = 0.25;
-          this.setState('idle');
+          // Feelings caught up with it while it was down.
+          if (this.dazePending) this.startDaze();
+          else {
+            this.invulnerable = 0.25;
+            this.setState('idle');
+          }
         }
         break;
       case 'super':
@@ -823,6 +886,7 @@ export class Fighter {
       case 'block':
         return 'block';
       case 'hitstun':
+      case 'dazed':
         return 'land';
       case 'knockdown':
       case 'ko':

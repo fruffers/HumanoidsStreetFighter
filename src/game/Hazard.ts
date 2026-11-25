@@ -30,6 +30,8 @@ export interface Hazard {
   readonly speed: number;
   /** Can be popped with a punch or kick (Ameca's speech bubbles). */
   readonly poppable?: boolean;
+  /** Hurts feelings too: fills the target's emotional damage meter by this much. */
+  readonly emotionalDamage?: number;
   age: number;
   update(dt: number): void;
   hitbox(): Box;
@@ -95,6 +97,9 @@ export class Shockwave implements Hazard {
 /** How big a roast is: a quick quip, a proper burn, or part of the super barrage. */
 export type RoastSize = 'quip' | 'burn' | 'ultimate';
 
+/** How much each size of roast fills the emotional damage meter (100 = stunned). */
+const ROAST_EMOTIONAL: Record<RoastSize, number> = { quip: 34, burn: 45, ultimate: 40 };
+
 const ROAST_SPEC: Record<RoastSize, { speed: number; w: number; h: number; knockdown: boolean; isSuper: boolean }> = {
   // Slow enough to read every word as it drifts across the stage.
   quip: { speed: 2.2, w: 1.5, h: 0.72, knockdown: false, isSuper: false },
@@ -112,6 +117,7 @@ export class RoastBubble implements Hazard {
   readonly hitsAirborne = true;
   readonly pierces = false;
   readonly poppable = true;
+  readonly emotionalDamage: number;
   readonly struck = new Set<PlayerSlot>();
   readonly knockdown: boolean;
   readonly isSuper: boolean;
@@ -138,6 +144,8 @@ export class RoastBubble implements Hazard {
     readonly text: string,
     readonly size: RoastSize,
     readonly color: string,
+    /** Scales how much it fills the emotional damage meter. */
+    emotionalScale = 1,
   ) {
     const spec = ROAST_SPEC[size];
     this.width = spec.w;
@@ -149,6 +157,7 @@ export class RoastBubble implements Hazard {
     // Always travel mostly sideways, so a bubble can be jumped over or ducked.
     const flight = Math.max(0.35, Math.abs(dx) / spec.speed);
     this.speed = spec.speed;
+    this.emotionalDamage = ROAST_EMOTIONAL[size] * emotionalScale;
     this.vx = this.dir * spec.speed;
     this.vy = (targetY - y) / flight;
   }
