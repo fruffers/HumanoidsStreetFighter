@@ -99,6 +99,8 @@ The 1-player duck modes use the normal robot select. The co-op modes and 2v2 sta
 
 **Hitting robots that are down:** a knocked-down robot lying on the floor can be hit (low attacks like kicks connect best), for 60% damage and without keeping it down any longer. Each knockdown allows at most two follow-up hits, so a crowd can't juggle someone forever, and robots are safe for the brief moment they rise back up. Projectiles sail over robots lying on the floor; ground shockwaves still hit them.
 
+**Blocking on the move:** hold Block to raise the shield. You can still walk (at 60% speed, with the walking poses) and jump or double jump; the shield stays up in the air, so you can block jump-ins and projectiles mid-air. Attacking drops the guard.
+
 **Shield wear:** every blocked hit wears down the guard shield.
 - A normal hit costs 1, a heavy hit or kombo finisher 1.5, and a super 2.5.
 - The shield shrinks and turns orange as it weakens, then blinks white near breaking point. A thin gauge under each health bar shows how much is left.

@@ -34,6 +34,8 @@ const SHIELD_REGEN_DELAY = 0.5;
 const SHIELD_REGEN_RATE = 5;
 /** In low gravity, jumps go at most this many times higher than normal. */
 const LOW_GRAVITY_MAX_HEIGHT = 2.6;
+/** Walking behind a raised shield is a bit slower than a normal walk. */
+const GUARD_WALK = 0.6;
 /** A knocked-down robot can take this many follow-up hits before it's safe until it gets up. */
 const MAX_DOWNED_HITS = 2;
 /** After a GUARD BREAK the robot can't block for this long. */
@@ -139,6 +141,8 @@ export class Fighter {
   private counterCooldown = 0;
   /** Follow-up hits taken during the current knockdown. */
   private downedHits = 0;
+  /** Holding the shield up while jumping. */
+  private airGuard = false;
   /** Roast Mode behaviour (null when fighting normally). */
   roast: RoastStyle | null = null;
 
@@ -200,7 +204,7 @@ export class Fighter {
 
   /** True while the guard is up (used for the shield visual). */
   get isGuarding(): boolean {
-    return this.state === 'guard' || this.state === 'block';
+    return this.state === 'guard' || this.state === 'block' || (this.state === 'air' && this.airGuard);
   }
 
   get shieldFraction(): number {
@@ -407,9 +411,14 @@ export class Fighter {
         break;
       case 'guard':
         this.facePlayer(opponent);
-        this.applyFriction(dt, 20);
+        // Jump (keeping the shield up if Block is still held) or attack out of the guard.
         if (this.tryActions(intent, world)) break;
-        if (!intent.block || this.guardBroken) this.setState('idle');
+        if (!intent.block || this.guardBroken) {
+          this.setState('idle');
+          break;
+        }
+        // Step forwards or backwards behind the shield.
+        this.vx = intent.dir * this.stats.walkSpeed * GUARD_WALK;
         break;
       case 'land':
         this.facePlayer(opponent);
@@ -578,6 +587,8 @@ export class Fighter {
 
   private updateAir(dt: number, intent: FighterIntent, world: FighterWorld) {
     this.applyGravity(dt, world);
+    // Holding Block in the air keeps the shield up (until an air attack).
+    this.airGuard = intent.block && !this.guardBroken;
     if (intent.jump && !this.usedDoubleJump && this.stateTime > 0.08) {
       this.jump(intent, world, true);
     } else if (intent.super && this.meter >= GAME.maxMeter) {
@@ -806,6 +817,9 @@ export class Fighter {
       case 'attack':
         return this.move?.frame ?? 'idle1';
       case 'guard':
+        // Walking behind the shield uses the walking poses (in step with the ground).
+        if (Math.abs(this.vx) > 0.05) return Math.floor(t / this.stepPeriod(0.34, 0.12, 0.34)) % 2 === 0 ? 'walk1' : 'walk2';
+        return 'block';
       case 'block':
         return 'block';
       case 'hitstun':

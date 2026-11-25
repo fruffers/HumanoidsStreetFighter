@@ -43,12 +43,14 @@ export class CombatSystem {
   constructor(private events: EventBus<GameEvents>) {}
 
   private canBlock(defender: Fighter, attackerX: number): boolean {
-    if (!defender.grounded || defender.guardBroken) return false;
+    if (defender.guardBroken) return false;
+    // Guard button held (on the ground, walking or in the air) or already in block-stun.
+    if (defender.isGuarding) return true;
+    if (!defender.grounded) return false;
+    // ...or simply holding away from the attacker.
     const awayDir = Math.sign(defender.x - attackerX) || -defender.facing;
     const intent = defender.lastIntent;
     const holdingAway = !!intent && intent.dir === awayDir;
-    // Guard button held, already in block-stun, or simply holding away from the attacker.
-    if (defender.state === 'guard' || defender.state === 'block') return true;
     return holdingAway && defender.isNeutral;
   }
 

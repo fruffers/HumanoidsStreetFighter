@@ -192,7 +192,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Press Block right as a hit lands = COUNTER (parry) · Blocking wears your shield down – too many hits and it breaks!</div>
+            <div className="pause-hint">Hold Block (or back) to guard – you can walk and jump with the shield up · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Press Block right as a hit lands = COUNTER (parry) · Blocking wears your shield down – too many hits and it breaks!</div>
           </div>
         </div>
       )}
