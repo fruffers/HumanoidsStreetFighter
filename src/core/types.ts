@@ -7,11 +7,14 @@ export type FrameName = (typeof FRAME_NAMES)[number];
 
 /** Index of a fighter in the match (0..n-1). In 1v1 modes it equals the player number. */
 export type PlayerSlot = number;
-export type GameMode = 'versus' | 'cpu' | 'teams' | 'waves' | 'boss';
+export type GameMode = 'versus' | 'cpu' | 'teams' | 'waves' | 'boss' | 'ameca';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 /** Modes with more than two fighters, set up through the join lobby. */
 export const isMultiMode = (mode: GameMode) => mode === 'teams' || mode === 'waves' || mode === 'boss';
+
+/** Everyone (team 0) against the game's enemies: duck waves, the giant duck, or the Ameca boss. */
+export const isCoopMode = (mode: GameMode) => mode === 'waves' || mode === 'boss' || mode === 'ameca';
 
 export interface Vec2 { x: number; y: number }
 
@@ -63,4 +66,6 @@ export interface MatchSetup {
   seats?: SeatSetup[];
   /** Duck waves / boss played by one player (no join lobby). */
   solo?: boolean;
+  /** Ameca fights in Roast Mode (stands still, attacks with sarcastic speech bubbles). */
+  amecaRoast?: boolean;
 }

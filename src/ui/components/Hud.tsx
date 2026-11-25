@@ -38,7 +38,7 @@ function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
     <div className={`hud-side hud-side-${side}`} style={{ ['--pc' as string]: c.main, ['--pg' as string]: c.glow }}>
       <div className="hud-portrait"><Portrait robotId={r.id} size={64} faceLeft={side === 1} /></div>
       <div className="hud-bars">
-        <div className="hud-name"><span className="hud-player">{fighter.label}</span> {r.name}</div>
+        <div className="hud-name"><span className="hud-player">{fighter.label}</span> {r.name}{fighter.roast ? ' 🎤' : ''}</div>
         <div className="health-frame">
           <div className="health-lag" ref={(el) => { refs.lag = el; }} />
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
@@ -50,7 +50,7 @@ function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
         </div>
       </div>
       <div className="super-box" ref={(el) => { refs.meterBox = el; }}>
-        <div className="super-label">SUPER · {r.superName}</div>
+        <div className="super-label">SUPER · {fighter.roast ? 'Brutal Honesty' : r.superName}</div>
         <div className="super-frame"><div className="super-fill" ref={(el) => { refs.meter = el; }} /></div>
       </div>
     </div>
@@ -65,7 +65,7 @@ function Card({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
     <div className={`hud-card hud-card-${side}`} ref={(el) => { refs.root = el; }} style={{ ['--pc' as string]: c.main, ['--pg' as string]: c.glow }}>
       <div className="hud-card-portrait"><Portrait robotId={r.id} size={44} faceLeft={side === 1} /></div>
       <div className="hud-card-bars">
-        <div className="hud-card-name"><span className="hud-player">{fighter.label}</span> {r.name}</div>
+        <div className="hud-card-name"><span className="hud-player">{fighter.label}</span> {r.name}{fighter.roast ? ' 🎤' : ''}</div>
         <div className="health-frame small">
           <div className="health-lag" ref={(el) => { refs.lag = el; }} />
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
@@ -94,6 +94,7 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
   const bossFill = useRef<HTMLDivElement | null>(null);
   const bossLag = useRef<HTMLDivElement | null>(null);
   const bossLagValue = useRef(1);
+  const bossName = useRef<HTMLDivElement | null>(null);
 
   const setBar = (fill: HTMLDivElement | null, lagEl: HTMLDivElement | null, hp: number, lagValue: number) => {
     if (fill) {
@@ -139,6 +140,8 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
       if (bossBox.current) {
         bossBox.current.classList.toggle('show', !!boss);
         if (boss) {
+          const title = rules.bossTitle ?? boss.robot.name.toUpperCase();
+          if (bossName.current && bossName.current.textContent !== title) bossName.current.textContent = title;
           const hp = boss.healthFraction;
           bossLagValue.current = stepLag(bossLagValue.current, hp, dt);
           setBar(bossFill.current, bossLag.current, hp, bossLagValue.current);
@@ -188,7 +191,7 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
       {coop ? <div /> : column(1, 1)}
       {coop && (
         <div className="boss-bar" ref={bossBox}>
-          <div className="boss-name">🦆 GIANT MICRODUCK</div>
+          <div className="boss-name" ref={bossName} />
           <div className="health-frame boss">
             <div className="health-lag" ref={bossLag} />
             <div className="health-fill" ref={bossFill} />

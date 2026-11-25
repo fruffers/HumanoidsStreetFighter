@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-13 real-world humanoid robots fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. You can play 1 player vs CPU or 2 players on one screen, using keyboard and/or gamepads.
+15 real-world humanoid robots (plus Microduck, a tiny robot duck) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, or the two-phase Ameca Roast Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -81,6 +81,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 | **Duck Waves · Co-op** | 1–4 | Everyone on one team against three waves of Microducks, then the **GIANT MICRODUCK** boss. Downed robots reboot between waves at 40% health. |
 | **Duck Boss · 1 Player** | 1 | Straight into the boss battle against the GIANT MICRODUCK, on your own. |
 | **Duck Boss · Co-op** | 1–4 | The boss battle with friends and/or CPU buddies. |
+| **Ameca Roast Boss** | 1 | A two-phase boss fight against Ameca. **Phase 1 – The Roast:** she stands her ground in Roast Mode, firing sarcastic speech bubbles and BRUTAL HONESTY barrages. **Phase 2 – No More Talking:** when her first health bar is gone she gets back up with a fresh one, stops talking and fights for real – moving, kombos and supers – to her own epic theme. Heroes get a 35% health top-up between phases. |
 
 The 1-player duck modes use the normal robot select. The co-op modes and 2v2 start in a **join lobby**:
 - Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
@@ -88,7 +89,13 @@ The 1-player duck modes use the normal robot select. The co-op modes and 2v2 sta
 - When everyone is ready, a short countdown starts the match.
 - In the co-op modes, **Super** adds a CPU buddy and **Block** removes one (there are also on-screen buttons).
 
-**Counterattacks:** tap Punch or Kick just as an enemy's blow is about to land (within about a fifth of a second, after they started swinging). You dodge it and strike straight back with a knockdown finisher worth 1.5× a normal one, shown with a **COUNTER!** banner. Counters also make the armoured boss flinch. Mashing doesn't work: it has to be a single clean tap, and you can counter at most once a second. CPUs counter now and then, more often on Hard.
+**Counterattacks (parry):** press **Block** at the exact moment an enemy's blow is about to land (within 0.15 s, after they started swinging). You parry it and strike straight back with a knockdown finisher worth 1.5× a normal one, shown with a **COUNTER!** banner: an uppercut for powerful robots, a spinning kick for nimble ones. Counters also make the armoured bosses flinch. Holding Block from earlier is just a normal block. Mashing doesn't work: it has to be a single fresh press, you can counter at most once a second, and not while your guard is broken. CPUs parry now and then, more often on Hard.
+
+**Ameca's Roast Mode** (optional, off by default): switch it on with the **ROAST MODE** button under Ameca on the character select (or press **Super** while she's showing), or on her seat card in a lobby. It's remembered in the browser and applies to every Ameca, yours or a CPU's.
+- Ameca stands still and fights with words: **Punch** fires a quick sarcastic quip (1.3 s cooldown), **Kick** a slower, heavier burn that knocks down (2.2 s), and **Super** is **BRUTAL HONESTY**, a barrage of three huge roasts.
+- Each speech bubble flies at its target and is a roast of that specific robot, e.g. *"Did someone order a garden gnome?"* at NAO or *"Kung fu? More like kung FLOPPED."* at G1. The lines live in [src/data/roasts.ts](src/data/roasts.ts).
+- Bubbles hit hard but can be jumped over, blocked or parried, and they cancel out against other projectiles. Ameca can still block and parry, but never walks or jumps.
+- In testing against normal CPUs she wins some and loses some: tiny robots are harder to hit.
 
 **Shield wear:** every blocked hit wears down the guard shield.
 - A normal hit costs 1, a heavy hit or kombo finisher 1.5, and a super 2.5.
@@ -164,7 +171,7 @@ The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each
 | The Old Mill | OldMill | Victorian brick mill at sunset |
 | Wantage Riverside | CyberPunkRiver | Glowing river walk |
 | Uffington White Horse | UffingdonWhiteHorse | The ancient chalk horse on White Horse Hill at sunset |
-| The Moon | Moon | Lunar outpost L-01, **low gravity** |
+| The Moon | Moon | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |
 
 To add or swap a stage:
 
@@ -229,7 +236,7 @@ At runtime every robot is scaled so its standing idle pose equals its real heigh
 ### Dev helpers (dev server only)
 
 - `/?quick=1&mode=versus&p1=nao&p2=ameca&stage=moon&cpu=hard` jumps straight into a fight.
-- `/?quick=1&mode=waves|boss&solo=1&p1=h1` starts a single-player duck mode.
+- `/?quick=1&mode=waves|boss|ameca&solo=1&p1=h1` starts a single-player duck or Ameca boss mode. Add `&roast=1` to force Ameca's Roast Mode on.
 - `/?quick=1&mode=teams|waves|boss&seats=h1,g1,nao,atlas&humans=1` starts a multi-fighter match. The first `humans` seats use the WASD keyboard and then the arrow keys; the rest are CPUs.
 - Add `&screen=lobby|vs|result&winner=0` to open that screen instead of the fight.
 - `window.__sim`, `window.__services` and `window.__renderer` are exposed for console tinkering.

@@ -94,7 +94,8 @@ export const STAGES: StageDefinition[] = [
     groundY: 0.84,
     fighterTint: [0.96, 0.97, 1.08],
     backdropBrightness: 0.92,
-    gravityScale: 0.42,
+    // Very low gravity: huge, slow, floaty jumps (see Fighter.jump for the height cap).
+    gravityScale: 0.28,
     musicId: 'moon',
     badge: 'LOW GRAVITY!',
   },

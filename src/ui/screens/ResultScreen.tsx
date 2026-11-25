@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ENEMY_COLORS, PLAYER_COLORS, TEAMS, type MatchSetup } from '../../core/types';
+import { ENEMY_COLORS, PLAYER_COLORS, TEAMS, isCoopMode, type MatchSetup } from '../../core/types';
 import { pick } from '../../core/math';
 import { BOSS_ROBOT_ID, TALLEST_CM, getRobot, type RobotDefinition } from '../../data/robots';
 import { getRobotTheme, robotThemeId } from '../../audio/songs';
@@ -22,6 +22,7 @@ interface Standee { robot: RobotDefinition; color: string }
 
 const LOSER_LINES = ['I… need a reboot.', 'Error 404: victory not found.', 'Ow. My servos.', 'Is it too late to call tech support?', 'Blue screen of… defeat.'];
 const DUCK_LOSER_LINES = ['Beaten by a duck. A DUCK.', 'I\'ll never feed the ducks again.', 'Quack… quack… (shutting down)', 'Note to self: ducks bite.'];
+const ROASTED_LINES = ['That roast was… accurate.', 'I need a hug. And a reboot.', 'Words DO hurt, actually.', 'I’ll think of a comeback tomorrow.'];
 const BEEP_WORDS = ['BEEP BOOP!', 'BWEEP!', 'BEEP-BEEP!', 'BOOP!', 'WHIRRR-BEEP!', 'BLEEP BLOOP!'];
 const SAD_WORDS = ['bwooo...', 'beep... boop.', 'b-b-bzzt...', 'wheeoooww...', '...meep.'];
 const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f43'];
@@ -30,17 +31,21 @@ const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f4
 function describe(setup: MatchSetup, winner: number) {
   const seats = seatsOf(setup);
   const standee = (s: (typeof seats)[number]): Standee => ({ robot: getRobot(s.robotId), color: PLAYER_COLORS[s.color % PLAYER_COLORS.length].main });
-  const coop = setup.mode === 'waves' || setup.mode === 'boss';
-  if (coop) {
+  if (isCoopMode(setup.mode)) {
     const heroes = seats.map(standee);
-    const boss: Standee = { robot: getRobot(BOSS_ROBOT_ID), color: ENEMY_COLORS.main };
+    const ameca = setup.mode === 'ameca';
+    const boss: Standee = { robot: getRobot(ameca ? 'ameca' : BOSS_ROBOT_ID), color: ENEMY_COLORS.main };
     const won = winner === 0;
+    const headline = won
+      ? setup.mode === 'waves' ? 'DUCKS DEFEATED!' : ameca ? 'AMECA DEFEATED!' : 'BOSS DEFEATED!'
+      : ameca ? 'ROASTED…' : 'QUACKED OUT…';
     return {
       winners: won ? heroes : [boss],
       losers: won ? [boss] : heroes,
-      headline: won ? (setup.mode === 'waves' ? 'DUCKS DEFEATED!' : 'BOSS DEFEATED!') : 'QUACKED OUT…',
+      headline,
       playerLost: !won,
-      duckWon: !won,
+      duckWon: !won && !ameca,
+      amecaWon: !won && ameca,
     };
   }
   const winners = seats.filter((s) => s.team === winner);
@@ -57,6 +62,7 @@ function describe(setup: MatchSetup, winner: number) {
     headline,
     playerLost: !humansWon && humansLost,
     duckWon: false,
+    amecaWon: false,
   };
 }
 
@@ -69,11 +75,11 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const [sadBeep, setSadBeep] = useState(0);
   const [dancing, setDancing] = useState(false);
   const result = useMemo(() => describe(setup, winner), [setup, winner]);
-  const { winners, losers, headline, playerLost, duckWon } = result;
+  const { winners, losers, headline, playerLost, duckWon, amecaWon } = result;
   const winBot = winners[0].robot;
   const loseBot = losers[0].robot;
   const quote = useMemo(() => pick(winBot.winQuotes), [winBot]);
-  const groan = useMemo(() => pick(duckWon ? DUCK_LOSER_LINES : LOSER_LINES), [duckWon]);
+  const groan = useMemo(() => pick(duckWon ? DUCK_LOSER_LINES : amecaWon ? ROASTED_LINES : LOSER_LINES), [duckWon, amecaWon]);
   const theme = getRobotTheme(winBot.id);
 
   useEffect(() => {
@@ -102,7 +108,7 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const coop = setup.mode === 'waves' || setup.mode === 'boss';
+  const coop = isCoopMode(setup.mode);
   const items = [
     { label: coop ? 'TRY AGAIN!' : 'REMATCH!', run: onRematch },
     { label: 'Change Robots', run: onSelect },

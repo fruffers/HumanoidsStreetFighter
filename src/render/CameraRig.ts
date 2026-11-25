@@ -20,6 +20,8 @@ export class CameraRig {
   private bottom = -0.6;
   private shake = 0;
   private aspect = 16 / 9;
+  /** Top of the stage picture: the camera never shows above it. */
+  ceiling = Infinity;
 
   setAspect(aspect: number): void {
     this.aspect = aspect;
@@ -60,7 +62,7 @@ export class CameraRig {
     this.x = clamp(damp(this.x, clamp(targetX, -limit, limit), snap ? 1000 : 5, dt), -limit, limit);
     let targetBottom = -GROUND_MARGIN * this.viewH;
     if (top > targetBottom + this.viewH * 0.9) targetBottom = top - this.viewH * 0.9;
-    this.bottom = damp(this.bottom, targetBottom, snap ? 1000 : 5, dt);
+    this.bottom = Math.min(damp(this.bottom, targetBottom, snap ? 1000 : 5, dt), this.ceiling - this.viewH);
 
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const sx = (Math.random() - 0.5) * this.shake * 0.5;

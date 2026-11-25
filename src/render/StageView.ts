@@ -4,6 +4,12 @@ import type { StageDefinition } from '../data/stages';
 /** Width of the background picture in world metres (it covers the whole arena). */
 export const BACKDROP_WIDTH = 16.5;
 
+/** Height of the stage picture above the floor line, in metres: the "sky ceiling". */
+export function backdropCeiling(stage: StageDefinition, texture: THREE.Texture): number {
+  const img = texture.image as { width: number; height: number };
+  return (BACKDROP_WIDTH / (img.width / img.height)) * stage.groundY;
+}
+
 /**
  * Draws a stage's background illustration as a plane fixed in the world, with
  * the picture's floor line at ground level. Because it is fixed in the world,

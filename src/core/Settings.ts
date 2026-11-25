@@ -3,9 +3,11 @@ const STORAGE_KEY = 'humanoids-smash-down.settings';
 interface SettingsState {
   /** Draw the player-coloured outline around each fighter. */
   outlines: boolean;
+  /** Ameca fights in Roast Mode (stands still, attacks with sarcastic speech bubbles). */
+  amecaRoast: boolean;
 }
 
-const DEFAULTS: SettingsState = { outlines: true };
+const DEFAULTS: SettingsState = { outlines: true, amecaRoast: false };
 
 /** Player preferences, remembered in this browser (falls back to defaults if storage is unavailable). */
 export class Settings {
@@ -25,8 +27,20 @@ export class Settings {
     return this.state.outlines;
   }
 
+  get amecaRoast(): boolean {
+    return this.state.amecaRoast;
+  }
+
   setOutlines(on: boolean): void {
-    this.state = { ...this.state, outlines: on };
+    this.update({ outlines: on });
+  }
+
+  setAmecaRoast(on: boolean): void {
+    this.update({ amecaRoast: on });
+  }
+
+  private update(change: Partial<SettingsState>): void {
+    this.state = { ...this.state, ...change };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
     } catch {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { randRange } from '../core/math';
 import type { Hazard } from '../game/Hazard';
-import { Projectile } from '../game/Hazard';
-import { fxTexture, FX_TEXTURE_NAMES, type FxTextureName } from './FxTextures';
+import { Projectile, RoastBubble } from '../game/Hazard';
+import { fxTexture, FX_TEXTURE_NAMES, speechBubbleTexture, type FxTextureName } from './FxTextures';
 
 export interface ParticleSpec {
   tex: FxTextureName | THREE.Texture;
@@ -162,8 +162,9 @@ export class EffectsSystem {
       g.position.set(h.x, h.kind === 'shockwave' ? 0 : h.y, 0);
       const inner = g.children[1];
       if (inner && h.kind === 'projectile') inner.rotation.z -= dt * 8 * h.dir;
+      if (h instanceof RoastBubble) g.rotation.z = Math.sin(h.age * 9) * 0.06;
       if (h.kind === 'projectile' && Math.random() < 0.6) {
-        const color = (h as Projectile).color;
+        const color = (h as Projectile | RoastBubble).color;
         this.spawn({ tex: 'orb', x: h.x - h.dir * 0.2, y: h.y + randRange(-0.08, 0.08), vx: -h.dir * 1.5, life: 0.25, size: 0.35, endSize: 0.05, color, additive: true, order: 26 });
       }
       if (h.kind === 'shockwave') {
@@ -188,6 +189,14 @@ export class EffectsSystem {
     const g = new THREE.Group();
     const mat = (tex: FxTextureName, color: THREE.ColorRepresentation, additive = false) =>
       new THREE.MeshBasicMaterial({ map: fxTexture(tex), color, transparent: true, depthTest: false, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide });
+    if (h instanceof RoastBubble) {
+      // A speech bubble with the roast written in it (sized to the bubble, never mirrored).
+      const bubble = new THREE.Mesh(this.geometry, new THREE.MeshBasicMaterial({ map: speechBubbleTexture(h.text, h.dir === 1, h.color), transparent: true, depthTest: false, depthWrite: false }));
+      bubble.scale.set(h.width, h.width / 2, 1);
+      bubble.renderOrder = 29;
+      g.add(bubble);
+      return g;
+    }
     if (h instanceof Projectile) {
       const glow = new THREE.Mesh(this.geometry, mat('orb', h.color, true));
       glow.scale.setScalar(1.3);

@@ -24,6 +24,8 @@ export interface SimulationOptions {
   gravityScale: number;
   /** Builds the game mode's rules (rounds, waves, boss...) for this match. */
   rules: (host: RulesHost) => MatchRules;
+  /** Highest point (metres) a robot's head can reach: the top of the stage picture. */
+  ceiling?: number;
 }
 
 /**
@@ -38,6 +40,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
   readonly rules: MatchRules;
   readonly hazards: Hazard[] = [];
   readonly gravity: number;
+  private readonly ceiling: number;
   private combat: CombatSystem;
   private controllers: FighterController[] = [];
   /** Presses made during hit-stop / super-freeze, so kombo inputs are never lost. */
@@ -51,6 +54,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
 
   constructor(opts: SimulationOptions) {
     this.gravity = GAME.gravity * opts.gravityScale;
+    this.ceiling = opts.ceiling ?? Infinity;
     this.combat = new CombatSystem(this.events);
     for (const p of opts.participants) this.addFighter(p);
     this.rules = opts.rules(this);
@@ -159,7 +163,14 @@ export class FightSimulation implements FighterWorld, RulesHost {
         if (fighters[i].team !== fighters[j].team) this.separate(fighters[i], fighters[j]);
       }
     }
-    for (const f of fighters) f.x = clamp(f.x, -GAME.stageHalfWidth, GAME.stageHalfWidth);
+    for (const f of fighters) {
+      f.x = clamp(f.x, -GAME.stageHalfWidth, GAME.stageHalfWidth);
+      // Bonk! Nobody floats off the top of the picture (matters in Moon gravity).
+      if (f.y + f.height > this.ceiling) {
+        f.y = Math.max(0, this.ceiling - f.height);
+        f.vy = Math.min(f.vy, 0);
+      }
+    }
 
     for (const h of this.hazards) h.update(dt);
     const phase = this.rules.phase;

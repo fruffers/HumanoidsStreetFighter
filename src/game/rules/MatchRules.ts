@@ -31,6 +31,8 @@ export interface MatchRules {
   readonly status: string | null;
   /** The boss while one is on the stage (the HUD shows its big health bar). */
   readonly boss: Fighter | null;
+  /** Name shown on the boss health bar. */
+  readonly bossTitle?: string;
   start(): void;
   update(dt: number): void;
 }

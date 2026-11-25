@@ -11,6 +11,8 @@ export interface GameEvents {
   kombo: { attacker: PlayerSlot; name: string; x: number; y: number };
   /** A perfectly timed counterattack. */
   counter: { slot: PlayerSlot; x: number; y: number };
+  /** Ameca (Roast Mode) said something mean. */
+  roast: { slot: PlayerSlot; text: string; size: 'quip' | 'burn' | 'ultimate' };
   /** A guard shield was worn down and smashed. */
   guardBreak: { slot: PlayerSlot; x: number; y: number };
   sfx: { name: SfxName };

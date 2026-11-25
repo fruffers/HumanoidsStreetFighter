@@ -6,6 +6,7 @@ import { getStage } from '../../data/stages';
 import { FightSimulation } from '../../game/FightSimulation';
 import type { AnnounceStyle } from '../../game/GameEvents';
 import { FightRenderer, loadFightAssets } from '../../render/FightRenderer';
+import { backdropCeiling } from '../../render/StageView';
 import { bindFightAudio } from '../AudioBinder';
 import { ControlsStrip } from '../components/ControlsStrip';
 import { Hud, type HudHandle } from '../components/Hud';
@@ -52,7 +53,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     const cleanups: (() => void)[] = [];
     void loadFightAssets(setup.stageId, robotsNeeded(setup)).then((assets) => {
       if (disposed || !hostRef.current) return;
-      const simulation = new FightSimulation(buildMatch(setup, input, stage.gravityScale));
+      const simulation = new FightSimulation(buildMatch(setup, input, stage.gravityScale, backdropCeiling(assets.stage, assets.backdrop)));
       const sideOf = (slot: PlayerSlot): 0 | 1 => (simulation.fighters[slot].team === 0 ? 0 : 1);
       const colorOf = (slot: PlayerSlot) => simulation.fighters[slot].colors.main;
       const renderer = new FightRenderer(hostRef.current, simulation, assets, settings.outlines);
@@ -190,7 +191,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Tap Punch/Kick just as a hit lands = COUNTER · Blocking wears your shield down – too many hits and it breaks!</div>
+            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Press Block right as a hit lands = COUNTER (parry) · Blocking wears your shield down – too many hits and it breaks!</div>
           </div>
         </div>
       )}

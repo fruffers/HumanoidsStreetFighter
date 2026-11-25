@@ -1,7 +1,7 @@
 import type { FrameName } from '../core/types';
 import type { ImpactKind } from '../data/comicWords';
 
-export type MoveId = 'jab' | 'hook' | 'upper' | 'frontKick' | 'sideKick' | 'spinKick' | 'airPunch' | 'airKick';
+export type MoveId = 'jab' | 'hook' | 'upper' | 'frontKick' | 'sideKick' | 'spinKick' | 'airPunch' | 'airKick' | 'roastQuip' | 'roastBurn';
 
 export interface MoveData {
   id: MoveId;
@@ -23,6 +23,8 @@ export interface MoveData {
   knockdown?: boolean;
   impact: ImpactKind;
   air?: boolean;
+  /** No melee hitbox: the move launches something instead (Ameca's roasts). */
+  noHitbox?: boolean;
 }
 
 const M = (m: MoveData) => m;
@@ -36,6 +38,9 @@ export const MOVES: Record<MoveId, MoveData> = {
   spinKick: M({ id: 'spinKick', frame: 'kick3', kind: 'kick', startup: 0.13, active: 0.12, recovery: 0.3, damage: 92, reach: 0.52, reachBase: 0.28, bandLow: 0.05, bandHigh: 0.9, hitstun: 0.5, blockstun: 0.24, knockback: 3, knockdown: true, impact: 'heavy' }),
   airPunch: M({ id: 'airPunch', frame: 'punch1', kind: 'punch', startup: 0.05, active: 0.22, recovery: 0.1, damage: 46, reach: 0.42, reachBase: 0.2, bandLow: 0.1, bandHigh: 0.95, hitstun: 0.34, blockstun: 0.16, knockback: 1.6, impact: 'punch', air: true }),
   airKick: M({ id: 'airKick', frame: 'kick2', kind: 'kick', startup: 0.06, active: 0.26, recovery: 0.12, damage: 56, reach: 0.5, reachBase: 0.25, bandLow: -0.1, bandHigh: 0.7, hitstun: 0.36, blockstun: 0.18, knockback: 2, impact: 'kick', air: true }),
+  // Roast Mode: Ameca strikes a sassy pose and the speech bubble launches at the end of the startup.
+  roastQuip: M({ id: 'roastQuip', frame: 'win', kind: 'punch', startup: 0.14, active: 0.06, recovery: 0.26, damage: 0, reach: 0, reachBase: 0, bandLow: 0, bandHigh: 0, hitstun: 0, blockstun: 0, knockback: 0, impact: 'punch', noHitbox: true }),
+  roastBurn: M({ id: 'roastBurn', frame: 'win', kind: 'kick', startup: 0.24, active: 0.06, recovery: 0.36, damage: 0, reach: 0, reachBase: 0, bandLow: 0, bandHigh: 0, hitstun: 0, blockstun: 0, knockback: 0, impact: 'heavy', noHitbox: true }),
 };
 
 export const moveDuration = (m: MoveData) => m.startup + m.active + m.recovery;

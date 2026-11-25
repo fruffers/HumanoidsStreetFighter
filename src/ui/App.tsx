@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { isMultiMode, type Difficulty, type GameMode, type MatchSetup, type SeatSetup } from '../core/types';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { isCoopMode, isMultiMode, type Difficulty, type GameMode, type MatchSetup, type SeatSetup } from '../core/types';
 import { CharacterSelectScreen } from './screens/CharacterSelectScreen';
 import { ControlsScreen } from './screens/ControlsScreen';
 import { FightScreen } from './screens/FightScreen';
@@ -49,11 +49,14 @@ export function App() {
   /** Single-player duck waves / boss: robot select instead of the join lobby. */
   const [solo, setSolo] = useState(quick?.get('solo') === '1');
 
-  const coopSolo = solo && (mode === 'waves' || mode === 'boss');
+  const coopSolo = solo && isCoopMode(mode);
   const lobby = isMultiMode(mode) && !coopSolo;
   // In single-player co-op, every keyboard and gamepad drives the one hero.
   const soloSeat: SeatSetup = { robotId: robots[0], team: 0, human: true, deviceIds: [], anyDevice: true, color: 0, label: 'YOU' };
-  const setup: MatchSetup = { mode, difficulty, robots, stageId, solo: coopSolo, seats: lobby ? seats : coopSolo ? [soloSeat] : undefined };
+  // Ameca's Roast Mode (a remembered setting; dev links can force it with &roast=1).
+  const roastSetting = useSyncExternalStore((cb) => services.settings.subscribe(cb), () => services.settings.amecaRoast);
+  const amecaRoast = quick?.has('roast') ? quick.get('roast') === '1' : roastSetting;
+  const setup: MatchSetup = { mode, difficulty, robots, stageId, solo: coopSolo, amecaRoast, seats: lobby ? seats : coopSolo ? [soloSeat] : undefined };
   /** Where "change robots" goes for this mode. */
   const pickScreen: Screen = lobby ? { id: 'lobby' } : { id: 'select' };
 

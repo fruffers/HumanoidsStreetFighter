@@ -4,6 +4,8 @@ import { pick } from '../../core/math';
 import { SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import { MenuNavigator, type NavAction } from '../../input/MenuNavigator';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
+import { RoastToggle } from '../components/RoastToggle';
+import { AMECA_ID } from '../matchFactory';
 import { useMusic, useViewport } from '../hooks';
 import { useDevices, useFrame, useServices } from '../services';
 
@@ -208,6 +210,7 @@ export function LobbyScreen({ mode, initial, onBack, onDone }: Props) {
                 <button className="arrow" onClick={() => seat.deviceId && act(seat.deviceId, 'right')}>▶</button>
               </div>
               <div className="seat-sub">{robot ? `${robot.heightCm}cm · ${robot.superName}` : 'Feeling lucky?'}</div>
+              {robot?.id === AMECA_ID && <RoastToggle hint={false} />}
               <div className="seat-status">{seat.ready ? 'READY!' : 'Punch = ready'}</div>
             </div>
           );

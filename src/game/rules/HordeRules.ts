@@ -39,6 +39,7 @@ export class HordeRules implements MatchRules {
   readonly teamWins = [0, 0];
   timeScale = 1;
   boss: Fighter | null = null;
+  readonly bossTitle = '🦆 GIANT MICRODUCK';
   private t = 0;
   private wave = 0;
   private toSpawn = 0;

@@ -16,6 +16,12 @@ export interface Hazard {
   readonly pierces: boolean;
   /** Fighters already hit by a piercing hazard. */
   readonly struck: Set<PlayerSlot>;
+  /** Knocks the target down (default true). */
+  readonly knockdown?: boolean;
+  /** Counts as a super: big shield wear and chip damage (default true). */
+  readonly isSuper?: boolean;
+  /** Stun on a clean hit when it doesn't knock down (default 0.6 s). */
+  readonly hitstun?: number;
   alive: boolean;
   x: number;
   y: number;
@@ -79,5 +85,77 @@ export class Shockwave implements Hazard {
 
   hitbox(): Box {
     return { x0: this.x - 0.35, x1: this.x + 0.35, y0: 0, y1: 0.45 };
+  }
+}
+
+/** How big a roast is: a quick quip, a proper burn, or part of the super barrage. */
+export type RoastSize = 'quip' | 'burn' | 'ultimate';
+
+const ROAST_SPEC: Record<RoastSize, { speed: number; w: number; h: number; knockdown: boolean; isSuper: boolean }> = {
+  quip: { speed: 6.5, w: 1.5, h: 0.72, knockdown: false, isSuper: false },
+  burn: { speed: 5, w: 1.9, h: 0.9, knockdown: true, isSuper: false },
+  ultimate: { speed: 6, w: 2.2, h: 1.05, knockdown: true, isSuper: true },
+};
+
+/**
+ * Ameca's Roast Mode: a speech bubble carrying a sarcastic one-liner. It flies in a
+ * straight line towards where the target was when it was said – jump or move to
+ * dodge it, block it, or parry it.
+ */
+export class RoastBubble implements Hazard {
+  readonly kind = 'projectile' as const;
+  readonly hitsAirborne = true;
+  readonly pierces = false;
+  readonly struck = new Set<PlayerSlot>();
+  readonly knockdown: boolean;
+  readonly isSuper: boolean;
+  /** Quips only make you flinch briefly. */
+  readonly hitstun = 0.35;
+  /** Size of the bubble as drawn (metres). */
+  readonly width: number;
+  readonly height: number;
+  alive = true;
+  age = 0;
+  dir: 1 | -1;
+  private vx: number;
+  private vy: number;
+
+  constructor(
+    readonly owner: PlayerSlot,
+    readonly team: number,
+    public x: number,
+    public y: number,
+    targetX: number,
+    targetY: number,
+    readonly damage: number,
+    readonly text: string,
+    readonly size: RoastSize,
+    readonly color: string,
+  ) {
+    const spec = ROAST_SPEC[size];
+    this.width = spec.w;
+    this.height = spec.h;
+    this.knockdown = spec.knockdown;
+    this.isSuper = spec.isSuper;
+    const dx = targetX - x;
+    this.dir = dx >= 0 ? 1 : -1;
+    // Always travel mostly sideways, so a bubble can be jumped over or ducked.
+    const flight = Math.max(0.35, Math.abs(dx) / spec.speed);
+    this.vx = this.dir * spec.speed;
+    this.vy = (targetY - y) / flight;
+  }
+
+  update(dt: number): void {
+    this.age += dt;
+    this.x += this.vx * dt;
+    this.y = Math.max(0.2, this.y + this.vy * dt);
+    if (Math.abs(this.x) > GAME.stageHalfWidth + 3 || this.age > 3) this.alive = false;
+  }
+
+  /** A bit smaller than the drawn bubble, so near-misses feel fair. */
+  hitbox(): Box {
+    const w = this.width * 0.32;
+    const h = this.height * 0.36;
+    return { x0: this.x - w, x1: this.x + w, y0: this.y - h, y1: this.y + h };
   }
 }

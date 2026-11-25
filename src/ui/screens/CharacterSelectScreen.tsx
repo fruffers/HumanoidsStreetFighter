@@ -6,8 +6,10 @@ import type { NavAction } from '../../input/MenuNavigator';
 import { getRobotTheme } from '../../audio/songs';
 import { deriveStats } from '../../game/FighterStats';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
+import { RoastToggle } from '../components/RoastToggle';
+import { AMECA_ID } from '../matchFactory';
 import { useMusic, useViewport } from '../hooks';
-import { useMenuNav, useServices, type NavSource } from '../services';
+import { useAmecaRoast, useFrame, useMenuNav, useServices, type NavSource } from '../services';
 
 const COLS = 8;
 const RANDOM = 'random';
@@ -33,9 +35,10 @@ function StatBar({ label, value }: { label: string; value: number }) {
   );
 }
 
-function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId: string; slot: PlayerSlot; label: string; locked: boolean; pxPerMeter: number; height: number }) {
+function Preview({ robotId, slot, label, locked, pxPerMeter, height, roastToggle = true }: { robotId: string; slot: PlayerSlot; label: string; locked: boolean; pxPerMeter: number; height: number; roastToggle?: boolean }) {
   const isRandom = robotId === RANDOM;
   const r = isRandom ? null : getRobot(robotId);
+  const roastOn = useAmecaRoast() && roastToggle;
   const color = PLAYER_COLORS[slot].main;
   return (
     <div className={`preview preview-${slot} ${locked ? 'locked' : ''}`} style={{ ['--pc' as string]: color }}>
@@ -67,9 +70,10 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId
             <StatBar label="SHIELD" value={deriveStats(r).shieldHits - 2} />
           </div>
           <div className="robot-bio">{r.bio}</div>
-          <div className="robot-super">SUPER: <b>{r.superName}</b></div>
+          <div className="robot-super">SUPER: <b>{roastOn && r.id === AMECA_ID ? 'Brutal Honesty (roast barrage)' : r.superName}</b></div>
           {getRobotTheme(r.id) && <div className="robot-super">♪ THEME: <b>{getRobotTheme(r.id)!.title}</b> ({getRobotTheme(r.id)!.genre})</div>}
           {r.soldByAutodiscovery && <div className="ad-badge">★ Available from Autodiscovery</div>}
+          {roastToggle && r.id === AMECA_ID && <RoastToggle />}
         </div>
       ) : (
         <div className="preview-info"><div className="robot-name">Random!</div><div className="robot-tagline">"Feeling lucky, punk?"</div></div>
@@ -83,9 +87,9 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height }: { robotId
  * in single-player duck modes only your own robot is picked (the enemy is shown).
  */
 export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onDone }: Props) {
-  const { audio } = useServices();
+  const { audio, input, settings } = useServices();
   const single = mode === 'cpu' || solo;
-  const enemyId = mode === 'boss' ? BOSS_ROBOT_ID : DUCK_ROBOT_ID;
+  const enemyId = mode === 'ameca' ? AMECA_ID : mode === 'boss' ? BOSS_ROBOT_ID : DUCK_ROBOT_ID;
   const [cursor, setCursor] = useState<[number, number]>([TILES.indexOf(initial[0]), TILES.indexOf(initial[1])]);
   const [locked, setLocked] = useState<[string | null, string | null]>([null, null]);
   const doneRef = useRef(false);
@@ -161,6 +165,15 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
   const pxPerMeter = (previewH * 0.92) / (TALLEST_CM / 100);
   const tileSize = Math.max(56, Math.min(92, (w * 0.42) / COLS - 10));
 
+  // Super (H / slash / B) switches Ameca's Roast Mode while she is on screen.
+  useFrame(() => {
+    if (!input.any().pressed.super || doneRef.current) return;
+    if (shown(0) === AMECA_ID || (!solo && shown(1) === AMECA_ID)) {
+      settings.setAmecaRoast(!settings.amecaRoast);
+      audio.sfx.play('select');
+    }
+  });
+
   const label = (slot: PlayerSlot) => (slot === 0 ? (single ? 'YOU' : 'PLAYER 1') : single ? 'CPU' : 'PLAYER 2');
   const shown = (slot: PlayerSlot) => locked[slot] ?? TILES[cursor[slot]];
 
@@ -169,7 +182,7 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
       <div className="bg-grid" />
       <h1 className="screen-title">CHOOSE YOUR ROBOT!</h1>
       <div className="select-instructions">
-        {solo ? 'Pick your fighter – the ducks are waiting!' : single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
+        {solo ? (mode === 'ameca' ? 'Pick your fighter – Ameca is ready to roast you!' : 'Pick your fighter – the ducks are waiting!') : single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
       </div>
       <div className="select-layout">
         <Preview robotId={shown(0)} slot={0} label={label(0)} locked={!!locked[0]} pxPerMeter={pxPerMeter} height={previewH} />
@@ -204,7 +217,7 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
         </div>
         {solo ? (
           // The giant boss is far too tall for the ruler – shrink it to fit the panel.
-          <Preview robotId={enemyId} slot={1} label={mode === 'boss' ? 'THE BOSS' : 'THE ENEMY'} locked={false} pxPerMeter={Math.min(pxPerMeter, (previewH * 0.92) / (getRobot(enemyId).heightCm / 100))} height={previewH} />
+          <Preview roastToggle={false} robotId={enemyId} slot={1} label={mode === 'waves' ? 'THE ENEMY' : 'THE BOSS'} locked={false} pxPerMeter={Math.min(pxPerMeter, (previewH * 0.92) / (getRobot(enemyId).heightCm / 100))} height={previewH} />
         ) : (
           <Preview robotId={shown(1)} slot={1} label={label(1)} locked={!!locked[1]} pxPerMeter={pxPerMeter} height={previewH} />
         )}

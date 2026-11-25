@@ -8,6 +8,7 @@ import { deriveStats, type FighterStats } from './FighterStats';
 import type { GameEvents } from './GameEvents';
 import type { Hazard } from './Hazard';
 import { MOVES, moveDuration, type MoveData, type MoveId } from './moves';
+import { RoastStyle } from './RoastStyle';
 import type { SuperMove } from './supers';
 
 export type FighterState =
@@ -21,9 +22,9 @@ const CHAINS: Record<'punch' | 'kick', [MoveId, MoveId, MoveId]> = {
 };
 export const KOMBO_FINISHER_STAGE = 2;
 
-/** Counterattack: tap punch/kick at most this long before an enemy hit lands... */
-const COUNTER_WINDOW = 0.18;
-/** ...as a single, deliberate tap (no counter if the previous press was this recent – no mashing)... */
+/** Counterattack (parry): press Block at most this long before an enemy hit lands... */
+const COUNTER_WINDOW = 0.15;
+/** ...as a single, deliberate press (no counter if the previous press was this recent – no mashing)... */
 const COUNTER_MASH_GAP = 0.3;
 /** ...and at most once in this long. */
 const COUNTER_COOLDOWN = 1.0;
@@ -31,6 +32,8 @@ const COUNTER_COOLDOWN = 1.0;
 const SHIELD_REGEN_DELAY = 0.5;
 /** ...and refills super fast (hits' worth per second): only a sustained flurry breaks it. */
 const SHIELD_REGEN_RATE = 5;
+/** In low gravity, jumps go at most this many times higher than normal. */
+const LOW_GRAVITY_MAX_HEIGHT = 2.6;
 /** After a GUARD BREAK the robot can't block for this long. */
 const GUARD_BREAK_TIME = 1.5;
 
@@ -69,6 +72,8 @@ export interface FighterOptions {
   maxHealth?: number;
   /** Multiplies the damage this fighter deals. */
   damageScale?: number;
+  /** Ameca's Roast Mode: stands still and attacks with sarcastic speech bubbles. */
+  roastMode?: boolean;
 }
 
 export class Fighter {
@@ -124,10 +129,12 @@ export class Fighter {
   private lastBlockTime = -10;
   /** Seconds since the fight began for this fighter (for counter timing). */
   private clock = 0;
-  private lastStrikePress = -10;
-  private prevStrikePress = -10;
-  private lastStrikeKind: 'punch' | 'kick' = 'punch';
+  private lastBlockPress = -10;
+  private prevBlockPress = -10;
+  private blockHeld = false;
   private counterCooldown = 0;
+  /** Roast Mode behaviour (null when fighting normally). */
+  roast: RoastStyle | null = null;
 
   constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove, opts: FighterOptions = {}) {
     const base = deriveStats(robot);
@@ -141,6 +148,12 @@ export class Fighter {
     this.colors = opts.colors ?? PLAYER_COLORS[slot % PLAYER_COLORS.length];
     this.label = opts.label ?? `P${slot + 1}`;
     this.shield = this.stats.shieldHits;
+    if (opts.roastMode) this.roast = new RoastStyle();
+  }
+
+  /** Switches Roast Mode on or off (the Ameca boss drops it in phase 2). */
+  setRoastMode(on: boolean): void {
+    this.roast = on ? this.roast ?? new RoastStyle() : null;
   }
 
   get height(): number {
@@ -206,36 +219,47 @@ export class Fighter {
     return true;
   }
 
+  /** Back on its feet with this much health (the Ameca boss's second phase). */
+  revive(healthFraction = 1): void {
+    this.health = this.stats.maxHealth * healthFraction;
+    this.y = 0;
+    this.vx = 0;
+    this.vy = 0;
+    this.comboCount = 0;
+    this.activeSuper = null;
+    this.setState('getup');
+    this.invulnerable = 1.5;
+  }
+
   /** After a GUARD BREAK: reeling, wide open. */
   guardCrushed(): void {
     if (this.state === 'hitstun') this.stunTime = Math.max(this.stunTime, 1.0);
   }
 
   /**
-   * Did this fighter tap punch/kick just in time to counter `attacker`'s blow landing now?
-   * The tap must be a reaction – made after the attacker started swinging – and works
-   * from neutral, from guard, or while the attack it started is still swinging (it
-   * hasn't hit anything yet and isn't in its recovery).
+   * Did this fighter press Block at the exact moment `attacker`'s blow lands (a parry)?
+   * The press must be a reaction – made after the attacker started swinging – and a
+   * fresh one: holding Block from earlier is just a normal block.
    */
   canCounter(attacker: Fighter): boolean {
-    if (this.health <= 0 || !this.grounded || this.counterCooldown > 0) return false;
-    const sinceTap = this.clock - this.lastStrikePress;
-    if (sinceTap > COUNTER_WINDOW || sinceTap > attacker.stateTime + 1e-6) return false;
-    if (this.lastStrikePress - this.prevStrikePress < COUNTER_MASH_GAP) return false;
-    if (this.isNeutral || this.state === 'guard') return true;
-    const m = this.move;
-    return this.state === 'attack' && !!m && !m.air && !this.moveConnected && this.stateTime <= m.startup + m.active;
+    if (this.health <= 0 || !this.grounded || this.counterCooldown > 0 || this.guardBroken) return false;
+    const sincePress = this.clock - this.lastBlockPress;
+    if (sincePress > COUNTER_WINDOW || sincePress > attacker.stateTime + 1e-6) return false;
+    if (this.lastBlockPress - this.prevBlockPress < COUNTER_MASH_GAP) return false;
+    return this.isNeutral || this.state === 'guard';
   }
 
   /**
-   * Performs a counterattack: dodges the incoming blow and snaps straight into the
+   * Performs a counterattack: parries the incoming blow and snaps straight into the
    * follow-through of a finisher (uppercut or spin kick). Returns that move so the
    * combat system can deal its damage.
    */
   startCounter(): MoveData {
-    const move = MOVES[CHAINS[this.lastStrikeKind][KOMBO_FINISHER_STAGE]];
+    // Powerful robots counter with an uppercut, nimble ones with a spinning kick.
+    const kind = this.robot.stats.power >= this.robot.stats.speed ? 'punch' : 'kick';
+    const move = MOVES[CHAINS[kind][KOMBO_FINISHER_STAGE]];
     this.counterCooldown = COUNTER_COOLDOWN;
-    this.lastStrikePress = -10;
+    this.lastBlockPress = -10;
     this.punchBuffer = 0;
     this.kickBuffer = 0;
     this.state = 'attack';
@@ -281,6 +305,7 @@ export class Fighter {
     if (state !== 'attack') {
       this.move = null;
       this.queuedMove = null;
+      this.roast?.cancel(); // interrupted mid-sentence
     }
     if (state !== 'air') this.isDoubleJumping = false;
   }
@@ -297,7 +322,7 @@ export class Fighter {
   /** Active attack hitbox, if the current move is in its active window. */
   attackBox(): Box | null {
     const m = this.move;
-    if (!m || this.state !== 'attack') return null;
+    if (!m || this.state !== 'attack' || m.noHitbox) return null;
     if (this.stateTime < m.startup || this.stateTime > m.startup + m.active) return null;
     const near = this.x + this.facing * this.stats.hurtWidth * 0.2;
     // A giant's arms don't reach in proportion to its size, or nobody could get close.
@@ -316,6 +341,10 @@ export class Fighter {
   // ---------------------------------------------------------------------------
 
   update(dt: number, intent: FighterIntent, world: FighterWorld): void {
+    if (this.roast) {
+      intent = this.roast.filterIntent(intent);
+      this.roast.update(dt);
+    }
     this.intent = intent;
     // Giants attack in slow, heavy swings you can see coming (block or jump away!).
     this.stateTime += this.isGiant && this.state === 'attack' ? dt * 0.6 : dt;
@@ -323,11 +352,12 @@ export class Fighter {
     this.flash = Math.max(0, this.flash - dt * 5);
     this.clock += dt;
     this.counterCooldown = Math.max(0, this.counterCooldown - dt);
-    if (intent.punch || intent.kick) {
-      this.prevStrikePress = this.lastStrikePress;
-      this.lastStrikePress = this.clock;
-      this.lastStrikeKind = intent.punch ? 'punch' : 'kick';
+    // A fresh press of Block (not holding it) can parry: see canCounter.
+    if (intent.block && !this.blockHeld) {
+      this.prevBlockPress = this.lastBlockPress;
+      this.lastBlockPress = this.clock;
     }
+    this.blockHeld = intent.block;
     if (this.guardBrokenFor > 0) {
       this.guardBrokenFor -= dt;
       if (this.guardBrokenFor <= 0) this.shield = Math.max(this.shield, this.stats.shieldHits * 0.4);
@@ -428,6 +458,18 @@ export class Fighter {
       this.startSuper(world);
       return true;
     }
+    if (this.roast) {
+      // Roast Mode: Punch = quick quip, Kick = heavy burn (when off cooldown).
+      const kind = this.punchBuffer > 0 ? 'quip' : this.kickBuffer > 0 ? 'burn' : null;
+      if (kind && this.roast.ready(kind)) {
+        this.punchBuffer = 0;
+        this.kickBuffer = 0;
+        this.chainStage = -1;
+        this.startMove(this.roast.begin(kind), world);
+        return true;
+      }
+      return false;
+    }
     const forward = intent.dir === this.facing;
     const sprinting = this.state === 'sprint';
     if (this.punchBuffer > 0) {
@@ -486,8 +528,9 @@ export class Fighter {
   private jump(intent: FighterIntent, world: FighterWorld, double: boolean) {
     const s = this.stats;
     const run = this.state === 'sprint' ? 1.5 : 1;
-    // Low gravity should feel floaty, not orbital: cap the height gain at ~1.6x.
-    const floaty = Math.sqrt(Math.min(1, (1.6 * world.gravity) / GAME.gravity));
+    // Low gravity (the Moon) is dramatic but not orbital: jumps reach up to
+    // LOW_GRAVITY_MAX_HEIGHT x their normal height and hang in the air for ages.
+    const floaty = Math.sqrt(Math.min(1, (LOW_GRAVITY_MAX_HEIGHT * world.gravity) / GAME.gravity));
     this.vy = s.jumpVelocity * floaty * (double ? 0.85 : 1);
     this.vx = intent.dir * s.jumpSpeed * run;
     this.y = Math.max(this.y, 0.001);
@@ -561,6 +604,7 @@ export class Fighter {
   private updateAttack(dt: number, intent: FighterIntent, world: FighterWorld) {
     const m = this.move!;
     const t = this.stateTime;
+    if (this.roast?.hasPending && t >= m.startup) this.roast.fire(this, world);
     if (m.air) {
       this.applyGravity(dt, world);
       if (this.y <= 0 && this.vy <= 0 && t > 0.03) {
@@ -608,9 +652,9 @@ export class Fighter {
     if (this.grounded) this.vy = 0;
     this.setState('super');
     this.invulnerable = GAME.superFreeze + 0.2;
-    this.activeSuper = this.createSuper();
+    this.activeSuper = this.roast?.createSuper() ?? this.createSuper();
     this.activeSuper.begin(this, world);
-    world.events.emit('superStart', { slot: this.slot, name: this.robot.superName });
+    world.events.emit('superStart', { slot: this.slot, name: this.roast ? RoastStyle.SUPER_NAME : this.robot.superName });
     world.events.emit('sfx', { name: 'superCharge' });
   }
 

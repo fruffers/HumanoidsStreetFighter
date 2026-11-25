@@ -7,6 +7,8 @@ export interface RobotVoicePlayer {
   happy(voice: BeepVoice, take?: number): void;
   /** A sad, droopy burst of beeps (the loser). `take` picks a different phrase each time. */
   sad(voice: BeepVoice, take?: number): void;
+  /** A short, sarcastic "uh-HUH?" (Ameca's roasts). */
+  sass(voice: BeepVoice): void;
 }
 
 interface Beep {
@@ -110,6 +112,15 @@ export class SynthRobotVoice implements RobotVoicePlayer {
     // Sad beeps are a little lower and slower than the robot's happy voice.
     const pattern = SAD_PATTERNS[(take + HAPPY_STYLES.indexOf(voice.style)) % SAD_PATTERNS.length]();
     this.speak(voice, pattern, 0.85, voice.speed * 0.8);
+  }
+
+  sass(voice: BeepVoice): void {
+    // A dismissive drop, then an incredulous wobbly rise: "uh... HUH?"
+    const lift = 1.5 + Math.random() * 0.4;
+    this.speak(voice, [
+      { at: 0, len: 0.11, from: 1.35, to: 1 },
+      { at: 0.15, len: 0.24, from: 0.95, to: lift, wobble: true },
+    ], 1, voice.speed);
   }
 
   private speak(voice: BeepVoice, beeps: Beep[], pitchScale: number, speed: number) {

@@ -129,7 +129,7 @@ export class CombatSystem {
   }
 
   /**
-   * The defender tapped punch/kick just as the blow landed: it dodges and hits back
+   * The defender pressed Block just as the blow landed (a parry): it hits straight back
    * with a finisher worth half as much again (and makes even the boss flinch).
    */
   private counter(defender: Fighter, attacker: Fighter, incoming: MoveData, at: { x: number; y: number }) {
@@ -177,8 +177,8 @@ export class CombatSystem {
         if (!h.pierces) h.alive = false;
         const c = centre(hb, hurt);
         this.strike(owner, target, {
-          damage: h.damage, hitstun: 0.6, blockstun: 0.3, knockback: 3.6, knockdown: true,
-          impact: 'super', x: c.x, y: c.y, isSuper: true,
+          damage: h.damage, hitstun: h.hitstun ?? 0.6, blockstun: 0.3, knockback: h.knockdown === false ? 1.6 : 3.6, knockdown: h.knockdown ?? true,
+          impact: h.isSuper === false ? 'heavy' : 'super', x: c.x, y: c.y, isSuper: h.isSuper ?? true,
         }, h.x - h.dir * 0.5);
       }
     }

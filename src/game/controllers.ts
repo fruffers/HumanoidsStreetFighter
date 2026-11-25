@@ -137,7 +137,35 @@ export class AIController implements FighterController {
     this.holdTimer = seconds;
   }
 
-  private think({ self, opponent, hazards }: ControllerContext) {
+  /**
+   * Roast Mode (Ameca stands still and fights with words): raise the guard against
+   * anything incoming, otherwise keep the roasts coming, and BRUTAL HONESTY when charged.
+   */
+  private thinkRoast({ self, opponent, hazards }: ControllerContext) {
+    if (!opponent) return;
+    const p = this.profile;
+    const dist = Math.abs(opponent.x - self.x);
+    const incoming = hazards.some((h) => h.team !== self.team && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 2.6);
+    const closeThreat = opponent.isAttacking && dist < 2.2;
+    const guardChance = incoming ? p.blockChance : closeThreat ? p.blockChance * 0.35 : 0;
+    if (guardChance > 0 && !self.guardBroken && Math.random() < guardChance) {
+      this.holdFor(0.45, { block: true });
+      return;
+    }
+    if (self.meter >= GAME.maxMeter && Math.random() < 0.5 + 0.3 * p.aggression) {
+      this.startPlan([{ at: 0, intent: { super: true } }]);
+      return;
+    }
+    if (Math.random() < 0.35 + 0.6 * p.aggression) {
+      // Heavier burns more often at range; quick quips up close.
+      const burn = Math.random() < (dist > 2.5 ? 0.45 : 0.25);
+      this.startPlan([{ at: 0, intent: { [burn ? 'kick' : 'punch']: true } }]);
+    }
+  }
+
+  private think(ctx: ControllerContext) {
+    if (ctx.self.roast) return this.thinkRoast(ctx);
+    const { self, opponent, hazards } = ctx;
     if (!opponent) return;
     const p = this.profile;
     const dist = Math.abs(opponent.x - self.x);
@@ -153,17 +181,18 @@ export class AIController implements FighterController {
     const threat = hazards.find((h) => h.team !== self.team && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 3.2);
     if (threat) {
       if (Math.random() < p.dodgeChance) {
+        // Jump over it towards the shooter – the classic way to close in.
         this.startPlan([{ at: 0, intent: { jump: true } }]);
-        this.holdFor(0.4, { dir: -1 });
+        this.holdFor(0.5, { dir: 1 });
       } else if (Math.random() < blockChance) this.holdFor(0.6, { block: true });
       return;
     }
 
-    // 2a. A blow is about to land: try a timed counterattack.
+    // 2a. A blow is about to land: try a parry (a fresh Block press at the last moment).
     const om = opponent.move;
     const landingSoon = opponent.state === 'attack' && !!om && !om.air && opponent.stateTime < om.startup && om.startup - opponent.stateTime < 0.15;
     if (landingSoon && dist < reach + 0.6 && Math.random() < p.counterChance) {
-      this.startPlan([{ at: 0, intent: { [Math.random() < 0.5 ? 'punch' : 'kick']: true } }]);
+      this.holdFor(0.3, { block: true });
       return;
     }
 
@@ -173,8 +202,9 @@ export class AIController implements FighterController {
         this.holdFor(0.4, { dir: -1, sprint: Math.random() < 0.4 });
         return;
       }
-      // Sometimes raise the guard, sometimes just hold back.
-      this.holdFor(0.4, Math.random() < 0.55 ? { block: true } : { dir: -1 });
+      // Sometimes raise the guard, sometimes just hold back. A blow landing right now is
+      // met by holding back, so a plain block never turns into an accidental parry.
+      this.holdFor(0.4, !landingSoon && Math.random() < 0.55 ? { block: true } : { dir: -1 });
       return;
     }
 
