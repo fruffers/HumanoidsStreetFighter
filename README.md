@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-15 real-world humanoid robots (plus Microduck, a tiny robot duck) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, or the two-phase Ameca Roast Boss, using keyboard and/or gamepads.
+16 real-world humanoid robots (plus Microduck, a tiny robot duck) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, or the two-phase Ameca Roast Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -154,6 +154,7 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | UBTECH Walker S2 | 176 cm | The Battery-Swapping Beast | Hot-Swap Overdrive (rush) |
 | Digit | 175 cm | The Warehouse Warrior | Tote-ally Wrecked (quake) |
 | Unitree H2-X | 170 cm | The eXtra Spicy One | X-Treme X-Plosion (quake) |
+| ASIMO | 130 cm | The Original Legend | Maestro Finale (beam) |
 | Unitree G1 ★ | 132 cm | The Kung Fu Kid | Kung Fu Cyclone (rush) |
 | G1 Boxing ★ | 132 cm | The Pocket Puncher | Knockout Haymaker (rush) |
 | Pepper | 121 cm | The Emotional Damage Dealer | Emotional Damage (heart beam) |
@@ -167,7 +168,7 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 
 ## Stages
 
-The backgrounds are the illustrations in `Resources/Backgrounds/`. Most are the original 16:9 pictures **extended left and right**: the original artwork sits in the middle at full detail, with new scenery on either side (made by an image tool, then merged with `node scripts/merge-extended-background.mjs <Name> <originalGroundY> <originalHeightM>`). The originals are kept in `ShortBackgrounds/` and the image tool's extended versions in `Extended/`; the asset script ignores both folders. Each picture is fixed in the world with its floor at the fighters' ground level, so it pans and zooms exactly with the robots – their feet stay planted and nothing appears to slide.
+The backgrounds are the illustrations in `Resources/Backgrounds/`. They are the original 16:9 pictures **extended left and right** (made by an image tool; `node scripts/merge-extended-background.mjs <Name> <originalGroundY> <originalHeightM>` can lay the full-detail original back over the middle of an extension). All but Riverside have since been repainted with an **open floor** – no people, benches or rocks along the floor line for the robots to walk through – keeping exactly the same framing, so their floor lines and scales did not change. The originals are kept in `ShortBackgrounds/` and the image tool's extended versions in `Extended/`; the asset script ignores both folders. Each picture is fixed in the world with its floor at the fighters' ground level, so it pans and zooms exactly with the robots – their feet stay planted and nothing appears to slide.
 
 **True scale:** each picture is sized in the world from things of known size standing at its floor line (people, a parked car, garden tables, a path, lights), so the robots – shown at their real heights – match their surroundings. The scale is stored as the picture's height in metres (`heightM` per stage); the width follows from the picture's shape.
 
@@ -231,7 +232,7 @@ How SOLID is applied:
 
 ### Sprite pipeline
 
-The supplied art uses two naming schemes, and four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
+The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`), and four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
 
 `scripts/prepare-sprites.mjs` maps both schemes onto 18 canonical frames. For each frame it measures:
 

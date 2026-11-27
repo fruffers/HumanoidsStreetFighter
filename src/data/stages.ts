@@ -28,6 +28,7 @@ export interface StageDefinition {
   badge?: string;
 }
 
+
 const base = import.meta.env.BASE_URL;
 export const stageImageUrl = (s: StageDefinition) => `${base}backgrounds/${s.image}.webp`;
 export const stageThumbUrl = (s: StageDefinition) => `${base}backgrounds/${s.image}-thumb.webp`;

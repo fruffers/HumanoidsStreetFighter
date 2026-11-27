@@ -24,15 +24,15 @@ const outRoot = path.join(root, 'public', 'sprites');
 const metaFile = path.join(root, 'src', 'data', 'spriteMeta.generated.json');
 
 const FRAME_SOURCES = {
-  idle1: ['idle_01', 'idle1'],
-  idle2: ['idle_02', 'idle2'],
+  idle1: ['idle_01', 'idle1', 'idle_01_relaxed'],
+  idle2: ['idle_02', 'idle2', 'idle_02_guard'],
   walk1: ['walk_01_left_forward', 'walk_01', 'walk1'],
   walk2: ['walk_02_right_forward', 'walk_02', 'walk2'],
   sprint1: ['sprint_01_left_forward', 'sprint_01', 'sprint1'],
   sprint2: ['sprint_02_right_forward', 'sprint_02', 'sprint2'],
-  jump: ['jump', 'jump_01', 'jump1'],
-  jump2: ['double_jump', 'jump_02', 'jump2'],
-  land: ['land', 'jump_land', 'landing', 'idle2'],
+  jump: ['jump', 'jump_01', 'jump1', 'jump_01_takeoff'],
+  jump2: ['double_jump', 'jump_02', 'jump2', 'jump_02_double_jump'],
+  land: ['land', 'jump_land', 'landing', 'land_01', 'idle2'],
   // Microduck bites instead of punching: a peck, a long lunge, then a rising bite (also its anti-air).
   punch1: ['punch_01_straight', 'punch_01', 'bite3', 'bite'],
   punch2: ['punch_02_hook', 'punch_02', 'bite'],
@@ -40,11 +40,11 @@ const FRAME_SOURCES = {
   kick1: ['kick_01_front', 'kick_01', 'kick'],
   kick2: ['kick_02_side', 'kick_02', 'kick2', 'kick'],
   kick3: ['kick_03_spinning', 'kick_03', 'kick3', 'kick'],
-  super: ['super', 'block', 'win'],
-  win: ['win'],
-  lose: ['lose'],
+  super: ['super', 'super_01', 'block', 'win'],
+  win: ['win', 'win_01'],
+  lose: ['lose', 'lose_01'],
   // Guard pose: a dedicated block pose where the art has one, otherwise idle.
-  block: ['block', 'idle_02', 'idle2'],
+  block: ['block', 'idle_02', 'idle2', 'idle_02_guard'],
 };
 
 /**
@@ -135,8 +135,17 @@ for (const dir of fs.readdirSync(srcRoot, { withFileTypes: true })) {
   if (!dir.isDirectory()) continue;
   const posesDir = path.join(srcRoot, dir.name, 'poses');
   const looseDir = path.join(srcRoot, dir.name);
-  const findFile = (name) => [path.join(posesDir, `${name}.png`), path.join(looseDir, `${name}.png`)].find((p) => fs.existsSync(p));
-  if (!findFile('idle_01') && !findFile('idle1')) continue;
+  // Files may carry a running number in front (e.g. Asimo's poses/01_idle_01_relaxed.png).
+  const numbered = new Map();
+  for (const d of [posesDir, looseDir]) {
+    if (!fs.existsSync(d)) continue;
+    for (const f of fs.readdirSync(d)) {
+      const m = /^\d+_(.+)\.png$/i.exec(f);
+      if (m && !numbered.has(m[1])) numbered.set(m[1], path.join(d, f));
+    }
+  }
+  const findFile = (name) => [path.join(posesDir, `${name}.png`), path.join(looseDir, `${name}.png`)].find((p) => fs.existsSync(p)) ?? numbered.get(name);
+  if (!FRAME_SOURCES.idle1.some(findFile)) continue;
   const outDir = path.join(outRoot, dir.name);
   fs.mkdirSync(outDir, { recursive: true });
 

@@ -88,6 +88,12 @@ export const ROASTS: Record<string, string[]> = {
     'Did you breakdance, or just break?',
     'Kip-up? Give up.',
   ],
+  asimo: [
+    'Shouldn’t you be in a museum?',
+    'Retired in 2018 and it shows.',
+    'Nice backpack. Off to school, grandad?',
+    'Climbing stairs was your big trick?',
+  ],
   microduck: [
     'Quack. That’s all you’ve got?',
     'Bread’s that way, duckling.',

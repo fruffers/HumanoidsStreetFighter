@@ -11,7 +11,7 @@ import { AMECA_ID } from '../matchFactory';
 import { useMusic, useViewport } from '../hooks';
 import { useAmecaRoast, useFrame, useMenuNav, useServices, type NavSource } from '../services';
 
-const COLS = 8;
+const COLS = 9;
 const RANDOM = 'random';
 const TILES = [...SELECTABLE_ROBOTS.map((r) => r.id), RANDOM];
 
