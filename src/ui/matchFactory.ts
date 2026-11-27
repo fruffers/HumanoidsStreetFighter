@@ -39,7 +39,14 @@ export function robotsNeeded(setup: MatchSetup): string[] {
 }
 
 /** Builds the simulation options (fighters, controllers and rules) for a match setup. */
-export function buildMatch(setup: MatchSetup, input: InputHub, stage: StageDefinition, ceiling?: number): SimulationOptions {
+/** The stage picture's size in the world (metres) – it decides how long the arena is. */
+export interface StageBounds {
+  width: number;
+  height: number;
+  ceiling: number;
+}
+
+export function buildMatch(setup: MatchSetup, input: InputHub, stage: StageDefinition, bounds?: StageBounds): SimulationOptions {
   const single = setup.mode === 'cpu';
   const classic = !setup.seats?.length;
   const participants: Participant[] = seatsOf(setup).map((seat, i) => ({
@@ -61,9 +68,12 @@ export function buildMatch(setup: MatchSetup, input: InputHub, stage: StageDefin
   return {
     participants,
     gravityScale: stage.gravityScale,
-    ceiling,
-    // The fighting area is as wide as the (true-scale) stage picture allows.
-    arenaHalfWidth: Math.min(GAME.stageHalfWidth, stage.widthM / 2 - 0.55),
+    ceiling: bounds?.ceiling,
+    // The arena is as long as the (true-scale) stage picture...
+    arenaHalfWidth: bounds ? Math.min(GAME.maxArenaHalfWidth, bounds.width / 2 - 0.55) : undefined,
+    // ...but fighters can't spread wider than one screen (the camera zooms out at most
+    // GAME.maxCameraView, and never past the picture's height; 16:9), so long stages scroll.
+    maxSpread: bounds ? Math.min(bounds.width, (Math.min(GAME.maxCameraView, bounds.height) * 16) / 9) - 1.3 : undefined,
     rules: setup.mode === 'ameca'
       ? (host) => new AmecaBossRules(host, setup.difficulty)
       : setup.mode === 'waves' || setup.mode === 'boss'

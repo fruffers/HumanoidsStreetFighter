@@ -61,7 +61,7 @@ export class Projectile implements Hazard {
   update(dt: number): void {
     this.age += dt;
     this.x += this.dir * this.speed * dt;
-    if (Math.abs(this.x) > GAME.stageHalfWidth + 3 || this.age > 3) this.alive = false;
+    if (Math.abs(this.x) > GAME.maxArenaHalfWidth + 3 || this.age > 3) this.alive = false;
   }
 
   hitbox(): Box {
@@ -86,7 +86,7 @@ export class Shockwave implements Hazard {
   update(dt: number): void {
     this.age += dt;
     this.x += this.dir * this.speed * dt;
-    if (Math.abs(this.x) > GAME.stageHalfWidth + 2 || this.age > 1.8) this.alive = false;
+    if (Math.abs(this.x) > GAME.maxArenaHalfWidth + 3 || this.age > 1.8) this.alive = false;
   }
 
   hitbox(): Box {
@@ -166,7 +166,7 @@ export class RoastBubble implements Hazard {
     this.age += dt;
     this.x += this.vx * dt;
     this.y = Math.max(0.2, this.y + this.vy * dt);
-    if (Math.abs(this.x) > GAME.stageHalfWidth + 3 || this.age > 9) this.alive = false;
+    if (Math.abs(this.x) > GAME.maxArenaHalfWidth + 3 || this.age > 9) this.alive = false;
   }
 
   /** A bit smaller than the drawn bubble, so near-misses feel fair. */

@@ -6,7 +6,7 @@ import { getStage } from '../../data/stages';
 import { FightSimulation } from '../../game/FightSimulation';
 import type { AnnounceStyle } from '../../game/GameEvents';
 import { FightRenderer, loadFightAssets } from '../../render/FightRenderer';
-import { backdropCeiling } from '../../render/StageView';
+import { backdropCeiling, backdropSize } from '../../render/StageView';
 import { bindFightAudio } from '../AudioBinder';
 import { ControlsStrip } from '../components/ControlsStrip';
 import { Hud, type HudHandle } from '../components/Hud';
@@ -53,7 +53,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     const cleanups: (() => void)[] = [];
     void loadFightAssets(setup.stageId, robotsNeeded(setup)).then((assets) => {
       if (disposed || !hostRef.current) return;
-      const simulation = new FightSimulation(buildMatch(setup, input, assets.stage, backdropCeiling(assets.stage, assets.backdrop)));
+      const simulation = new FightSimulation(buildMatch(setup, input, assets.stage, { ...backdropSize(assets.stage, assets.backdrop), ceiling: backdropCeiling(assets.stage) }));
       const sideOf = (slot: PlayerSlot): 0 | 1 => (simulation.fighters[slot].team === 0 ? 0 : 1);
       const colorOf = (slot: PlayerSlot) => simulation.fighters[slot].colors.main;
       const renderer = new FightRenderer(hostRef.current, simulation, assets, settings.outlines);

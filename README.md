@@ -167,23 +167,27 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 
 ## Stages
 
-The backgrounds are the illustrations supplied in `Resources/Backgrounds/`. Each picture is fixed in the world with its floor at the fighters' ground level, so it pans and zooms exactly with the robots – their feet stay planted and nothing appears to slide.
+The backgrounds are the illustrations in `Resources/Backgrounds/`. Most are the original 16:9 pictures **extended left and right**: the original artwork sits in the middle at full detail, with new scenery on either side (made by an image tool, then merged with `node scripts/merge-extended-background.mjs <Name> <originalGroundY> <originalHeightM>`). The originals are kept in `ShortBackgrounds/` and the image tool's extended versions in `Extended/`; the asset script ignores both folders. Each picture is fixed in the world with its floor at the fighters' ground level, so it pans and zooms exactly with the robots – their feet stay planted and nothing appears to slide.
 
-**True scale:** each picture is sized in the world from things of known size standing at its floor line (people, a parked car, garden tables, a path, lights), so the robots – shown at their real heights – match their surroundings. That's the `widthM` value per stage. The fighting area is as wide as the picture allows, up to 12.4 m, so on the town stages it's a little narrower (9–12 m). Wider (panoramic) versions of those pictures at the same scale would give back the full width: only `widthM` would need changing.
+**True scale:** each picture is sized in the world from things of known size standing at its floor line (people, a parked car, garden tables, a path, lights), so the robots – shown at their real heights – match their surroundings. The scale is stored as the picture's height in metres (`heightM` per stage); the width follows from the picture's shape.
 
-| Stage | Picture | Width (true scale) | Notes |
+**Longer arenas:** the arena is as long as the picture (up to 28 m). The camera can only zoom out as far as the picture is tall, so fighters can't drift more than one screen apart: the screen's edges act as walls and the camera scrolls along long stages. Duck waves and the giant duck enter at the edge of the screen. To make a stage longer, give it a **wider version of the same picture**: keep the existing scene exactly as it is in the middle, add scenery to the left and right (same height in pixels and same framing top to bottom, so the floor line stays where it is), save it over the old file and run `npm run prepare-assets`. No code changes are needed. Each extra 100 px (at the current 941 px height) adds about 0.6–0.8 m on the town stages; twice as wide (~3,340 px) doubles the arena to about 20–25 m.
+
+**Picture quality:** pictures are shown exactly as made. The camera zooms in on part of each one, so the real detail per metre at the floor line is what makes a stage look sharp: generating a wide picture in one go spreads the same pixels over more scenery and looks soft, while extending the original sideways (and merging, above) keeps the full detail. The converter in [scripts/prepare-backgrounds.mjs](scripts/prepare-backgrounds.mjs) can also upscale small pictures (`TARGET_HEIGHT`) or apply a painterly clean-up (`PAINT_RADIUS`); both are off. Pictures wider than 8,192 px are reduced to fit common GPU limits.
+
+| Stage | Picture | Width at true scale (arena length) | Notes |
 |---|---|---|---|
-| Wantage Marketplace | CyberPunkWantage | 11.2 m | Neon market night beneath King Alfred's statue |
-| King Alfred's Head | KingAlfredsHead | 11 m | The pub garden: fairy lights, benches, blossom tree |
-| The Old Mill | OldMill | 10 m | Victorian brick mill at sunset |
-| Wantage Riverside | CyberPunkRiver | 12 m | Glowing river walk |
-| Uffington White Horse | UffingdonWhiteHorse | 13 m | The ancient chalk horse on White Horse Hill at sunset |
-| The Moon | Moon | 16.5 m | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |
+| Wantage Marketplace | CyberPunkWantage | 18.9 m (17.8 m) | Neon market night beneath King Alfred's statue |
+| King Alfred's Head | KingAlfredsHead | 18 m (16.9 m) | The pub garden: fairy lights, benches, blossom tree |
+| The Old Mill | OldMill | 15.6 m (14.5 m) | Victorian brick mill at sunset |
+| Wantage Riverside | CyberPunkRiver | 20.2 m (19.1 m) | Glowing river walk |
+| Uffington White Horse | UffingdonWhiteHorse | 22.1 m (20.9 m) | The ancient chalk horse on White Horse Hill at sunset |
+| The Moon | Moon | 26.7 m (25.6 m) | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |
 
 To add or swap a stage:
 
 1. Drop a picture into `Resources/Backgrounds/`.
-2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `groundY` says where the floor is in the picture (0 = top edge, 1 = bottom edge), and `widthM` how many metres wide the picture is at that floor line (measure something of known size standing there).
+2. Add an entry in [src/data/stages.ts](src/data/stages.ts) with its file name. `groundY` says where the floor is in the picture (0 = top edge, 1 = bottom edge), and `heightM` how many metres tall the picture is (measure something of known size standing at the floor line).
 
 ---
 

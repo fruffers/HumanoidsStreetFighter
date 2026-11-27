@@ -4,7 +4,7 @@ import type { FightSimulation } from '../game/FightSimulation';
 import { CameraRig } from './CameraRig';
 import { EffectsSystem } from './EffectsSystem';
 import { FighterView, loadRobotTextures, type FrameTextures } from './FighterView';
-import { StageView, backdropCeiling } from './StageView';
+import { StageView, backdropCeiling, backdropSize } from './StageView';
 
 export interface FightAssets {
   stage: StageDefinition;
@@ -66,8 +66,11 @@ export class FightRenderer {
     if (import.meta.env.DEV) (window as unknown as { __renderer?: THREE.WebGLRenderer }).__renderer = this.renderer;
 
     this.stage = new StageView(this.scene, assets.stage, assets.backdrop);
-    this.rig.ceiling = backdropCeiling(assets.stage, assets.backdrop);
-    this.rig.backdropWidth = assets.stage.widthM;
+    this.rig.ceiling = backdropCeiling(assets.stage);
+    const size = backdropSize(assets.stage, assets.backdrop);
+    this.rig.backdropWidth = size.width;
+    this.rig.backdropHeight = size.height;
+    this.rig.floorLimit = -(1 - assets.stage.groundY) * size.height;
     this.tint = assets.stage.fighterTint;
     for (const f of sim.fighters) this.addView(f.slot);
     this.effects = new EffectsSystem(this.scene);

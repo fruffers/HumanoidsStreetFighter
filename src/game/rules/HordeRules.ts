@@ -175,7 +175,8 @@ export class HordeRules implements MatchRules {
       },
     });
     // Hop in from the edge of the stage.
-    duck.resetForRound(side * (this.host.arenaHalfWidth - 0.2), side === 1 ? -1 : 1);
+    // Ducks waddle in from the edge of the screen around the players.
+    duck.resetForRound(this.host.entryX(side, 0), side === 1 ? -1 : 1);
     duck.y = 0.6;
     duck.vy = 5;
     duck.vx = -side * 2.2;
@@ -243,7 +244,7 @@ export class HordeRules implements MatchRules {
         },
       });
       // Drops out of the sky on the far side from the players.
-      boss.resetForRound(this.host.arenaHalfWidth - 1.2, -1);
+      boss.resetForRound(this.host.entryX(1, 0) - 1, -1);
       boss.y = 7;
       this.boss = boss;
       events.emit('announce', { text: 'GIANT MICRODUCK!', style: 'boss' });

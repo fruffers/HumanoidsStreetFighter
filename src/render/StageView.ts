@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import type { StageDefinition } from '../data/stages';
 
-/** Height of the stage picture above the floor line, in metres: the "sky ceiling". */
-export function backdropCeiling(stage: StageDefinition, texture: THREE.Texture): number {
+/** Size of the stage picture in the world (metres), from its scale and its shape. */
+export function backdropSize(stage: StageDefinition, texture: THREE.Texture): { width: number; height: number } {
   const img = texture.image as { width: number; height: number };
-  return (stage.widthM / (img.width / img.height)) * stage.groundY;
+  return { width: stage.heightM * (img.width / img.height), height: stage.heightM };
+}
+
+/** Height of the stage picture above the floor line, in metres: the "sky ceiling". */
+export function backdropCeiling(stage: StageDefinition): number {
+  return stage.heightM * stage.groundY;
 }
 
 /**
@@ -18,10 +23,8 @@ export class StageView {
   readonly darken: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 
   constructor(scene: THREE.Scene, stage: StageDefinition, texture: THREE.Texture) {
-    const img = texture.image as { width: number; height: number };
-    // Real-world scale: see StageDefinition.widthM.
-    const width = stage.widthM;
-    const height = width / (img.width / img.height);
+    // Real-world scale: see StageDefinition.heightM.
+    const { width, height } = backdropSize(stage, texture);
     texture.repeat.set(1, 1);
     texture.offset.set(0, 0);
     const b = stage.backdropBrightness;
