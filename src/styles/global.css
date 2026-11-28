@@ -409,17 +409,19 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .controls-strip {
   position: absolute; top: 0; left: 0; right: 0; z-index: 11; pointer-events: none;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px;
-  padding: 4px 12px; font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: #fff;
+  /* Right padding keeps the rows clear of the outline / sound buttons in the corner. */
+  padding: 4px 108px 4px 12px; font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: #fff;
   background: linear-gradient(180deg, rgba(20, 12, 50, 0.88), rgba(20, 12, 50, 0.65));
   border-bottom: 2px solid rgba(255, 255, 255, 0.15);
 }
 .strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
-.strip-row-1 { justify-content: flex-end; }
+.strip-row-right { justify-content: flex-end; }
 .strip-label { font-family: var(--comic); font-size: 1.25em; letter-spacing: 0.05em; color: #fff; background: var(--pc); border: 2px solid var(--ink); border-radius: 6px; padding: 0 6px; }
 .strip-hint { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .strip-hint kbd { font-family: "Segoe UI Symbol", "Segoe UI", system-ui, sans-serif; font-weight: 700; padding: 0 5px; border-radius: 5px; font-size: 1em; line-height: 1.5; background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--pc); }
 .strip-action { margin-left: 3px; opacity: 0.92; }
-.fight-screen .hud { top: clamp(30px, 2.6vw, 40px); }
+/* The HUD sits just below the controls strip, however tall it is (set by ControlsStrip). */
+.fight-screen .hud { top: calc(var(--strip-h, clamp(30px, 2.6vw, 40px)) + 2px); }
 .fight-screen ~ .mute-button { top: 132px; }
 .comic-label.kombo span { font-size: calc(var(--size) * clamp(30px, 3.4vw, 54px)); color: #fff; -webkit-text-stroke: 4px var(--ink); text-shadow: 4px 4px 0 var(--fill), 8px 8px 0 var(--ink); }
 .comic-label.kombo { animation-duration: 1.4s; }
@@ -524,10 +526,10 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
   .lobby-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .seat-empty { min-height: 160px; }
 }
-.fight-screen .hud { top: 58px; }
 /* Six modes: the title menu goes into two columns so the robot line-up stays visible. */
 .title-screen .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; width: min(92vw, 760px); }
 .title-screen .menu-item { width: 100%; font-size: clamp(15px, 1.35vw, 20px); padding: 10px 14px; }
+.title-screen .difficulty-row { grid-column: 1 / -1; justify-self: center; width: auto; display: inline-flex; align-items: center; gap: 12px; cursor: default; }
 .vs-robot.vs-group { bottom: 22vh; }
 
 /* Coloured-outline toggle, next to the sound button. */

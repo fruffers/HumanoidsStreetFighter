@@ -5,18 +5,19 @@ import { Logo } from '../components/Logo';
 import { useMusic } from '../hooks';
 import { useDevices, useFrame, useMenuNav, useServices } from '../services';
 
-const KEY_ROWS: [string, string, string, string][] = [
-  ['Move', 'A / D', '← / →', 'D-pad / Left stick'],
-  ['Jump', 'W or Space', '↑', 'Up or Y / △'],
-  ['DOUBLE JUMP (jump again in mid-air)', 'W, W or Space, Space', '↑, ↑', 'Y, Y'],
-  ['SPRINT (hold) – or double-tap forward', 'Left Shift', 'K or Numpad 5', 'RB'],
-  ['BLOCK (hold) – or hold back', 'Q', 'L or Numpad 0', 'LB / LT'],
-  ['Crouch', 'S', '↓', 'Down'],
-  ['Punch', 'F', 'Numpad 1 or ,', 'X / □'],
-  ['Kick', 'G', 'Numpad 2 or .', 'A / ✕'],
-  ['KOMBO (3 quick presses, mix freely)', 'F F F / G G G / F G F', ', , , / . . .', 'X X X / A A A'],
-  ['SUPER (when bar is full)', 'H  or  F+G', 'Numpad 3 or /', 'B / ○, RT'],
-  ['Pause', 'Esc', 'Numpad Enter', 'Start'],
+/** Action, Player 1 keys, Player 2 keys, Xbox (PlayStation) pad, Switch pad – Switch buttons work by position. */
+const KEY_ROWS: [string, string, string, string, string][] = [
+  ['Move', 'A / D', '← / →', 'Stick or D-pad', 'Stick or D-pad'],
+  ['Jump', 'W or Space', '↑', 'Up or Y / △', 'Up or X'],
+  ['DOUBLE JUMP (jump again in mid-air)', 'W, W or Space, Space', '↑, ↑', 'Y, Y', 'X, X'],
+  ['SPRINT (hold) – or double-tap forward', 'Left Shift', 'K or Numpad 5', 'RB / R1', 'R'],
+  ['BLOCK (hold) – or hold back', 'Q', 'L or Numpad 0', 'LB / LT', 'L / ZL'],
+  ['Crouch', 'S', '↓', 'Down', 'Down'],
+  ['Punch', 'F', 'Numpad 1 or ,', 'X / □', 'Y'],
+  ['Kick', 'G', 'Numpad 2 or .', 'A / ✕', 'B'],
+  ['KOMBO (3 quick presses, mix freely)', 'F F F / G G G / F G F', ', , , / . . .', 'X X X / A A A', 'Y Y Y / B B B'],
+  ['SUPER (when bar is full)', 'H  or  F+G', 'Numpad 3 or /', 'B / ○, RT', 'A or ZR'],
+  ['Pause', 'Esc', 'Numpad Enter', 'Start', '+'],
 ];
 
 const TIPS = [
@@ -56,7 +57,7 @@ function ControllerTester() {
         <div key={raw.id} className="pad-test">
           <div className="pad-test-name">🎮 {raw.name.replace(/\(.*?\)/g, '').trim() || 'Controller'} <span className="pad-layout">{raw.mapping === 'standard' ? 'standard layout' : 'generic layout'}</span></div>
           <div className="pad-pills">{TESTED.map(([b, label]) => <span key={b} className={`pad-pill${reads[b] ? ' on' : ''}`}>{label}</span>)}</div>
-          <div className="pad-raw">Sticks/axes: {raw.axes.map((v, i) => <span key={i} className={raw.hatAxis === i ? 'hat' : raw.ignoredAxes.includes(i) ? 'ignored' : ''}>{v.toFixed(2)}</span>)} · Buttons held: {raw.buttons.length ? raw.buttons.join(', ') : 'none'}</div>
+          <div className="pad-raw">Sticks/axes: {raw.axes.map((v, i) => <span key={i} className={raw.hatAxis === i ? 'hat' : raw.ignoredAxes.includes(i) ? 'ignored' : ''}>{v.toFixed(2)}{Math.abs(raw.rests[i]) >= 0.05 && <small> (rests {raw.rests[i].toFixed(2)})</small>}</span>)} · Buttons held: {raw.buttons.length ? raw.buttons.join(', ') : 'none'}</div>
         </div>
       ))}
     </div>
@@ -100,7 +101,7 @@ export function ControlsScreen({ onBack }: { onBack: () => void }) {
         <h2>Controls</h2>
         <table className="controls-table">
           <thead>
-            <tr><th /><th style={{ color: PLAYER_COLORS[0].main }}>Player 1 keys</th><th style={{ color: PLAYER_COLORS[1].main }}>Player 2 keys</th><th>Gamepad</th></tr>
+            <tr><th /><th style={{ color: PLAYER_COLORS[0].main }}>Player 1 keys</th><th style={{ color: PLAYER_COLORS[1].main }}>Player 2 keys</th><th>Xbox (PlayStation)</th><th>Switch</th></tr>
           </thead>
           <tbody>
             {KEY_ROWS.map((r) => (

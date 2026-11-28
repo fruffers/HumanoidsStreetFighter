@@ -33,22 +33,26 @@ npm run preview    # serves dist/ on http://localhost:4173
 
 ## How to play
 
-A reminder of every control is shown **across the top of the screen during fights**.
+A reminder of every control is shown **across the top of the screen during fights** – the keyboard keys, plus one row for **Xbox** and one for **Switch** controllers (in 1-player modes always; in other modes once a controller is connected). The health bars sit just below it, however tall it gets.
 
-| Action | Player 1 keys | Player 2 keys | Gamepad |
-|---|---|---|---|
-| Move | A / D | ← / → | D-pad / left stick |
-| Jump | W or Space | ↑ | Up or Y / △ |
-| **Double jump** (jump again in mid-air) | W, W or Space, Space | ↑, ↑ | Y, Y |
-| **Sprint** (hold), or double-tap forward | Left Shift | K or Numpad 5 | RB |
-| **Block** (hold), or hold back | Q | L or Numpad 0 | LB / LT |
-| Crouch | S | ↓ | Down |
-| Punch | F | `,` or Numpad 1 | X / □ |
-| Kick | G | `.` or Numpad 2 | A / ✕ |
-| **Kombo** (3 quick presses, mix freely) | F F F, G G G, F G F… | `, , ,`, `. . .`… | X X X, A A A… |
-| **Super** (when the bar is full) | H, or F+G together | `/` or Numpad 3 | B / ○, RT |
-| Pause | Esc | Numpad Enter | Start |
-| Menu confirm / back | F, Enter, Space / Esc | `,` / Numpad 0 | A / B |
+Switch controllers work by button *position*, so their letters differ from Xbox: Switch Y is where Xbox X is, B where A is, A where B is and X where Y is.
+
+| Action | Player 1 keys | Player 2 keys | Xbox (PlayStation) | Switch |
+|---|---|---|---|---|
+| Move | A / D | ← / → | Stick or D-pad | Stick or D-pad |
+| Jump | W or Space | ↑ | Up or Y / △ | Up or X |
+| **Double jump** (jump again in mid-air) | W, W or Space, Space | ↑, ↑ | Y, Y | X, X |
+| **Sprint** (hold), or double-tap forward | Left Shift | K or Numpad 5 | RB / R1 | R |
+| **Block** (hold), or hold back | Q | L or Numpad 0 | LB / LT | L / ZL |
+| Crouch | S | ↓ | Down | Down |
+| Punch | F | `,` or Numpad 1 | X / □ | Y |
+| Kick | G | `.` or Numpad 2 | A / ✕ | B |
+| **Kombo** (3 quick presses, mix freely) | F F F, G G G, F G F… | `, , ,`, `. . .`… | X X X, A A A… | Y Y Y, B B B… |
+| **Super** (when the bar is full) | H, or F+G together | `/` or Numpad 3 | B / ○, RT | A or ZR |
+| Pause | Esc | Numpad Enter | Start | + |
+| Menu confirm / back | F, Enter, Space / Esc | `,` / Numpad 0 | A / B | B / A |
+
+**Title menu:** move around the grid of modes with the stick, d-pad or arrow keys – up/down between rows, left/right between columns. The **CPU LEVEL** row above the grid sets the computer's difficulty (left/right while it is highlighted).
 
 **Moves**
 - **Kombos:** each punch or kick during an attack chains into the next step. The 3rd step is always a knockdown finisher: punch → uppercut, kick → spinning kick.
@@ -70,7 +74,7 @@ Press **M** (or click the speaker icon) to toggle sound, and **O** (or click the
 
 The first gamepad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
 
-Moving works with the left stick or the d-pad on any controller the browser reports – the "standard" layout (Xbox, PlayStation and most modern pads) and generic layouts (many Bluetooth, third-party and DirectInput pads), whose d-pad arrives as a hat-switch axis or a pair of axes. On standard-layout pads **either stick** moves the fighter. Generic pads learn which of their axes are sticks: anything seen near centre counts (worn sticks that rest a little off-centre included), while one that rests far out (a trigger or slider at ±1) is ignored, so it can never hold a direction down. If left and right are both held (a drifting stick plus the d-pad, or two controllers), the one pressed most recently wins instead of the two cancelling out. The **Controls** screen has a **controller tester** that lights up what the game reads from each pad (directions and buttons) and shows the raw values the browser reports – the first place to look if a controller misbehaves.
+Moving works with the left stick or the d-pad on any controller the browser reports – the "standard" layout (Xbox, PlayStation and most modern pads) and generic layouts (many Bluetooth, third-party and DirectInput pads), whose d-pad arrives as a hat-switch axis or a pair of axes. On standard-layout pads **either stick** moves the fighter. Every axis **calibrates itself** as it is used: it learns where it really rests (the value it sits at most often – a stick never rests at the very end of its range, so one held when the pad woke up is recognised as soon as it is let go) and how far it really travels each way, and a push is measured from that. So sticks that rest off-centre, overshoot ±1 or only reach part of the range – common on knock-off controllers – still work in menus and fights. An axis that rests at the end of its range (a trigger or slider) is ignored, so it can never hold a direction down, and a hat d-pad is recognised by its released value (≈3.3), which no stick ever reaches. If left and right are both held (a drifting stick plus the d-pad, or two controllers), the one pressed most recently wins instead of the two cancelling out. The **Controls** screen has a **controller tester** that lights up what the game reads from each pad (directions and buttons) and shows the raw values the browser reports – the first place to look if a controller misbehaves.
 
 ---
 
