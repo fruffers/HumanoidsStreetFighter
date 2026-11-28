@@ -549,8 +549,10 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .fight-screen ~ .outline-button { bottom: auto; top: 132px; right: 56px; width: 36px; height: 36px; }
 .fight-screen ~ .outline-button .outline-icon { transform: scale(0.8); }
 /* In fights both corner buttons live in the empty right end of the controls strip. */
-/* On the title screen the robot line-up fills the bottom edge, so the buttons sit top right. */
-.title-screen ~ .mute-button, .title-screen ~ .outline-button { top: 14px; bottom: auto; }
+/* On the title screen the robot line-up fills the bottom edge (and on robot select, the info
+   cards do), so the buttons sit top right. */
+.title-screen ~ .mute-button, .title-screen ~ .outline-button,
+.select-screen ~ .mute-button, .select-screen ~ .outline-button { top: 14px; bottom: auto; }
 .fight-screen ~ .mute-button { top: 10px; bottom: auto; right: 14px; }
 .fight-screen ~ .outline-button { top: 10px; bottom: auto; right: 58px; }
 
