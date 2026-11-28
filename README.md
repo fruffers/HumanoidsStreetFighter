@@ -68,7 +68,9 @@ A reminder of every control is shown **across the top of the screen during fight
 
 Press **M** (or click the speaker icon) to toggle sound, and **O** (or click the outline icon next to it) to turn the coloured outlines around the fighters on or off – the choice is remembered in this browser. Browsers only start audio after a key press or click, so press a key on the title screen.
 
-With the standard mapping, the first gamepad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
+The first gamepad joins Player 1 and the second joins Player 2. You can move pads between players on the **Controls** screen with ◀ / ▶. In 1-player mode every keyboard and pad controls Player 1.
+
+Moving works with the left stick or the d-pad on any controller the browser reports – the "standard" layout (Xbox, PlayStation and most modern pads) and generic layouts (many Bluetooth, third-party and DirectInput pads), whose d-pad arrives as a hat-switch axis or a pair of axes. Each pad learns which of its axes are sticks: one that rests far from centre (a trigger or slider) is ignored, so it can never hold a direction down. The **Controls** screen has a **controller tester** that lights up what the game reads from each pad (directions and buttons) and shows the raw values the browser reports – the first place to look if a controller misbehaves.
 
 ---
 

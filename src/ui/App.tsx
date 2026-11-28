@@ -35,10 +35,10 @@ export function App() {
   }, []);
   const [screen, setScreen] = useState<Screen>(() => {
     if (!quick) return { id: 'title' };
-    // &screen=lobby|vs|select|stage|result&winner=0 opens that screen instead of the fight.
+    // &screen=lobby|vs|select|stage|title|controls|result&winner=0 opens that screen instead of the fight.
     const s = quick.get('screen');
     if (s === 'result') return { id: 'result', winner: Number(quick.get('winner') ?? 0) };
-    if (s === 'lobby' || s === 'vs' || s === 'select' || s === 'stage' || s === 'title') return { id: s };
+    if (s === 'lobby' || s === 'vs' || s === 'select' || s === 'stage' || s === 'title' || s === 'controls') return { id: s };
     return { id: 'fight', key: 1 };
   });
   const [mode, setMode] = useState<GameMode>((quick?.get('mode') as GameMode) ?? 'cpu');

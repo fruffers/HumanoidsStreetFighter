@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { PLAYER_COLORS } from '../../core/types';
+import type { Button } from '../../input/InputTypes';
 import { Logo } from '../components/Logo';
 import { useMusic } from '../hooks';
 import { useDevices, useFrame, useMenuNav, useServices } from '../services';
@@ -36,6 +38,30 @@ const TIPS = [
   'GIANT MICRODUCK: normal hits barely make it flinch – land kombos and supers, block its slow swings and JUMP over its stomp shockwaves!',
   'Press M at any time to toggle sound, and O to turn the coloured outlines around the robots on or off (or use the corner buttons).',
 ];
+
+const TESTED: [Button, string][] = [['left', '◀'], ['right', '▶'], ['up', '▲'], ['down', '▼'], ['punch', 'PUNCH'], ['kick', 'KICK'], ['block', 'BLOCK'], ['sprint', 'SPRINT'], ['super', 'SUPER']];
+
+/**
+ * Live controller tester: for every gamepad, what the game reads right now (lit up) and
+ * the raw values the browser reports – handy when a controller doesn't behave.
+ */
+function ControllerTester() {
+  const { input } = useServices();
+  const [readings, setReadings] = useState(() => input.gamepadReadings());
+  useFrame(() => setReadings(input.gamepadReadings()));
+  if (!readings.length) return <p className="hint">Controller tester: no gamepad found yet – press any button on it.</p>;
+  return (
+    <div className="pad-tester">
+      {readings.map(({ raw, reads }) => (
+        <div key={raw.id} className="pad-test">
+          <div className="pad-test-name">🎮 {raw.name.replace(/\(.*?\)/g, '').trim() || 'Controller'} <span className="pad-layout">{raw.mapping === 'standard' ? 'standard layout' : 'generic layout'}</span></div>
+          <div className="pad-pills">{TESTED.map(([b, label]) => <span key={b} className={`pad-pill${reads[b] ? ' on' : ''}`}>{label}</span>)}</div>
+          <div className="pad-raw">Sticks/axes: {raw.axes.map((v, i) => <span key={i} className={raw.hatAxis === i ? 'hat' : raw.ignoredAxes.includes(i) ? 'ignored' : ''}>{v.toFixed(2)}</span>)} · Buttons held: {raw.buttons.length ? raw.buttons.join(', ') : 'none'}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** Controls reference plus controller-to-player assignment. */
 export function ControlsScreen({ onBack }: { onBack: () => void }) {
@@ -103,6 +129,9 @@ export function ControlsScreen({ onBack }: { onBack: () => void }) {
           ))}
         </div>
         <p className="hint">In 1-player mode every keyboard and gamepad controls Player 1.</p>
+        <h2>Controller tester</h2>
+        <p className="hint">Move the stick or d-pad and press buttons – the game's reading lights up below.</p>
+        <ControllerTester />
       </div>
       <button className="back-button" onClick={onBack}>◀ Back (Esc / B)</button>
     </div>
