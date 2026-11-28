@@ -162,8 +162,14 @@ export class Fighter {
   private dazePending = false;
   /** Roast Mode behaviour (null when fighting normally). */
   roast: RoastStyle | null = null;
+  /**
+   * Whose pictures (and body shape) the fighter currently has. Normally its own robot;
+   * a transforming fighter (the GD01 dropping onto all fours) switches to another form.
+   */
+  look: RobotDefinition;
 
   constructor(readonly slot: PlayerSlot, readonly robot: RobotDefinition, private createSuper: () => SuperMove, opts: FighterOptions = {}) {
+    this.look = robot;
     const base = deriveStats(robot);
     this.stats = {
       ...base,
@@ -188,13 +194,24 @@ export class Fighter {
     this.roast = on ? new RoastStyle(rooted) : null;
   }
 
+  /**
+   * Changes into another form: its pictures, height and body width (the hit box)
+   * follow the new form; everything else (health, speed, power, armour) stays the same.
+   */
+  transform(form: RobotDefinition): void {
+    const shape = deriveStats(form);
+    this.look = form;
+    this.stats.heightM = shape.heightM;
+    this.stats.hurtWidth = shape.hurtWidth;
+  }
+
   get height(): number {
     return this.stats.heightM;
   }
 
-  /** Giant fighters (the boss) sweep the floor with every attack. */
+  /** Giant fighters (the bosses) sweep the floor with every attack – in any form. */
   get isGiant(): boolean {
-    return this.height > 2.5;
+    return this.robot.heightCm > 250;
   }
 
   /** Still taking part (not knocked out, not removed). */

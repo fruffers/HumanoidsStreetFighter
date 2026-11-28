@@ -48,6 +48,8 @@ export interface RobotDefinition {
   voice: BeepVoice;
   /** Overrides the guard-shield strength derived from toughness (blocked hits before it breaks). */
   shieldHits?: number;
+  /** Overrides the body width derived from height (metres) – for robots much wider than tall. */
+  hurtWidthM?: number;
   /** Not shown on the character select (e.g. the giant boss). */
   hidden?: boolean;
   /** Boss settings: huge health and "armour" (only big hits make it flinch). */
@@ -416,6 +418,7 @@ export const ROBOTS: RobotDefinition[] = [
   },
   {
     id: 'gd01',
+    // Upright form (it drops onto all fours in OVERDRIVE – see MECH_QUAD_ID).
     folder: 'Unitree_GD01',
     hidden: true,
     voice: { pitch: 300, wave: 'square', style: 'arp', speed: 0.85 },
@@ -424,7 +427,7 @@ export const ROBOTS: RobotDefinition[] = [
     heightCm: 300,
     heightSource: 'Reported 2.7–3.3 m with its pilot aboard (about 500 kg)',
     tagline: 'The Piloted Mech',
-    bio: 'Unitree\'s real-life manned mecha: half a tonne of red steel with a human pilot strapped into the cage. It walks, it punches through walls – and in OVERDRIVE it pounds the ground hard enough to knock you off your feet.',
+    bio: 'Unitree\'s real-life manned mecha: half a tonne of red steel with a human pilot strapped into the cage. It walks, it punches through walls – and in OVERDRIVE it drops onto all fours and pounds the ground hard enough to knock you off your feet.',
     winQuotes: ['Pilot to base: target flattened.', 'Half a tonne of NOPE.', 'You should see my four-legged mode.'],
     superName: 'Mecha Charge',
     superKind: 'rush',
@@ -434,6 +437,20 @@ export const ROBOTS: RobotDefinition[] = [
     boss: { baseHealth: 1500, healthPerPlayer: 2000, staggerEvery: 380 },
   },
 ];
+
+/** The GD01's four-legged form (OVERDRIVE): the same machine with its own pictures and shape. */
+export const MECH_QUAD_ID = 'gd01-quad';
+const gd01 = ROBOTS.find((r) => r.id === 'gd01')!;
+ROBOTS.push({
+  ...gd01,
+  id: MECH_QUAD_ID,
+  folder: 'Unitree_GD01_Quadruped',
+  // Drawn at the same scale as the upright pictures: crouched on all fours it stands about 2.3 m.
+  heightCm: 226,
+  heightSource: 'Four-legged stance, measured from the art against the 3 m upright form',
+  // Much wider than it is tall.
+  hurtWidthM: 1.6,
+});
 
 const byId = new Map(ROBOTS.map((r) => [r.id, r]));
 

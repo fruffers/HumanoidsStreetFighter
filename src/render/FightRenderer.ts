@@ -98,11 +98,14 @@ export class FightRenderer {
   /** Creates the view for a fighter (at start, or when a wave enemy joins). */
   private addView(slot: number) {
     const f = this.sim.fighters[slot];
-    const textures = this.assets.textures.get(f.robot.id);
-    if (!textures) throw new Error(`Textures for ${f.robot.id} were not preloaded`);
+    const texturesFor = (robotId: string) => {
+      const textures = this.assets.textures.get(robotId);
+      if (!textures) throw new Error(`Textures for ${robotId} were not preloaded`);
+      return textures;
+    };
     // Mirror matches: copies of the same robot on the player side get a tint shift.
     const twin = f.label === 'DUCK' ? 0 : this.fighters.filter((v) => v.fighter.robot.id === f.robot.id && v.fighter.label !== 'DUCK').length;
-    const view = new FighterView(f, textures, this.tint, twin, this.outlines);
+    const view = new FighterView(f, texturesFor, this.tint, twin, this.outlines);
     this.fighters[slot] = view;
     this.scene.add(view.shadow, view.mesh, view.shield, view.daze);
   }

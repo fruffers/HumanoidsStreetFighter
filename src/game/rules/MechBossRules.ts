@@ -1,5 +1,5 @@
 import { ENEMY_COLORS, type Difficulty } from '../../core/types';
-import { MECH_BOSS_ID, getRobot } from '../../data/robots';
+import { MECH_BOSS_ID, MECH_QUAD_ID, getRobot } from '../../data/robots';
 import { robotThemeId } from '../../audio/songs';
 import { AIController } from '../controllers';
 import type { Fighter } from '../Fighter';
@@ -12,9 +12,10 @@ const BOSS_TEAM = 1;
 const SPAWN_AT = 1.0;
 const PHASE_TITLE = 2.6;
 const INTRO_GO = 3.8;
-/** The phase change: the mech drops in slow motion, then powers up into OVERDRIVE. */
+/** The phase change: the mech goes down in slow motion, TRANSFORMS onto all fours, then OVERDRIVE. */
 const OVERDRIVE_AT = 1.6;
-const PHASE_CHANGE_GO = 3.4;
+const OVERDRIVE_TITLE = 2.5;
+const PHASE_CHANGE_GO = 3.8;
 const MATCH_END = 3.8;
 /** Health of the second (OVERDRIVE) bar compared with the first. */
 const OVERDRIVE_HEALTH = 0.7;
@@ -27,9 +28,10 @@ const DIFFICULTY_SCALE: Record<Difficulty, number> = { easy: 0.75, normal: 1, ha
  * The GD01 boss battle (one player, or everyone on one team).
  * Phase 1 – MECH MODE: the piloted mech drops in and fights like a heavyweight:
  * armour shrugs off normal hits, and its super is a MECHA CHARGE (jump over it or block).
- * Phase 2 – OVERDRIVE: once its first health bar is gone it powers back up – faster,
- * hitting harder, charging its super quicker, and mixing ground-pound shockwaves
- * (jump them!) in with the charges.
+ * Phase 2 – OVERDRIVE: once its first health bar is gone it TRANSFORMS – dropping onto
+ * all fours like the real GD01 – and powers back up: lower and wider, faster, hitting
+ * harder, charging its super quicker, and mixing ground-pound shockwaves (jump them!)
+ * in with the charges.
  */
 export class MechBossRules implements MatchRules {
   phase: MatchPhase = 'intro';
@@ -43,6 +45,7 @@ export class MechBossRules implements MatchRules {
   private landed = false;
   private titled = false;
   private overdrive = false;
+  private overdriveTitled = false;
   private winner = 0;
   private reportedDown = new Set<number>();
   private readonly players: Fighter[];
@@ -58,11 +61,11 @@ export class MechBossRules implements MatchRules {
   }
 
   get status(): string {
-    return this.stage === 1 ? 'PHASE 1 · MECH MODE' : 'PHASE 2 · OVERDRIVE';
+    return this.stage === 1 ? 'PHASE 1 · MECH MODE' : 'PHASE 2 · FOUR-LEGGED OVERDRIVE';
   }
 
   get bossTitle(): string {
-    return this.stage === 1 ? '🤖 UNITREE GD01 · MECH MODE' : '🤖 UNITREE GD01 · OVERDRIVE';
+    return this.stage === 1 ? '🤖 UNITREE GD01 · MECH MODE' : '🤖 UNITREE GD01 · FOUR-LEGGED OVERDRIVE';
   }
 
   start(): void {
@@ -173,12 +176,13 @@ export class MechBossRules implements MatchRules {
     this.phase = 'waveClear';
     this.t = 0;
     this.overdrive = false;
+    this.overdriveTitled = false;
     events.emit('announce', { text: 'K.O.?', style: 'ko' });
     events.emit('shake', { amount: 0.5 });
     events.emit('sfx', { name: 'ko' });
   }
 
-  /** ...then powers back up into OVERDRIVE. */
+  /** ...then transforms onto all fours and powers back up into OVERDRIVE. */
   private updateOverdrive() {
     const { events } = this.host;
     const boss = this.boss!;
@@ -187,6 +191,8 @@ export class MechBossRules implements MatchRules {
       this.overdrive = true;
       this.stage = 2;
       boss.revive(OVERDRIVE_HEALTH);
+      // Like the real GD01, it switches from two legs to four: new pictures, lower and wider.
+      boss.transform(getRobot(MECH_QUAD_ID));
       boss.stats.walkSpeed *= 1.35;
       boss.stats.sprintSpeed *= 1.3;
       boss.stats.damageMult *= 1.25;
@@ -201,10 +207,16 @@ export class MechBossRules implements MatchRules {
           f.invulnerable = 1.5;
         } else f.health = Math.min(f.stats.maxHealth, f.health + f.stats.maxHealth * 0.3);
       }
-      events.emit('announce', { text: 'PHASE 2: OVERDRIVE', style: 'boss' });
+      events.emit('announce', { text: 'TRANSFORM!', style: 'boss' });
+      events.emit('land', { slot: boss.slot, x: boss.x, y: 0, hard: true });
       events.emit('shake', { amount: 0.7 });
       events.emit('sfx', { name: 'superCharge' });
       events.emit('music', { song: robotThemeId(MECH_BOSS_ID) });
+    }
+    if (this.overdrive && !this.overdriveTitled && this.t > OVERDRIVE_TITLE) {
+      this.overdriveTitled = true;
+      events.emit('announce', { text: 'PHASE 2: OVERDRIVE', style: 'boss' });
+      events.emit('sfx', { name: 'shockwave' });
     }
     if (this.t > PHASE_CHANGE_GO) {
       events.emit('announce', { text: 'FIGHT!', style: 'fight' });

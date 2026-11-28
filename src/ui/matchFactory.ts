@@ -1,5 +1,5 @@
 import { PLAYER_COLORS, type MatchSetup, type SeatSetup } from '../core/types';
-import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, MECH_BOSS_ID, getRobot } from '../data/robots';
+import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, MECH_BOSS_ID, MECH_QUAD_ID, getRobot } from '../data/robots';
 import { AIController, HumanController } from '../game/controllers';
 import type { Participant, SimulationOptions } from '../game/FightSimulation';
 import { AmecaBossRules } from '../game/rules/AmecaBossRules';
@@ -36,7 +36,7 @@ export function robotsNeeded(setup: MatchSetup): string[] {
   if (setup.mode === 'waves') ids.push(DUCK_ROBOT_ID, BOSS_ROBOT_ID);
   if (setup.mode === 'boss') ids.push(BOSS_ROBOT_ID);
   if (setup.mode === 'ameca') ids.push(AMECA_ID);
-  if (setup.mode === 'mech') ids.push(MECH_BOSS_ID);
+  if (setup.mode === 'mech') ids.push(MECH_BOSS_ID, MECH_QUAD_ID);
   return [...new Set(ids)];
 }
 

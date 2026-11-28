@@ -82,7 +82,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 | **Duck Boss · 1 Player** | 1 | Straight into the boss battle against the GIANT MICRODUCK, on your own. |
 | **Duck Boss · Co-op** | 1–4 | The boss battle with friends and/or CPU buddies. |
 | **Ameca Roast Boss** | 1 | A two-phase boss fight against Ameca. **Phase 1 – The Roast:** she stands her ground firing slow sarcastic speech bubbles (Punch = quip, Kick = burn) and BRUTAL HONESTY barrages – jump them, block them or punch them to pop them on your way in. **Phase 2 – No More Talking:** when her first health bar is gone she gets back up with a fresh one, stops talking and fights for real – moving, kombos and supers, hitting 35% harder – to her own epic theme. Heroes get a 35% health top-up between phases. |
-| **GD01 Mech Boss · 1 Player / Co-op** | 1 / 1–4 | A two-phase boss fight against the **Unitree GD01**, a 3 m piloted mech (true scale), which drops in from the sky. **Phase 1 – Mech Mode:** its armour shrugs off normal hits (land kombos and supers to make it stagger), and its super is a **Mecha Charge** – jump over it or block it. **Phase 2 – Overdrive:** when its first health bar is gone it powers back up with a second bar (70% as long): 35% faster, hitting 25% harder and charging its super quicker, and it now mixes **ground-pound shockwaves** (jump them!) in with the charges, to its own theme. Downed heroes reboot at 40% health and everyone else gets a 30% top-up between phases. |
+| **GD01 Mech Boss · 1 Player / Co-op** | 1 / 1–4 | A two-phase boss fight against the **Unitree GD01**, a 3 m piloted mech (true scale), which drops in from the sky. **Phase 1 – Mech Mode:** its armour shrugs off normal hits (land kombos and supers to make it stagger), and its super is a **Mecha Charge** – jump over it or block it. **Phase 2 – Overdrive:** when its first health bar is gone it **transforms** – dropping onto all fours like the real GD01 (lower, about 2.3 m, and much wider, swiping, lunging and sweeping) – and powers back up with a second bar (70% as long): 35% faster, hitting 25% harder and charging its super quicker, and it now mixes **ground-pound shockwaves** (jump them!) in with the charges, to its own theme. Downed heroes reboot at 40% health and everyone else gets a 30% top-up between phases. |
 
 The 1-player duck modes use the normal robot select. The co-op modes and 2v2 start in a **join lobby**:
 - Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
@@ -144,7 +144,7 @@ Robots normally bump into enemies, but **a sprinting robot runs straight through
 
 ## Roster
 
-All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a coloured outline shows who is who: pink, cyan, yellow and green for players 1–4 (in 2v2, pink and yellow are TEAM PINK, while cyan and green are TEAM BLUE). Enemy ducks get an orange outline. The giant boss reuses the Microduck art at 4.8 m and is hidden from the character select, as is the **Unitree GD01** mech boss (3 m – reports give 2.7–3.3 m with its pilot aboard; its art includes the pilot in the cockpit cage).
+All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a coloured outline shows who is who: pink, cyan, yellow and green for players 1–4 (in 2v2, pink and yellow are TEAM PINK, while cyan and green are TEAM BLUE). Enemy ducks get an orange outline. The giant boss reuses the Microduck art at 4.8 m and is hidden from the character select, as is the **Unitree GD01** mech boss (3 m – reports give 2.7–3.3 m with its pilot aboard; its art includes the pilot in the cockpit cage, in two forms: upright and four-legged).
 
 | Robot | Height | Nickname | Super |
 |---|---|---|---|
@@ -233,7 +233,7 @@ How SOLID is applied:
 
 ### Sprite pipeline
 
-The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`), and four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
+The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`, also inside sub-folders such as GD01's `Locomotion/` and `Combat/`). A robot drawn in several forms lists them in `FORMS` (GD01: `GD01_Upright` and `GD01_Quadruped`), and each form becomes its own sprite set; in the game a fighter can `transform()` into another form, which switches its pictures and body shape. and four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
 
 `scripts/prepare-sprites.mjs` maps both schemes onto 18 canonical frames. For each frame it measures:
 

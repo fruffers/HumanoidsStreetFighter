@@ -74,6 +74,9 @@ export class FighterView {
   /** Sad blue hearts circling the head while EMOTIONALLY DAMAGED (dazed). */
   readonly daze = new THREE.Group();
   private sprites: RobotSpriteSet;
+  private textures: FrameTextures;
+  /** Robot whose pictures are showing (changes when the fighter transforms). */
+  private lookId: string;
   private lastFrame: FrameName | null = null;
   private shieldColor: THREE.Color;
   /** A nearly broken shield glows hot orange-red. */
@@ -81,11 +84,14 @@ export class FighterView {
   private squash = 0;
 
   /**
+   * @param texturesFor the preloaded pose textures of a robot (or form).
    * @param twin 0 for the first fighter using this robot, 1+ for copies (mirror
    *   matches) – copies get a slightly shifted tint so they can be told apart.
    */
-  constructor(readonly fighter: Fighter, private textures: FrameTextures, tint: [number, number, number], twin = 0, outlines = true) {
-    this.sprites = getSpriteSet(fighter.robot.id);
+  constructor(readonly fighter: Fighter, private texturesFor: (robotId: string) => FrameTextures, tint: [number, number, number], twin = 0, outlines = true) {
+    this.lookId = fighter.look.id;
+    this.sprites = getSpriteSet(this.lookId);
+    this.textures = texturesFor(this.lookId);
     const color = fighter.colors.rgb;
     this.shieldColor = new THREE.Color(...color);
     const shifts: [number, number, number][] = [[1, 1, 1], [0.86, 1, 1.18], [1.15, 0.95, 0.85], [0.9, 1.15, 0.9]];
@@ -99,7 +105,7 @@ export class FighterView {
       depthWrite: false,
       side: THREE.DoubleSide,
       uniforms: {
-        map: { value: textures.idle1 },
+        map: { value: this.textures.idle1 },
         tint: { value: new THREE.Vector3(...t) },
         flash: { value: 0 },
         outlineColor: { value: new THREE.Vector3(...color) },
@@ -148,6 +154,13 @@ export class FighterView {
     if (!visible) {
       this.shield.visible = false;
       return this.lastFrame ?? 'idle1';
+    }
+    // Transformed (e.g. the GD01 dropping onto all fours): switch to the new form's pictures.
+    if (f.look.id !== this.lookId) {
+      this.lookId = f.look.id;
+      this.sprites = getSpriteSet(this.lookId);
+      this.textures = this.texturesFor(this.lookId);
+      this.lastFrame = null;
     }
     const frame = f.currentFrame(time);
     const geo = this.sprites.frames[frame];

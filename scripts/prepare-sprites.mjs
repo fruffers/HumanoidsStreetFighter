@@ -26,23 +26,25 @@ const metaFile = path.join(root, 'src', 'data', 'spriteMeta.generated.json');
 const FRAME_SOURCES = {
   idle1: ['idle_01', 'idle1', 'idle_01_relaxed'],
   idle2: ['idle_02', 'idle2', 'idle_02_guard'],
-  walk1: ['walk_01_left_forward', 'walk_01', 'walk1'],
-  walk2: ['walk_02_right_forward', 'walk_02', 'walk2'],
-  sprint1: ['sprint_01_left_forward', 'sprint_01', 'sprint1'],
-  sprint2: ['sprint_02_right_forward', 'sprint_02', 'sprint2'],
-  jump: ['jump', 'jump_01', 'jump1', 'jump_01_takeoff'],
-  jump2: ['double_jump', 'jump_02', 'jump2', 'jump_02_double_jump'],
+  walk1: ['walk_01_left_forward', 'walk_01', 'walk1', 'walk_01_front_left_rear_right'],
+  walk2: ['walk_02_right_forward', 'walk_02', 'walk2', 'walk_02_front_right_rear_left'],
+  sprint1: ['sprint_01_left_forward', 'sprint_01', 'sprint1', 'sprint_01_diagonal_A'],
+  sprint2: ['sprint_02_right_forward', 'sprint_02', 'sprint2', 'sprint_02_diagonal_B'],
+  jump: ['jump', 'jump_01', 'jump1', 'jump_01_takeoff', 'leap_takeoff'],
+  jump2: ['double_jump', 'jump_02', 'jump2', 'jump_02_double_jump', 'airborne_pounce'],
   land: ['land', 'jump_land', 'landing', 'land_01', 'idle2'],
   // Microduck bites instead of punching: a peck, a long lunge, then a rising bite (also its anti-air).
-  punch1: ['punch_01_straight', 'punch_01', 'bite3', 'bite'],
-  punch2: ['punch_02_hook', 'punch_02', 'bite'],
-  punch3: ['punch_03_rising', 'punch_03', 'bite2', 'bite'],
-  kick1: ['kick_01_front', 'kick_01', 'kick'],
-  kick2: ['kick_02_side', 'kick_02', 'kick2', 'kick'],
-  kick3: ['kick_03_spinning', 'kick_03', 'kick3', 'kick'],
+  // The four-legged GD01 swipes with its front arms and lunges, pounces and sweeps instead of kicking.
+  punch1: ['punch_01_straight', 'punch_01', 'bite3', 'bite', 'punch_01_right_swipe'],
+  punch2: ['punch_02_hook', 'punch_02', 'bite', 'punch_02_left_swipe'],
+  punch3: ['punch_03_rising', 'punch_03', 'bite2', 'bite', 'strike_03_rising'],
+  kick1: ['kick_01_front', 'kick_01', 'kick', 'pounce_strike'],
+  kick2: ['kick_02_side', 'kick_02', 'kick2', 'kick', 'lateral_lunge'],
+  kick3: ['kick_03_spinning', 'kick_03', 'kick3', 'kick', 'spinning_sweep'],
   super: ['super', 'super_01', 'block', 'win'],
   win: ['win', 'win_01'],
-  lose: ['lose', 'lose_01'],
+  // The four-legged GD01 has no defeat pose: it slumps into its landing crouch.
+  lose: ['lose', 'lose_01', 'land_01'],
   // Guard pose: a dedicated block pose where the art has one, otherwise idle.
   block: ['block', 'idle_02', 'idle2', 'idle_02_guard'],
 };
@@ -76,6 +78,17 @@ function clearRegion(png, [sx, sy], tolerance) {
   }
   return cleared;
 }
+
+/**
+ * Robots drawn in more than one form: each form's sub-folder becomes its own sprite set
+ * (output name -> sub-folder). The GD01 mech fights upright, then drops onto all fours.
+ */
+const FORMS = {
+  Unitree_GD01: { Unitree_GD01: 'GD01_Upright', Unitree_GD01_Quadruped: 'GD01_Quadruped' },
+};
+
+/** Every PNG under a folder (any depth). */
+const walkPngs = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkPngs(path.join(d, e.name)) : /\.png$/i.test(e.name) ? [path.join(d, e.name)] : []));
 
 const SOLID_ALPHA = 200; // ignore soft glow / effect pixels when measuring the body
 const MIN_ROW_PIXELS = 3;
@@ -130,19 +143,22 @@ function measure(png) {
 fs.mkdirSync(outRoot, { recursive: true });
 fs.mkdirSync(path.dirname(metaFile), { recursive: true });
 
+// One sprite set per robot folder – or per form, for robots drawn in several.
+const sources = fs.readdirSync(srcRoot, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) =>
+  FORMS[d.name]
+    ? Object.entries(FORMS[d.name]).map(([name, sub]) => ({ name, root: path.join(srcRoot, d.name, sub) }))
+    : [{ name: d.name, root: path.join(srcRoot, d.name) }]);
+
 const meta = {};
-for (const dir of fs.readdirSync(srcRoot, { withFileTypes: true })) {
-  if (!dir.isDirectory()) continue;
-  const posesDir = path.join(srcRoot, dir.name, 'poses');
-  const looseDir = path.join(srcRoot, dir.name);
-  // Files may carry a running number in front (e.g. Asimo's poses/01_idle_01_relaxed.png).
+for (const dir of sources) {
+  const posesDir = path.join(dir.root, 'poses');
+  const looseDir = dir.root;
+  // Files may carry a running number in front (e.g. Asimo's poses/01_idle_01_relaxed.png),
+  // and may sit in sub-folders (e.g. GD01's Locomotion/ and Combat/).
   const numbered = new Map();
-  for (const d of [posesDir, looseDir]) {
-    if (!fs.existsSync(d)) continue;
-    for (const f of fs.readdirSync(d)) {
-      const m = /^\d+_(.+)\.png$/i.exec(f);
-      if (m && !numbered.has(m[1])) numbered.set(m[1], path.join(d, f));
-    }
+  for (const file of walkPngs(dir.root)) {
+    const m = /^\d+_(.+)\.png$/i.exec(path.basename(file));
+    if (m && !numbered.has(m[1])) numbered.set(m[1], file);
   }
   const findFile = (name) => [path.join(posesDir, `${name}.png`), path.join(looseDir, `${name}.png`)].find((p) => fs.existsSync(p)) ?? numbered.get(name);
   if (!FRAME_SOURCES.idle1.some(findFile)) continue;
@@ -168,7 +184,7 @@ for (const dir of fs.readdirSync(srcRoot, { withFileTypes: true })) {
   }
 
   let manifest = null;
-  const manifestPath = path.join(srcRoot, dir.name, 'manifest.json');
+  const manifestPath = path.join(dir.root, 'manifest.json');
   if (fs.existsSync(manifestPath)) manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
   meta[dir.name] = {
