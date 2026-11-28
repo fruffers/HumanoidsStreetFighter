@@ -80,7 +80,7 @@ function clearRegion(png, [sx, sy], tolerance) {
 }
 
 /** Pieces smaller than this share of the main body, cut off at the image edge, are strays. */
-const STRAY_MAX_SHARE = 0.04;
+const STRAY_MAX_SHARE = 0.06;
 
 /**
  * Removes bits of neighbouring pictures: poses cut from a sprite sheet sometimes include

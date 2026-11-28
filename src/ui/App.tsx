@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { isCoopMode, isMultiMode, type Difficulty, type GameMode, type MatchSetup, type SeatSetup } from '../core/types';
 import { CharacterSelectScreen } from './screens/CharacterSelectScreen';
 import { ControlsScreen } from './screens/ControlsScreen';
@@ -41,6 +41,17 @@ export function App() {
     if (s === 'lobby' || s === 'vs' || s === 'select' || s === 'stage' || s === 'title' || s === 'controls') return { id: s };
     return { id: 'fight', key: 1 };
   });
+  // The controller's Home button (or the Home key) goes back to the title screen from any
+  // menu. A fight handles it itself: it pauses first, and a second press leaves.
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  useEffect(() => services.clock.subscribe(() => {
+    if (!services.input.any().pressed.home) return;
+    const id = screenRef.current.id;
+    if (id === 'title' || id === 'fight') return;
+    services.audio.sfx.play('back');
+    setScreen({ id: 'title' });
+  }), [services]);
   const [mode, setMode] = useState<GameMode>((quick?.get('mode') as GameMode) ?? 'cpu');
   const [difficulty, setDifficulty] = useState<Difficulty>((quick?.get('cpu') as Difficulty) ?? 'normal');
   const [robots, setRobots] = useState<[string, string]>([quick?.get('p1') ?? 'h1', quick?.get('p2') ?? 'g1']);
@@ -129,6 +140,7 @@ export function App() {
           onMatchOver={(winner) => setScreen({ id: 'result', winner })}
           onQuit={() => setScreen(pickScreen)}
           onRestart={() => setScreen({ id: 'fight', key: Date.now() })}
+          onTitle={() => setScreen({ id: 'title' })}
         />
       );
       break;

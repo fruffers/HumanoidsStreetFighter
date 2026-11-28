@@ -18,6 +18,7 @@ const KEY_ROWS: [string, string, string, string, string][] = [
   ['KOMBO (3 quick presses, mix freely)', 'F F F / G G G / F G F', ', , , / . . .', 'X X X / A A A', 'Y Y Y / B B B'],
   ['SUPER (when bar is full)', 'H  or  F+G', 'Numpad 3 or /', 'B / ○, RT', 'A or ZR'],
   ['Pause', 'Esc', 'Numpad Enter', 'Start', '+'],
+  ['TITLE SCREEN (in a fight: pauses first, press again to leave)', 'Home', 'Home', 'Guide / PS button', 'Home'],
 ];
 
 const TIPS = [
@@ -40,7 +41,7 @@ const TIPS = [
   'Press M at any time to toggle sound, and O to turn the coloured outlines around the robots on or off (or use the corner buttons).',
 ];
 
-const TESTED: [Button, string][] = [['left', '◀'], ['right', '▶'], ['up', '▲'], ['down', '▼'], ['punch', 'PUNCH'], ['kick', 'KICK'], ['block', 'BLOCK'], ['sprint', 'SPRINT'], ['super', 'SUPER']];
+const TESTED: [Button, string][] = [['left', '◀'], ['right', '▶'], ['up', '▲'], ['down', '▼'], ['punch', 'PUNCH'], ['kick', 'KICK'], ['block', 'BLOCK'], ['sprint', 'SPRINT'], ['super', 'SUPER'], ['home', 'HOME']];
 
 /**
  * Live controller tester: for every gamepad, what the game reads right now (lit up) and

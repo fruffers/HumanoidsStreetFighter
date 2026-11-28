@@ -25,12 +25,14 @@ interface Props {
   onMatchOver: (winner: number) => void;
   onQuit: () => void;
   onRestart: () => void;
+  /** Leave the match for the title screen (pause menu, or Home pressed twice). */
+  onTitle: () => void;
 }
 
 let nextId = 1;
 
 /** Hosts one match: simulation + Three.js renderer + HUD/comic overlays + pause menu. */
-export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
+export function FightScreen({ setup, onMatchOver, onQuit, onRestart, onTitle }: Props) {
   const services = useServices();
   const { input, audio, clock, settings } = services;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -45,6 +47,8 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
   const [flash, setFlash] = useState(0);
   const pausedRef = useRef(false);
   pausedRef.current = paused;
+  const onTitleRef = useRef(onTitle);
+  onTitleRef.current = onTitle;
   const stage = getStage(setup.stageId);
   useMusic(stage.musicId);
 
@@ -112,6 +116,16 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
       );
 
       cleanups.push(clock.subscribe((dt) => {
+        // Home: pause first (a stray press never throws a match away); Home again = title screen.
+        if (input.any().pressed.home) {
+          if (pausedRef.current) {
+            onTitleRef.current();
+            return;
+          }
+          setPaused(true);
+          setPauseIndex(0);
+          audio.sfx.play('confirm');
+        }
         if (input.any().pressed.start) {
           // Use the current value (not a functional toggle) so Esc = back + start never double-flips.
           const next = !pausedRef.current;
@@ -152,6 +166,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     { label: 'Resume', run: () => setPaused(false) },
     { label: 'Restart Match', run: onRestart },
     { label: 'Quit to Robot Select', run: onQuit },
+    { label: 'Quit to Title Screen', run: onTitle },
   ];
 
   useMenuNav(['any'], (a) => {
@@ -200,7 +215,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold Block (or back) to guard – you can walk and jump with the shield up · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Press Block right as a hit lands = COUNTER (parry) · Blocking wears your shield down – too many hits and it breaks!</div>
+            <div className="pause-hint">Home button (or the Home key) again = title screen · Hold Block (or back) to guard – you can walk and jump with the shield up · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Press Block right as a hit lands = COUNTER (parry) · Blocking wears your shield down – too many hits and it breaks!</div>
           </div>
         </div>
       )}

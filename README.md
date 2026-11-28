@@ -50,7 +50,10 @@ Switch controllers work by button *position*, so their letters differ from Xbox:
 | **Kombo** (3 quick presses, mix freely) | F F F, G G G, F G F… | `, , ,`, `. . .`… | X X X, A A A… | Y Y Y, B B B… |
 | **Super** (when the bar is full) | H, or F+G together | `/` or Numpad 3 | B / ○, RT | A or ZR |
 | Pause | Esc | Numpad Enter | Start | + |
+| **Title screen** (in a fight it pauses first – press again to leave) | Home | Home | Guide / PS button | Home |
 | Menu confirm / back | F, Enter, Space / Esc | `,` / Numpad 0 | A / B | B / A |
+
+**Home button:** the controller's Home / Guide / PS button (or the Home key) returns to the title screen from any menu. In a fight it pauses first, so a stray press never throws a match away – press it again (or pick **Quit to Title Screen** in the pause menu) to leave. Knock-off Switch-style pads that report their d-pad as a hat switch use button 12 for Home (and 13 for Capture), so on those the game reads 12 as Home rather than d-pad up. (Some systems keep the Guide button for themselves – e.g. the Windows Game Bar – in which case the browser never sees it.)
 
 **Title menu:** move around the grid of modes with the stick, d-pad or arrow keys – up/down between rows, left/right between columns. The **CPU LEVEL** row above the grid sets the computer's difficulty (left/right while it is highlighted).
 
@@ -160,10 +163,15 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | Ameca | 187 cm | The Queen of Side-Eye | The Ultimate Side-Eye (beam) |
 | Unitree H2 ★ | 182 cm | The Graceful Giant | Firmware Upgrade Cannon (beam) |
 | Unitree H1 ★ | 180 cm | The Marathon Machine | Marathon Meteor (rush) |
+| XPENG IRON | 178 cm | The Catwalk Contender | Turing Runway (star beam) |
 | UBTECH Walker S2 | 176 cm | The Battery-Swapping Beast | Hot-Swap Overdrive (rush) |
 | Digit | 175 cm | The Warehouse Warrior | Tote-ally Wrecked (quake) |
+| Figure 03 | 173 cm | The Home Help | Helix Overload (beam) |
+| Tesla Optimus | 173 cm | The Factory Showman | Full Self-Fighting (rush) |
 | Unitree H2-X | 170 cm | The eXtra Spicy One | X-Treme X-Plosion (quake) |
+| 1X NEO | 168 cm | The Soft-Knit Butler | Expert Mode (rush) |
 | ASIMO | 130 cm | The Original Legend | Maestro Finale (beam) |
+| AgiBot X1 | 130 cm | The Open-Source Upstart | Fork Bomb (quake) |
 | Unitree G1 ★ | 132 cm | The Kung Fu Kid | Kung Fu Cyclone (rush) |
 | G1 Boxing ★ | 132 cm | The Pocket Puncher | Knockout Haymaker (rush) |
 | Pepper | 121 cm | The Emotional Damage Dealer | Emotional Damage (heart beam) |
@@ -255,7 +263,7 @@ The supplied art uses several naming schemes (including numbered files such as A
 
 Aron's and Nicola's separate pose files were cut from their sprite sheets on a rigid grid, which chopped off feet and picked up slices of neighbouring poses, so their poses are cut straight from the sheets instead (`ATLASES`): every separate shape goes with the pose whose grid square holds its centre, so each figure comes out whole.
 
-The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). It also removes **stray bits of neighbouring pictures** automatically: poses cut from a sprite sheet sometimes include a sliver of the next cell (a foot, part of a cage, a swoosh) along an edge, so any separate piece touching the image edge that is under 4% of the main body is cleared – which also keeps the feet anchored correctly. Effects floating free inside the picture are kept. The originals in `Resources/` are never modified.
+The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). It also removes **stray bits of neighbouring pictures** automatically: poses cut from a sprite sheet sometimes include a sliver of the next cell (a foot, part of a cage, a swoosh) along an edge, so any separate piece touching the image edge that is under 6% of the main body is cleared – which also keeps the feet anchored correctly. Effects floating free inside the picture are kept. The originals in `Resources/` are never modified.
 
 At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters' artwork always turns to face the opponent – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away. Robots never slide: attacks (except dash attacks, which lunge with the run), landings and guarding all stop dead on the spot, walking/running poses step in time with the robot's real speed for its size (small robots scurry, big ones stride), and robots can move freely anywhere on the stage – the camera simply zooms out to keep both in view.
 

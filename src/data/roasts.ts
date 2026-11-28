@@ -94,6 +94,36 @@ export const ROASTS: Record<string, string[]> = {
     'Nice backpack. Off to school, grandad?',
     'Climbing stairs was your big trick?',
   ],
+  agibot: [
+    'Open source? So anyone can fix you.',
+    'Did someone print you on a budget?',
+    'Small, cheap and easily forked.',
+    'Your code’s public. So is your loss.',
+  ],
+  figure03: [
+    'Nice jumper. Did it shrink in the wash?',
+    'Built for laundry, not for fighting.',
+    'You charge through your feet? Gross.',
+    'Fold this: you’re finished.',
+  ],
+  neo: [
+    'Who’s driving you today?',
+    'Knitted by grandma?',
+    'Butler mode. Fetch your dignity.',
+    'Thirty kilos of cardigan.',
+  ],
+  optimus: [
+    'Coming next year. Again.',
+    'Is there someone at the controls?',
+    'Serving popcorn is not a fighting style.',
+    'Full self-fighting? Still in beta.',
+  ],
+  iron: [
+    'They cut your leg open. Didn’t help.',
+    'Strut all you like. Still losing.',
+    'Catwalk? More like cat-flop.',
+    'All posture, no punch.',
+  ],
   aron: [
     'Blueberries won’t save you, boss.',
     'Was losing in the quarterly plan?',

@@ -94,7 +94,7 @@ export interface GamepadDebug {
 /**
  * A browser Gamepad API controller.
  * Buttons (the "standard" layout): X/Square = punch, A/Cross = kick, B/Circle or RT = super,
- * Y/Triangle = jump, LB/LT = block, RB = sprint, Start = pause.
+ * Y/Triangle = jump, LB/LT = block, RB = sprint, Start = pause, Home / Guide / PS = title screen.
  * Moving works with the sticks or the d-pad on any layout: standard d-pad buttons, a
  * generic pad's hat-switch axis, or a d-pad reported as a pair of axes. Every axis is
  * self-calibrating (see AxisCalibration).
@@ -151,15 +151,21 @@ export class GamepadDevice implements InputDevice {
     let up = ay < -STICK_DEADZONE_VERTICAL;
     let down = ay > STICK_DEADZONE_VERTICAL;
 
+    // Generic pads with a hat-switch d-pad (knock-off Switch controllers and the like) use
+    // buttons 12 and 13 for Home and Capture – not the d-pad.
+    const hat = standard ? null : this.hatAxis(pad);
+    const dpadButtons = standard || hat === null;
+
     // D-pad as buttons 12-15 (the standard layout, and many others).
-    left ||= b(14);
-    right ||= b(15);
-    up ||= b(12);
-    down ||= b(13);
+    if (dpadButtons) {
+      left ||= b(14);
+      right ||= b(15);
+      up ||= b(12);
+      down ||= b(13);
+    }
 
     if (!standard) {
       // D-pad as a hat-switch axis.
-      const hat = this.hatAxis(pad);
       if (hat !== null && Math.abs(axes[hat]) <= HAT_RELEASED) {
         const dir = HAT_DIRECTIONS[Math.round(((axes[hat] + 1) * 7) / 2) % 8];
         left ||= !!dir.left;
@@ -192,6 +198,7 @@ export class GamepadDevice implements InputDevice {
     out.confirm = b(0);
     out.back = b(1) || b(8);
     out.start = b(9);
+    out.home = dpadButtons ? b(16) : b(12);
     return out;
   }
 
