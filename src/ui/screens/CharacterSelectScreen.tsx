@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types';
 import { pick } from '../../core/math';
 import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, MECH_BOSS_ID, SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
-import type { NavAction } from '../../input/MenuNavigator';
 import { getRobotTheme } from '../../audio/songs';
 import { deriveStats } from '../../game/FighterStats';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
@@ -11,9 +10,46 @@ import { AMECA_ID } from '../matchFactory';
 import { useMusic, useViewport } from '../hooks';
 import { useAmecaRoast, useFrame, useMenuNav, useServices, type NavSource } from '../services';
 
-const COLS = 7;
 const RANDOM = 'random';
-const TILES = [...SELECTABLE_ROBOTS.map((r) => r.id), RANDOM];
+/**
+ * Two boxes of tiles: ROBOTS (plus Random) and HUMANS (the Autodiscovery team).
+ * The cursor moves through both as one list.
+ */
+const SECTIONS = [
+  { ids: [...SELECTABLE_ROBOTS.filter((r) => !r.human).map((r) => r.id), RANDOM], cols: 6, title: 'ROBOTS' },
+  { ids: SELECTABLE_ROBOTS.filter((r) => r.human).map((r) => r.id), cols: 3, title: 'HUMANS' },
+].filter((sec) => sec.ids.length > 0);
+const TILES = SECTIONS.flatMap((sec) => sec.ids);
+const sectionStart = (s: number) => SECTIONS.slice(0, s).reduce((n, sec) => n + sec.ids.length, 0);
+
+/**
+ * Where the cursor goes from tile `index`: left/right along its row, up/down between rows –
+ * and off the top or bottom of a box into the next one, keeping roughly the same
+ * left-to-right position (the boxes are centred, so it maps by fraction of the row).
+ */
+function step(index: number, a: 'up' | 'down' | 'left' | 'right'): number {
+  let s = 0;
+  while (index >= sectionStart(s + 1) && s < SECTIONS.length - 1) s++;
+  const { ids, cols } = SECTIONS[s];
+  const start = sectionStart(s);
+  const local = index - start;
+  const row = Math.floor(local / cols);
+  const col = local % cols;
+  const rows = Math.ceil(ids.length / cols);
+  const rowLen = (r: number, n: number, c: number) => Math.min(c, n - r * c);
+  if (a === 'left' || a === 'right') {
+    const len = rowLen(row, ids.length, cols);
+    return start + row * cols + ((col + (a === 'left' ? len - 1 : 1)) % len);
+  }
+  const dir = a === 'down' ? 1 : -1;
+  if (row + dir >= 0 && row + dir < rows) return start + Math.min(ids.length - 1, (row + dir) * cols + col);
+  const along = (col + 0.5) / rowLen(row, ids.length, cols);
+  const next = (s + dir + SECTIONS.length) % SECTIONS.length;
+  const target = SECTIONS[next];
+  const targetRow = dir === 1 ? 0 : Math.ceil(target.ids.length / target.cols) - 1;
+  const len = rowLen(targetRow, target.ids.length, target.cols);
+  return sectionStart(next) + targetRow * target.cols + Math.min(len - 1, Math.floor(along * len));
+}
 
 interface Props {
   mode: GameMode;
@@ -107,18 +143,10 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
     }
   }, [locked, onDone, solo]);
 
-  const move = (slot: PlayerSlot, a: NavAction) => {
+  const move = (slot: PlayerSlot, a: 'up' | 'down' | 'left' | 'right') => {
     setCursor((c) => {
       const n = [...c] as [number, number];
-      let i = n[slot];
-      const row = Math.floor(i / COLS);
-      const col = i % COLS;
-      const rows = Math.ceil(TILES.length / COLS);
-      if (a === 'left') i = row * COLS + ((col + COLS - 1) % COLS);
-      if (a === 'right') i = row * COLS + ((col + 1) % COLS);
-      if (a === 'up') i = ((row + rows - 1) % rows) * COLS + col;
-      if (a === 'down') i = ((row + 1) % rows) * COLS + col;
-      n[slot] = Math.min(i, TILES.length - 1);
+      n[slot] = step(Math.max(0, n[slot]), a);
       return n;
     });
     audio.sfx.play('select');
@@ -163,7 +191,7 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
 
   const previewH = Math.min(h * 0.42, 420);
   const pxPerMeter = (previewH * 0.92) / (TALLEST_CM / 100);
-  const tileSize = Math.max(56, Math.min(92, (w * 0.42) / COLS - 10));
+  const tileSize = Math.max(56, Math.min(92, (w * 0.42) / SECTIONS[0].cols - 10));
 
   // Super (H / slash / B) switches Ameca's Roast Mode while she is on screen.
   useFrame(() => {
@@ -186,34 +214,40 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
       </div>
       <div className="select-layout">
         <Preview robotId={shown(0)} slot={0} label={label(0)} locked={!!locked[0]} pxPerMeter={pxPerMeter} height={previewH} />
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, ${tileSize}px)` }}>
-          {TILES.map((id, i) => {
-            const c0 = cursor[0] === i && (!single || active === 0 || !!locked[0]);
-            const c1 = !solo && cursor[1] === i && (!single || active === 1);
-            const r = id === RANDOM ? null : getRobot(id);
-            return (
-              <button
-                key={id}
-                className={`tile ${c0 ? 'cur0' : ''} ${c1 ? 'cur1' : ''}`}
-                style={{ width: tileSize, height: tileSize, ['--accent' as string]: r?.accent ?? '#ffffff' }}
-                onMouseEnter={() => {
-                  const slot = single ? active : 0;
-                  if (!locked[slot]) setCursor((c) => (slot === 0 ? [i, c[1]] : [c[0], i]));
-                }}
-                onClick={() => {
-                  const slot = single ? active : locked[0] ? 1 : 0;
-                  setCursor((c) => (slot === 0 ? [i, c[1]] : [c[0], i]));
-                  confirm(slot, i);
-                }}
-              >
-                {r ? <Portrait robotId={id} size={tileSize - 8} /> : <span className="tile-random">?</span>}
-                {r?.soldByAutodiscovery && <span className="tile-star">★</span>}
-                {c0 && <span className="cursor-tag tag0">{single ? '1P' : 'P1'}</span>}
-                {c1 && <span className="cursor-tag tag1">{single ? 'CPU' : 'P2'}</span>}
-              </button>
-            );
-          })}
-          <div className="grid-legend">★ = sold by Autodiscovery</div>
+        <div className="select-boxes">
+          {SECTIONS.map((sec, s) => (
+            <div key={s} className="grid" style={{ gridTemplateColumns: `repeat(${sec.cols}, ${tileSize}px)` }}>
+              {sec.title && <div className="grid-title">{sec.title}</div>}
+              {sec.ids.map((id, k) => {
+                const i = sectionStart(s) + k;
+                const c0 = cursor[0] === i && (!single || active === 0 || !!locked[0]);
+                const c1 = !solo && cursor[1] === i && (!single || active === 1);
+                const r = id === RANDOM ? null : getRobot(id);
+                return (
+                  <button
+                    key={id}
+                    className={`tile ${c0 ? 'cur0' : ''} ${c1 ? 'cur1' : ''}`}
+                    style={{ width: tileSize, height: tileSize, ['--accent' as string]: r?.accent ?? '#ffffff' }}
+                    onMouseEnter={() => {
+                      const slot = single ? active : 0;
+                      if (!locked[slot]) setCursor((c) => (slot === 0 ? [i, c[1]] : [c[0], i]));
+                    }}
+                    onClick={() => {
+                      const slot = single ? active : locked[0] ? 1 : 0;
+                      setCursor((c) => (slot === 0 ? [i, c[1]] : [c[0], i]));
+                      confirm(slot, i);
+                    }}
+                  >
+                    {r ? <Portrait robotId={id} size={tileSize - 8} /> : <span className="tile-random">?</span>}
+                    {r?.soldByAutodiscovery && <span className="tile-star">★</span>}
+                    {c0 && <span className="cursor-tag tag0">{single ? '1P' : 'P1'}</span>}
+                    {c1 && <span className="cursor-tag tag1">{single ? 'CPU' : 'P2'}</span>}
+                  </button>
+                );
+              })}
+              {s === 0 && <div className="grid-legend">★ = sold by Autodiscovery</div>}
+            </div>
+          ))}
         </div>
         {solo ? (
           // The giant boss is far too tall for the ruler – shrink it to fit the panel.

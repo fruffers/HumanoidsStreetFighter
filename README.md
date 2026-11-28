@@ -176,7 +176,7 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | Wayne Tubby (Senior Hardware Engineer) | 196 cm | Please Clear the Print Bed | Print Bed Cleared! (rush) |
 | Nicola Musgrove (Business Manager) | 183 cm | The Business Manager | Nuke It From Orbit (quake) |
 
-★ = sold by Autodiscovery (shown with a badge in game). The **Autodiscovery team** (marked `human: true` in `robots.ts`) are playable on the character select but left out of the title-screen robot line-up (Wayne 6 ft 5 in, Nicola 6 ft, Aron 5 ft 4 in). Ameca has her own roasts for each of them. Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
+★ = sold by Autodiscovery (shown with a badge in game). The **Autodiscovery team** (marked `human: true` in `robots.ts`) are playable – in their own **HUMANS** box on the character select, below the **ROBOTS** box (the cursor moves between the two boxes with up/down) – but left out of the title-screen robot line-up (Wayne 6 ft 5 in, Nicola 6 ft, Aron 5 ft 4 in). Ameca has her own roasts for each of them. Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
 
 ## Stages
 

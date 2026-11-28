@@ -211,6 +211,10 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .tag0 { left: -8px; background: var(--p1); }
 .tag1 { right: -8px; background: var(--p2); color: var(--ink); }
 .grid-legend { grid-column: 1 / -1; text-align: center; font-size: 12px; opacity: 0.8; }
+/* The select screen's tile boxes: robots, then the Autodiscovery team, stacked and centred. */
+.select-boxes { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 32px; }
+.select-boxes .grid { margin-top: 0; }
+.grid-title { grid-column: 1 / -1; text-align: center; font-family: var(--comic); font-size: 16px; letter-spacing: 0.06em; color: var(--yellow); -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill; }
 
 /* ---------- Stage select ---------- */
 .stage-cards { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 4vh; padding: 0 2vw; }
