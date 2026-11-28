@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PLAYER_COLORS, type GameMode, type PlayerSlot } from '../../core/types';
 import { pick } from '../../core/math';
-import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
+import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, MECH_BOSS_ID, SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import type { NavAction } from '../../input/MenuNavigator';
 import { getRobotTheme } from '../../audio/songs';
 import { deriveStats } from '../../game/FighterStats';
@@ -89,7 +89,7 @@ function Preview({ robotId, slot, label, locked, pxPerMeter, height, roastToggle
 export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onDone }: Props) {
   const { audio, input, settings } = useServices();
   const single = mode === 'cpu' || solo;
-  const enemyId = mode === 'ameca' ? AMECA_ID : mode === 'boss' ? BOSS_ROBOT_ID : DUCK_ROBOT_ID;
+  const enemyId = mode === 'ameca' ? AMECA_ID : mode === 'mech' ? MECH_BOSS_ID : mode === 'boss' ? BOSS_ROBOT_ID : DUCK_ROBOT_ID;
   const [cursor, setCursor] = useState<[number, number]>([TILES.indexOf(initial[0]), TILES.indexOf(initial[1])]);
   const [locked, setLocked] = useState<[string | null, string | null]>([null, null]);
   const doneRef = useRef(false);
@@ -182,7 +182,7 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
       <div className="bg-grid" />
       <h1 className="screen-title">CHOOSE YOUR ROBOT!</h1>
       <div className="select-instructions">
-        {solo ? (mode === 'ameca' ? 'Pick your fighter – Ameca is ready to roast you!' : 'Pick your fighter – the ducks are waiting!') : single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
+        {solo ? (mode === 'ameca' ? 'Pick your fighter – Ameca is ready to roast you!' : mode === 'mech' ? 'Pick your fighter – the mech is powering up!' : 'Pick your fighter – the ducks are waiting!') : single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
       </div>
       <div className="select-layout">
         <Preview robotId={shown(0)} slot={0} label={label(0)} locked={!!locked[0]} pxPerMeter={pxPerMeter} height={previewH} />

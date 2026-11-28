@@ -48,6 +48,8 @@ export function TitleScreen({ onStart, onControls }: Props) {
     { label: '🦆 DUCK BOSS · 1 PLAYER', cpu: true, run: () => onStart('boss', difficulty, true) },
     { label: '🦆 DUCK BOSS · CO-OP', cpu: true, run: () => onStart('boss', difficulty) },
     { label: '👑 AMECA ROAST BOSS', cpu: true, run: () => onStart('ameca', difficulty, true) },
+    { label: '🤖 GD01 MECH BOSS · 1 PLAYER', cpu: true, run: () => onStart('mech', difficulty, true) },
+    { label: '🤖 GD01 MECH BOSS · CO-OP', cpu: true, run: () => onStart('mech', difficulty) },
     { label: '2 vs 2 TEAM BATTLE', cpu: true, run: () => onStart('teams', difficulty) },
     { label: 'CONTROLS & HOW TO PLAY', cpu: false, run: onControls },
   ];

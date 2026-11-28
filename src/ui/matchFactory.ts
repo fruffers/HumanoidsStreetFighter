@@ -1,9 +1,10 @@
 import { PLAYER_COLORS, type MatchSetup, type SeatSetup } from '../core/types';
-import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, getRobot } from '../data/robots';
+import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, MECH_BOSS_ID, getRobot } from '../data/robots';
 import { AIController, HumanController } from '../game/controllers';
 import type { Participant, SimulationOptions } from '../game/FightSimulation';
 import { AmecaBossRules } from '../game/rules/AmecaBossRules';
 import { HordeRules } from '../game/rules/HordeRules';
+import { MechBossRules } from '../game/rules/MechBossRules';
 import { RoundsRules } from '../game/rules/RoundsRules';
 import type { InputHub } from '../input/InputHub';
 import type { StageDefinition } from '../data/stages';
@@ -35,6 +36,7 @@ export function robotsNeeded(setup: MatchSetup): string[] {
   if (setup.mode === 'waves') ids.push(DUCK_ROBOT_ID, BOSS_ROBOT_ID);
   if (setup.mode === 'boss') ids.push(BOSS_ROBOT_ID);
   if (setup.mode === 'ameca') ids.push(AMECA_ID);
+  if (setup.mode === 'mech') ids.push(MECH_BOSS_ID);
   return [...new Set(ids)];
 }
 
@@ -76,6 +78,8 @@ export function buildMatch(setup: MatchSetup, input: InputHub, stage: StageDefin
     maxSpread: bounds ? Math.min(bounds.width, (Math.min(GAME.maxCameraView, bounds.height) * 16) / 9) - 1.3 : undefined,
     rules: setup.mode === 'ameca'
       ? (host) => new AmecaBossRules(host, setup.difficulty)
+      : setup.mode === 'mech'
+        ? (host) => new MechBossRules(host, setup.difficulty)
       : setup.mode === 'waves' || setup.mode === 'boss'
         ? (host) => new HordeRules(host, { waves: setup.mode === 'waves' ? DUCK_WAVES : 0, difficulty: setup.difficulty })
         : (host) => new RoundsRules(host),

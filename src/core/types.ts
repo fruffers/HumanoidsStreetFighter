@@ -7,14 +7,14 @@ export type FrameName = (typeof FRAME_NAMES)[number];
 
 /** Index of a fighter in the match (0..n-1). In 1v1 modes it equals the player number. */
 export type PlayerSlot = number;
-export type GameMode = 'versus' | 'cpu' | 'teams' | 'waves' | 'boss' | 'ameca';
+export type GameMode = 'versus' | 'cpu' | 'teams' | 'waves' | 'boss' | 'ameca' | 'mech';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 /** Modes with more than two fighters, set up through the join lobby. */
-export const isMultiMode = (mode: GameMode) => mode === 'teams' || mode === 'waves' || mode === 'boss';
+export const isMultiMode = (mode: GameMode) => mode === 'teams' || mode === 'waves' || mode === 'boss' || mode === 'mech';
 
-/** Everyone (team 0) against the game's enemies: duck waves, the giant duck, or the Ameca boss. */
-export const isCoopMode = (mode: GameMode) => mode === 'waves' || mode === 'boss' || mode === 'ameca';
+/** Everyone (team 0) against the game's enemies: duck waves, the giant duck, the Ameca boss or the GD01 mech. */
+export const isCoopMode = (mode: GameMode) => mode === 'waves' || mode === 'boss' || mode === 'ameca' || mode === 'mech';
 
 export interface Vec2 { x: number; y: number }
 

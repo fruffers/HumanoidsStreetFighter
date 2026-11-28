@@ -414,6 +414,25 @@ export const ROBOTS: RobotDefinition[] = [
     stats: { power: 4, speed: 1, jump: 1, defense: 5 },
     boss: { baseHealth: 2400, healthPerPlayer: 3400, staggerEvery: 450 },
   },
+  {
+    id: 'gd01',
+    folder: 'Unitree_GD01',
+    hidden: true,
+    voice: { pitch: 300, wave: 'square', style: 'arp', speed: 0.85 },
+    name: 'Unitree GD01',
+    maker: 'Unitree Robotics',
+    heightCm: 300,
+    heightSource: 'Reported 2.7–3.3 m with its pilot aboard (about 500 kg)',
+    tagline: 'The Piloted Mech',
+    bio: 'Unitree\'s real-life manned mecha: half a tonne of red steel with a human pilot strapped into the cage. It walks, it punches through walls – and in OVERDRIVE it pounds the ground hard enough to knock you off your feet.',
+    winQuotes: ['Pilot to base: target flattened.', 'Half a tonne of NOPE.', 'You should see my four-legged mode.'],
+    superName: 'Mecha Charge',
+    superKind: 'rush',
+    accent: '#ef4444',
+    stats: { power: 5, speed: 2, jump: 1, defense: 5 },
+    // Each phase is a health bar of this size (the second one a little shorter).
+    boss: { baseHealth: 1500, healthPerPlayer: 2000, staggerEvery: 380 },
+  },
 ];
 
 const byId = new Map(ROBOTS.map((r) => [r.id, r]));
@@ -431,3 +450,6 @@ export const TALLEST_CM = Math.max(...SELECTABLE_ROBOTS.map((r) => r.heightCm));
 
 export const BOSS_ROBOT_ID = 'microduck-boss';
 export const DUCK_ROBOT_ID = 'microduck';
+
+/** The piloted mech in the GD01 MECH BOSS mode. */
+export const MECH_BOSS_ID = 'gd01';

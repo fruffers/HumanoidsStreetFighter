@@ -178,6 +178,11 @@ export class Fighter {
     if (opts.roastMode) this.roast = new RoastStyle(!!opts.roastRooted);
   }
 
+  /** Swaps the super move (the GD01 boss adds ground-pound slams in OVERDRIVE). */
+  setSuperMove(create: () => SuperMove): void {
+    this.createSuper = create;
+  }
+
   /** Switches Roast Mode on or off (the Ameca boss drops it in phase 2). */
   setRoastMode(on: boolean, rooted = false): void {
     this.roast = on ? new RoastStyle(rooted) : null;

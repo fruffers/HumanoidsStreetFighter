@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-16 real-world humanoid robots (plus Microduck, a tiny robot duck) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, or the two-phase Ameca Roast Boss, using keyboard and/or gamepads.
+16 real-world humanoid robots (plus Microduck, a tiny robot duck) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -82,6 +82,7 @@ With the standard mapping, the first gamepad joins Player 1 and the second joins
 | **Duck Boss · 1 Player** | 1 | Straight into the boss battle against the GIANT MICRODUCK, on your own. |
 | **Duck Boss · Co-op** | 1–4 | The boss battle with friends and/or CPU buddies. |
 | **Ameca Roast Boss** | 1 | A two-phase boss fight against Ameca. **Phase 1 – The Roast:** she stands her ground firing slow sarcastic speech bubbles (Punch = quip, Kick = burn) and BRUTAL HONESTY barrages – jump them, block them or punch them to pop them on your way in. **Phase 2 – No More Talking:** when her first health bar is gone she gets back up with a fresh one, stops talking and fights for real – moving, kombos and supers, hitting 35% harder – to her own epic theme. Heroes get a 35% health top-up between phases. |
+| **GD01 Mech Boss · 1 Player / Co-op** | 1 / 1–4 | A two-phase boss fight against the **Unitree GD01**, a 3 m piloted mech (true scale), which drops in from the sky. **Phase 1 – Mech Mode:** its armour shrugs off normal hits (land kombos and supers to make it stagger), and its super is a **Mecha Charge** – jump over it or block it. **Phase 2 – Overdrive:** when its first health bar is gone it powers back up with a second bar (70% as long): 35% faster, hitting 25% harder and charging its super quicker, and it now mixes **ground-pound shockwaves** (jump them!) in with the charges, to its own theme. Downed heroes reboot at 40% health and everyone else gets a 30% top-up between phases. |
 
 The 1-player duck modes use the normal robot select. The co-op modes and 2v2 start in a **join lobby**:
 - Each keyboard half (WASD or arrows) and each gamepad presses **Punch** to take a seat. Up to four players can join.
@@ -143,7 +144,7 @@ Robots normally bump into enemies, but **a sprinting robot runs straight through
 
 ## Roster
 
-All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a coloured outline shows who is who: pink, cyan, yellow and green for players 1–4 (in 2v2, pink and yellow are TEAM PINK, while cyan and green are TEAM BLUE). Enemy ducks get an orange outline. The giant boss reuses the Microduck art at 4.8 m and is hidden from the character select.
+All sprites are the supplied pose images, used **unaltered** and swapped frame-by-frame (the idle poses alternate while standing). Each robot is scaled to its real height. In fights a coloured outline shows who is who: pink, cyan, yellow and green for players 1–4 (in 2v2, pink and yellow are TEAM PINK, while cyan and green are TEAM BLUE). Enemy ducks get an orange outline. The giant boss reuses the Microduck art at 4.8 m and is hidden from the character select, as is the **Unitree GD01** mech boss (3 m – reports give 2.7–3.3 m with its pilot aboard; its art includes the pilot in the cockpit cage).
 
 | Robot | Height | Nickname | Super |
 |---|---|---|---|
