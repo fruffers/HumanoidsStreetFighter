@@ -48,6 +48,13 @@ const DAZE_TIME = 1.6;
 const GUARD_WALK = 0.6;
 /** A knocked-down robot can take this many follow-up hits before it's safe until it gets up. */
 const MAX_DOWNED_HITS = 2;
+/** The start of every sprint is a DODGE: attacks pass straight through for this long... */
+const SPRINT_DODGE_TIME = 0.4;
+/** ...and it recharges this long after it began (so you can't dodge forever by re-sprinting). */
+const SPRINT_DODGE_RECHARGE = 1.0;
+/** A burst of extra speed as a sprint begins. */
+const SPRINT_BURST_TIME = 0.25;
+const SPRINT_BURST = 1.35;
 /** After a GUARD BREAK the robot can't block for this long. */
 const GUARD_BREAK_TIME = 1.5;
 
@@ -117,6 +124,14 @@ export class Fighter {
   private kickBuffer = 0;
   private jumpBuffer = 0;
   invulnerable = 0;
+  /** Time left in the current sprint dodge, and until the next one is ready. */
+  private dodgeTime = 0;
+  private dodgeRecharge = 0;
+  /** Something already passed through this dodge (the WHOOSH! is shown once). */
+  dodgeShown = false;
+  /** The current attack was started out of a sprint (and the run speed it lunges with). */
+  dashAttack = false;
+  private dashVx = 0;
   comboCount = 0;
   activeSuper: SuperMove | null = null;
   /** Presentation hints. */
@@ -358,7 +373,12 @@ export class Fighter {
    */
   get canBeHit(): boolean {
     if (this.isDowned && this.downedHits >= MAX_DOWNED_HITS) return false; // no endless pile-ons
-    return this.invulnerable <= 0 && this.state !== 'ko' && this.state !== 'intro' && this.state !== 'getup';
+    return this.invulnerable <= 0 && !this.isDodging && this.state !== 'ko' && this.state !== 'intro' && this.state !== 'getup';
+  }
+
+  /** In the dodge at the start of a sprint: attacks pass straight through. */
+  get isDodging(): boolean {
+    return this.dodgeTime > 0 && this.state === 'sprint';
   }
 
   /** Lying on the floor after a knockdown (hits do less and don't keep it down longer). */
@@ -441,6 +461,8 @@ export class Fighter {
     // Giants attack in slow, heavy swings you can see coming (block or jump away!).
     this.stateTime += this.isGiant && this.state === 'attack' ? dt * 0.6 : dt;
     this.invulnerable = Math.max(0, this.invulnerable - dt);
+    this.dodgeTime = this.state === 'sprint' ? Math.max(0, this.dodgeTime - dt) : 0;
+    this.dodgeRecharge = Math.max(0, this.dodgeRecharge - dt);
     this.flash = Math.max(0, this.flash - dt * 5);
     this.clock += dt;
     this.counterCooldown = Math.max(0, this.counterCooldown - dt);
@@ -599,12 +621,16 @@ export class Fighter {
     if (this.punchBuffer > 0) {
       this.punchBuffer = 0;
       // Down = straight to the finisher (uppercut); sprinting = dash hook.
+      const runVx = this.vx;
       this.startChain('punch', intent.down ? 2 : sprinting ? 1 : 0, world);
+      if (sprinting) this.beginDashAttack(runVx);
       return true;
     }
     if (this.kickBuffer > 0) {
       this.kickBuffer = 0;
+      const runVx = this.vx;
       this.startChain('kick', intent.down ? 2 : forward || sprinting ? 1 : 0, world);
+      if (sprinting) this.beginDashAttack(runVx);
       return true;
     }
     if (this.jumpBuffer > 0) {
@@ -641,8 +667,14 @@ export class Fighter {
         this.setState('sprint');
         world.events.emit('dust', { x: this.x, y: 0, dir: -intent.dir });
         world.events.emit('sfx', { name: 'whoosh' });
+        if (this.dodgeRecharge <= 0) {
+          this.dodgeTime = SPRINT_DODGE_TIME;
+          this.dodgeRecharge = SPRINT_DODGE_RECHARGE;
+          this.dodgeShown = false;
+        }
       }
-      this.vx = intent.dir * this.stats.sprintSpeed;
+      // A burst of speed off the mark, then a fast run.
+      this.vx = intent.dir * this.stats.sprintSpeed * (this.stateTime < SPRINT_BURST_TIME ? SPRINT_BURST : 1);
     } else {
       if (this.state !== 'walk') this.setState('walk');
       this.vx = intent.dir * this.stats.walkSpeed * (forward ? 1 : 0.8);
@@ -703,6 +735,12 @@ export class Fighter {
     world.events.emit('sfx', { name: 'land' });
   }
 
+  /** An attack thrown out of a sprint: it hits harder and carries the run into the blow. */
+  private beginDashAttack(runVx: number) {
+    this.dashAttack = true;
+    this.dashVx = runVx;
+  }
+
   /** Begins a new kombo string (or jumps straight to a later step of one). */
   private startChain(kind: 'punch' | 'kick', stage: number, world: FighterWorld): void {
     this.chainKinds = [kind];
@@ -718,6 +756,7 @@ export class Fighter {
     this.stateTime = 0;
     this.move = move;
     this.moveConnected = false;
+    this.dashAttack = false;
     this.hitTargets.clear();
     this.queuedMove = null;
     if (!airborne) {
@@ -737,6 +776,9 @@ export class Fighter {
         this.land(world);
         return;
       }
+    } else if (this.dashAttack) {
+      // A dash attack lunges with the run's momentum, slowing to a stop as the blow lands.
+      this.vx = this.dashVx * Math.max(0, 1 - t / (m.startup + m.active));
     } else {
       // No lunge and no slide: grounded attacks are performed standing still.
       this.vx = 0;

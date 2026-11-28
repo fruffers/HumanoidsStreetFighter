@@ -79,6 +79,50 @@ function clearRegion(png, [sx, sy], tolerance) {
   return cleared;
 }
 
+/** Pieces smaller than this share of the main body, cut off at the image edge, are strays. */
+const STRAY_MAX_SHARE = 0.04;
+
+/**
+ * Removes bits of neighbouring pictures: poses cut from a sprite sheet sometimes include
+ * a sliver of the cell next to them (a foot, a cage, a swoosh). Any separate piece that
+ * touches the image edge and is much smaller than the main body is cleared. Effects that
+ * float free inside the picture (energy, sparks) are kept.
+ */
+function removeEdgeStrays(png) {
+  const { width: w, height: h, data } = png;
+  // Very faint glow (under ~8% opacity) does not join pieces together.
+  const visible = (i) => data[i * 4 + 3] >= 20;
+  const label = new Int32Array(w * h).fill(-1);
+  const pieces = [];
+  for (let start = 0; start < w * h; start++) {
+    if (label[start] !== -1 || !visible(start)) continue;
+    const piece = { pixels: [], edge: false };
+    const stack = [start];
+    label[start] = pieces.length;
+    while (stack.length) {
+      const j = stack.pop();
+      piece.pixels.push(j);
+      const x = j % w, y = (j - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) piece.edge = true;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const k = ny * w + nx;
+        if (label[k] === -1 && visible(k)) { label[k] = pieces.length; stack.push(k); }
+      }
+    }
+    pieces.push(piece);
+  }
+  const main = Math.max(0, ...pieces.map((p) => p.pixels.length));
+  let cleared = 0;
+  for (const p of pieces) {
+    if (!p.edge || p.pixels.length >= main * STRAY_MAX_SHARE) continue;
+    for (const j of p.pixels) data[j * 4 + 3] = 0;
+    cleared += p.pixels.length;
+  }
+  return cleared;
+}
+
 /**
  * Robots drawn in more than one form: each form's sub-folder becomes its own sprite set
  * (output name -> sub-folder). The GD01 mech fights upright, then drops onto all fours.
@@ -178,7 +222,9 @@ for (const dir of sources) {
       const n = fx.seeds.reduce((sum, seed) => sum + clearRegion(png, seed, fx.tolerance), 0);
       console.log(`  art fix: ${dir.name}/${canon} cleared ${n} px`);
     }
-    if (fixes.length) buf = PNG.sync.write(png);
+    const strays = removeEdgeStrays(png);
+    if (strays) console.log(`  stray bits: ${dir.name}/${canon} cleared ${strays} px`);
+    if (fixes.length || strays) buf = PNG.sync.write(png);
     frames[canon] = measure(png);
     fs.writeFileSync(path.join(outDir, `${canon}.png`), buf);
   }

@@ -28,6 +28,9 @@ const KOMBO_BONUS = 1.35;
 const DOWNED_DAMAGE = 0.6;
 /** A counterattack hits this much harder than the finisher it is based on. */
 const COUNTER_BONUS = 1.5;
+/** Punching or kicking out of a sprint (a DASH ATTACK) hits harder and sends them flying. */
+const DASH_ATTACK_DAMAGE = 1.25;
+const DASH_ATTACK_KNOCKBACK = 1.5;
 
 /** Shield wear per blocked hit (in hits): heavy blows and supers chew through guards faster. */
 function shieldCost(hit: HitSpec): number {
@@ -98,9 +101,13 @@ export class CombatSystem {
   resolveMelee(attacker: Fighter, defender: Fighter): void {
     const box = attacker.attackBox();
     const move = attacker.move;
-    if (!box || !move || !defender.canBeHit || attacker.hasHit(defender)) return;
+    if (!box || !move || attacker.hasHit(defender)) return;
     const hurt = defender.hurtbox();
-    if (!boxesOverlap(box, hurt)) return;
+    if (defender.isDodging) {
+      if (boxesOverlap(box, hurt)) this.dodged(defender);
+      return;
+    }
+    if (!defender.canBeHit || !boxesOverlap(box, hurt)) return;
     // One swing can clip several enemies, but the kombo only counts it once.
     const firstHitOfMove = !attacker.moveConnected;
     attacker.markHit(defender);
@@ -114,10 +121,10 @@ export class CombatSystem {
     // A giant's swipe sends little robots flying (and gives them room to recover).
     const giant = attacker.isGiant && !defender.isGiant;
     const result = this.strike(attacker, defender, {
-      damage: move.damage * attacker.stats.damageMult * (isKombo ? KOMBO_BONUS : 1),
+      damage: move.damage * attacker.stats.damageMult * (isKombo ? KOMBO_BONUS : 1) * (attacker.dashAttack ? DASH_ATTACK_DAMAGE : 1),
       hitstun: move.hitstun,
       blockstun: move.blockstun,
-      knockback: move.knockback * (isKombo ? 1.3 : 1) * (giant ? 1.5 : 1),
+      knockback: move.knockback * (isKombo ? 1.3 : 1) * (giant ? 1.5 : 1) * (attacker.dashAttack ? DASH_ATTACK_KNOCKBACK : 1),
       knockdown: !!move.knockdown || giant,
       impact: isKombo ? 'super' : move.impact,
       x: c.x,
@@ -158,6 +165,14 @@ export class CombatSystem {
     this.events.emit('sfx', { name: 'kombo' });
   }
 
+  /** An attack passed straight through a sprinting robot's dodge: WHOOSH! (shown once per dodge). */
+  private dodged(f: Fighter) {
+    if (f.dodgeShown) return;
+    f.dodgeShown = true;
+    this.events.emit('dodge', { slot: f.slot, x: f.x, y: f.y + f.height * 0.6 });
+    this.events.emit('sfx', { name: 'whoosh' });
+  }
+
   /** Punching or kicking an enemy speech bubble pops it – the way through a wall of roasts. */
   resolvePops(hazards: readonly Hazard[], fighters: readonly Fighter[]): void {
     for (const h of hazards) {
@@ -192,13 +207,17 @@ export class CombatSystem {
       const owner = fighters[h.owner];
       for (const target of fighters) {
         if (!h.alive) break;
-        if (target.team === h.team || target.removed || !target.canBeHit || h.struck.has(target.slot)) continue;
+        if (target.team === h.team || target.removed || h.struck.has(target.slot)) continue;
         if (!h.hitsAirborne && target.y > 0.25) continue;
         // Projectiles sail over robots lying on the floor (ground shockwaves still roll into them).
         if (h.kind === 'projectile' && target.isDowned) continue;
         const hb = h.hitbox();
         const hurt = target.hurtbox();
-        if (!boxesOverlap(hb, hurt)) continue;
+        if (target.isDodging) {
+          if (boxesOverlap(hb, hurt)) this.dodged(target);
+          continue;
+        }
+        if (!target.canBeHit || !boxesOverlap(hb, hurt)) continue;
         h.struck.add(target.slot);
         if (!h.pierces) h.alive = false;
         const c = centre(hb, hurt);

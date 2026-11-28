@@ -25,7 +25,7 @@ export function deriveStats(robot: RobotDefinition): FighterStats {
   return {
     heightM: h,
     walkSpeed,
-    sprintSpeed: walkSpeed * 2.05,
+    sprintSpeed: walkSpeed * 2.6,
     jumpSpeed: 2.7 + 0.35 * jump,
     jumpVelocity: Math.sqrt(2 * GAME.gravity * jumpHeight),
     maxHealth: 850 + 75 * defense,

@@ -9,6 +9,8 @@ export interface GameEvents {
   hit: { attacker: PlayerSlot; defender: PlayerSlot; x: number; y: number; damage: number; impact: ImpactKind; blocked: boolean; heavy: boolean };
   combo: { attacker: PlayerSlot; count: number; x: number; y: number };
   kombo: { attacker: PlayerSlot; name: string; x: number; y: number };
+  /** An attack passed straight through a sprinting robot (the dodge at the start of a sprint). */
+  dodge: { slot: PlayerSlot; x: number; y: number };
   /** A perfectly timed counterattack. */
   counter: { slot: PlayerSlot; x: number; y: number };
   /** Too many roasts: this robot is EMOTIONALLY DAMAGED (stunned). */

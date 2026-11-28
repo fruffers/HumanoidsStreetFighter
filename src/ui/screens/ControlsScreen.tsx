@@ -18,7 +18,9 @@ const KEY_ROWS: [string, string, string, string][] = [
 ];
 
 const TIPS = [
-  'SPRINT: hold Sprint (or double-tap forward). Sprinting robots run straight through enemies – ducks and bosses too – so you can dash past and hit them from behind. Punch or kick while sprinting for a dash attack!',
+  'SPRINT: hold Sprint (or double-tap forward). Sprinting robots run straight through enemies – ducks and bosses too – so you can dash past and hit them from behind.',
+  'DODGE: the first moment of every sprint is a dodge – punches, kicks, roasts, shockwaves and charges pass straight through you (WHOOSH!) while your robot flickers. It recharges in a second, so time it: sprint THROUGH the attack.',
+  'DASH ATTACK: punch or kick while sprinting to lunge into the blow – it hits 25% harder and sends them flying.',
   'KOMBOS: press punch/kick 3 times quickly. Mix them up for named kombos like "ONE-TWO-BOOT" – the finisher does bonus damage!',
   'BLOCK: hold Block to raise a shield, or just hold back. With the shield up you can still walk (a little slower) and jump – it stays up in the air too. Blocking still fills your super bar. Each blocked hit wears the shield down (watch the thin bar under your health) – it recharges super fast, but a long flurry turns it orange, makes it blink and then GUARD BREAK! Tougher robots have stronger shields.',
   'KNOCKED DOWN? You can still be hit while lying on the floor (up to two follow-ups per knockdown, at reduced damage) – but you are safe while rising back up.',

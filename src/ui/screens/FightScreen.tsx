@@ -100,6 +100,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
           setFlash((x) => x + 1);
         }),
         ev.on('pop', (p) => addLabel('POP!', '#ffe14d', p.x, p.y + 0.3, 1.1, 'hit')),
+        ev.on('dodge', (d) => addLabel('WHOOSH!', colorOf(d.slot), d.x, d.y + 0.3, 1.1, 'hit')),
         ev.on('guardBreak', (g) => addLabel('GUARD BREAK!', '#ff3d5a', g.x, g.y + 0.4, 1.2, 'counter')),
         ev.on('announce', (a) => setAnnounce({ id: nextId++, text: a.text, style: a.style })),
         ev.on('superStart', ({ slot }) => {

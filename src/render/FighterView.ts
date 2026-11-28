@@ -175,7 +175,9 @@ export class FighterView {
     }
     this.squash = Math.max(0, this.squash - dt * 6);
     u.flash.value = Math.min(1, f.flash * 0.85);
-    u.opacity.value = f.invulnerable > 0 && f.state !== 'super' && Math.floor(time * 20) % 2 === 0 ? 0.55 : 1;
+    // Flickers while untouchable (getting up, or the dodge at the start of a sprint).
+    const untouchable = (f.invulnerable > 0 && f.state !== 'super') || f.isDodging;
+    u.opacity.value = untouchable && Math.floor(time * 20) % 2 === 0 ? 0.55 : 1;
 
     const ppm = this.sprites.pixelsPerMeter;
     const flip = f.facing * (geo.facesLeft ? -1 : 1);

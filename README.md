@@ -55,7 +55,9 @@ A reminder of every control is shown **across the top of the screen during fight
   - If all three hits land, you get a named **KOMBO** with bonus damage and extra super meter. Mix punches and kicks for different names: *PUNCH-O-MATIC*, *KICK-TASTIC*, *ONE-TWO-BOOT*, *NUTS & BOLTS*, *BOLT SANDWICH*…
   - Hit counters ("3 HITS!") show on the attacker's side of the screen.
 - **Block:** hold Block to raise a glowing shield, or just hold away from your opponent. Blocked hits do only chip damage and still build super meter.
-- **Sprint:** hold Sprint (or double-tap a direction) to run either way. Attacking while sprinting gives a dash attack.
+- **Sprint:** hold Sprint (or double-tap a direction) to run either way, fast, with a burst of speed off the mark.
+- **Dodge:** the first 0.4 s of every sprint is a dodge – punches, kicks, projectiles, roasts, shockwaves and boss charges pass straight through you with a **WHOOSH!** (the robot flickers while it is untouchable). It recharges 1 s after it starts, so it rewards timing: sprint *through* an attack. The rest of a sprint can be hit as normal, so you can't run back and forth untouchable.
+- **Dash attack:** punch or kick while sprinting to lunge into the blow with the run's momentum – 25% more damage and 50% more knockback.
 - **Jumping:** every robot has big, floaty arcade jumps that carry them across the stage. Press jump again in mid-air to **double jump**.
 - **Down + Punch** = rising uppercut (anti-air). **Down + Kick** = spinning knockdown kick.
 - **Supers** hit hard: each one takes roughly 35–40% of a full health bar (more for high-power robots), and supers ignore combo damage scaling. They come in three flavours:
@@ -242,9 +244,9 @@ The supplied art uses several naming schemes (including numbered files such as A
 - the body centre (the median of opaque pixels, so extended limbs and glow effects don't shift it),
 - the head centre (used for portraits).
 
-The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). The originals in `Resources/` are never modified.
+The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). It also removes **stray bits of neighbouring pictures** automatically: poses cut from a sprite sheet sometimes include a sliver of the next cell (a foot, part of a cage, a swoosh) along an edge, so any separate piece touching the image edge that is under 4% of the main body is cleared – which also keeps the feet anchored correctly. Effects floating free inside the picture are kept. The originals in `Resources/` are never modified.
 
-At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters' artwork always turns to face the opponent – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away. Robots never slide: attacks, landings and guarding all stop dead on the spot, walking/running poses step in time with the robot's real speed for its size (small robots scurry, big ones stride), and robots can move freely anywhere on the stage – the camera simply zooms out to keep both in view.
+At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters' artwork always turns to face the opponent – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away. Robots never slide: attacks (except dash attacks, which lunge with the run), landings and guarding all stop dead on the spot, walking/running poses step in time with the robot's real speed for its size (small robots scurry, big ones stride), and robots can move freely anywhere on the stage – the camera simply zooms out to keep both in view.
 
 ### Dev helpers (dev server only)
 
