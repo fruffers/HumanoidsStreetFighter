@@ -131,6 +131,79 @@ const FORMS = {
   Unitree_GD01: { Unitree_GD01: 'GD01_Upright', Unitree_GD01_Quadruped: 'GD01_Quadruped' },
 };
 
+/**
+ * Characters whose separate pose files were cut from their sprite sheet on a rigid grid –
+ * figures that reach past their square (a jump, a kick) lost their feet there and picked
+ * up slices of their neighbours. Their poses are cut straight from the sheet instead:
+ * every separate shape belongs to the pose whose grid square holds its centre, so each
+ * figure comes out whole. (Resources/ is never modified.)
+ */
+const ATLASES = {
+  Aron_Kisdi: { file: 'Aron Kisdi Sprite Sheet.png', cols: 6, rows: 3 },
+  Nicola_Musgrove: { file: "Nicola's lanyard-free sprite atlas.png", cols: 6, rows: 3 },
+};
+/** The poses of an 18-pose sheet, left to right and top to bottom. */
+const ATLAS_ORDER = [
+  'idle_01', 'idle_02', 'walk_01_left_forward', 'walk_02_right_forward', 'sprint_01_left_forward', 'sprint_02_right_forward',
+  'jump_01_takeoff', 'jump_02_double_jump', 'land_01', 'punch_01_straight', 'punch_02_hook', 'punch_03_rising',
+  'kick_01_front', 'kick_02_side', 'kick_03_spinning', 'super_01', 'win_01', 'lose_01',
+];
+
+/** Cuts every figure out of a sprite sheet whole. Returns PNG buffers by pose name. */
+async function cutAtlas(file, cols, rows) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const w = info.width, h = info.height, cw = w / cols, ch = h / rows;
+  const cellAt = (x, y) => Math.min(rows - 1, Math.floor(y / ch)) * cols + Math.min(cols - 1, Math.floor(x / cw));
+  const cellOf = new Int32Array(w * h).fill(-1);
+  const seen = new Uint8Array(w * h);
+  const solid = (j) => data[j * 4 + 3] >= 20;
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !solid(s)) continue;
+    // One separate shape (8-connected); it belongs to the square holding its centre.
+    const px = [s];
+    seen[s] = 1;
+    let sx = 0, sy = 0;
+    for (let k = 0; k < px.length; k++) {
+      const j = px[k], x = j % w, y = (j - x) / w;
+      sx += x; sy += y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const q = ny * w + nx;
+        if (!seen[q] && solid(q)) { seen[q] = 1; px.push(q); }
+      }
+    }
+    const cell = cellAt(sx / px.length, sy / px.length);
+    for (const j of px) cellOf[j] = cell;
+  }
+  // Faint fringe pixels go with the square they sit in.
+  for (let j = 0; j < w * h; j++) if (cellOf[j] === -1 && data[j * 4 + 3] > 0) cellOf[j] = cellAt(j % w, Math.floor(j / w));
+
+  const out = new Map();
+  for (let cell = 0; cell < Math.min(cols * rows, ATLAS_ORDER.length); cell++) {
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let j = 0; j < w * h; j++) {
+      if (cellOf[j] !== cell || !solid(j)) continue;
+      const x = j % w, y = (j - x) / w;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    if (x1 < 0) continue;
+    const m = 4;
+    x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+    const fw = x1 - x0 + 1, fh = y1 - y0 + 1;
+    const buf = Buffer.alloc(fw * fh * 4);
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+      const j = (y + y0) * w + x + x0;
+      if (cellOf[j] === cell) data.copy(buf, (y * fw + x) * 4, j * 4, j * 4 + 4);
+    }
+    out.set(ATLAS_ORDER[cell], await sharp(buf, { raw: { width: fw, height: fh, channels: 4 } }).png().toBuffer());
+  }
+  return out;
+}
+
 /** Every PNG under a folder (any depth). */
 const walkPngs = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkPngs(path.join(d, e.name)) : /\.png$/i.test(e.name) ? [path.join(d, e.name)] : []));
 
@@ -204,7 +277,10 @@ for (const dir of sources) {
     const m = /^\d+_(.+)\.png$/i.exec(path.basename(file));
     if (m && !numbered.has(m[1])) numbered.set(m[1], file);
   }
-  const findFile = (name) => [path.join(posesDir, `${name}.png`), path.join(looseDir, `${name}.png`)].find((p) => fs.existsSync(p)) ?? numbered.get(name);
+  const sheet = ATLASES[dir.name];
+  const atlas = sheet ? await cutAtlas(path.join(dir.root, sheet.file), sheet.cols, sheet.rows) : null;
+  // A pose cut from the sprite sheet (a PNG buffer), or the path of a pose file.
+  const findFile = (name) => atlas?.get(name) ?? [path.join(posesDir, `${name}.png`), path.join(looseDir, `${name}.png`)].find((p) => fs.existsSync(p)) ?? numbered.get(name);
   if (!FRAME_SOURCES.idle1.some(findFile)) continue;
   const outDir = path.join(outRoot, dir.name);
   fs.mkdirSync(outDir, { recursive: true });
@@ -213,7 +289,7 @@ for (const dir of sources) {
   for (const [canon, candidates] of Object.entries(FRAME_SOURCES)) {
     const file = candidates.map(findFile).find(Boolean);
     if (!file) throw new Error(`Missing frame ${canon} for ${dir.name}`);
-    let buf = fs.readFileSync(file);
+    let buf = Buffer.isBuffer(file) ? file : fs.readFileSync(file);
     const size = await sharp(buf).metadata();
     if ((size.width ?? 0) > MAX_SOURCE) buf = await sharp(buf).resize({ width: TARGET_SIZE }).png().toBuffer();
     const png = PNG.sync.read(buf);

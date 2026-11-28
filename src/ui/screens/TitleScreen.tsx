@@ -32,7 +32,8 @@ export function TitleScreen({ onStart, onControls }: Props) {
 
   const lineup = useMemo(() => {
     // V-shaped line-up: tallest at the edges, tiny NAO front and centre.
-    const sorted = [...SELECTABLE_ROBOTS].sort((a, b) => a.heightCm - b.heightCm);
+    // Robots only – the Autodiscovery team are playable but stay off the title screen.
+    const sorted = SELECTABLE_ROBOTS.filter((r) => !r.human).sort((a, b) => a.heightCm - b.heightCm);
     const out: typeof sorted = [];
     sorted.forEach((r, i) => (i % 2 === 0 ? out.push(r) : out.unshift(r)));
     return out;

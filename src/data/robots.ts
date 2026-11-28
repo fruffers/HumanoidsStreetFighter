@@ -52,6 +52,8 @@ export interface RobotDefinition {
   hurtWidthM?: number;
   /** Not shown on the character select (e.g. the giant boss). */
   hidden?: boolean;
+  /** A real person (the Autodiscovery team): playable, but left out of the title-screen robot line-up. */
+  human?: boolean;
   /** Boss settings: huge health and "armour" (only big hits make it flinch). */
   boss?: {
     baseHealth: number;
@@ -377,6 +379,71 @@ export const ROBOTS: RobotDefinition[] = [
     projectile: 'orb',
     accent: '#ff2a2a',
     stats: { power: 3, speed: 3, jump: 4, defense: 3 },
+  },
+  // --- The Autodiscovery team (humans): playable, not in the title-screen line-up. ---
+  {
+    id: 'aron',
+    folder: 'Aron_Kisdi',
+    human: true,
+    voice: { pitch: 560, wave: 'triangle', style: 'arp', speed: 1 },
+    name: 'Aron Kisdi',
+    maker: 'Autodiscovery · CEO & Managing Director',
+    heightCm: 163,
+    heightSource: '5 ft 4 in',
+    tagline: 'The Managing Director',
+    bio: 'Autodiscovery’s CEO and Managing Director. Steers the company by day and dreams about robots in space by night – never far from a punnet of blueberries. Closes every deal with a knockout.',
+    winQuotes: [
+      'Meeting adjourned.',
+      'Next stop: robots in SPACE.',
+      'Celebrating with blueberries.',
+    ],
+    superName: 'Blueberry Supernova',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#4f46e5',
+    stats: { power: 4, speed: 3, jump: 3, defense: 4 },
+  },
+  {
+    id: 'wayne',
+    folder: 'Wayne_Tubby',
+    human: true,
+    voice: { pitch: 500, wave: 'square', style: 'boop', speed: 1 },
+    name: 'Wayne Tubby',
+    maker: 'Autodiscovery · Senior Hardware Engineer',
+    heightCm: 196,
+    heightSource: '6 ft 5 in',
+    tagline: 'Please Clear the Print Bed',
+    bio: 'Autodiscovery’s senior hardware engineer. Designs robot parts in SOLIDWORKS faster than you can say “rebuild”, runs on coffee and keeps the 3D printers busy around the clock. Golden rule: please clear the print bed.',
+    winQuotes: [
+      'Print bed: CLEARED.',
+      'Fully defined. Unlike your defence.',
+      'Right – coffee time.',
+    ],
+    superName: 'Print Bed Cleared!',
+    superKind: 'rush',
+    accent: '#c0804a',
+    stats: { power: 4, speed: 3, jump: 2, defense: 5 },
+  },
+  {
+    id: 'nicola',
+    folder: 'Nicola_Musgrove',
+    human: true,
+    voice: { pitch: 760, wave: 'sine', style: 'chirp', speed: 1.1 },
+    name: 'Nicola Musgrove',
+    maker: 'Autodiscovery · Business Manager',
+    heightCm: 183,
+    heightSource: '6 ft',
+    tagline: 'The Business Manager',
+    bio: 'Autodiscovery’s business manager keeps the whole operation running – as long as it’s not too hot and not too cold. Fuelled by soup and coffee, walks her three-legged dog Mira, and knows every Alien film by heart.',
+    winQuotes: [
+      'Game over, man. Game over!',
+      'Mira and I will take it from here.',
+      'Now – soup. Not too hot, not too cold.',
+    ],
+    superName: 'Nuke It From Orbit',
+    superKind: 'quake',
+    accent: '#16a34a',
+    stats: { power: 3, speed: 4, jump: 4, defense: 3 },
   },
   {
     id: 'microduck',

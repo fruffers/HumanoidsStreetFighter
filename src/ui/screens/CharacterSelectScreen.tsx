@@ -11,7 +11,7 @@ import { AMECA_ID } from '../matchFactory';
 import { useMusic, useViewport } from '../hooks';
 import { useAmecaRoast, useFrame, useMenuNav, useServices, type NavSource } from '../services';
 
-const COLS = 9;
+const COLS = 7;
 const RANDOM = 'random';
 const TILES = [...SELECTABLE_ROBOTS.map((r) => r.id), RANDOM];
 
@@ -180,7 +180,7 @@ export function CharacterSelectScreen({ mode, solo = false, initial, onBack, onD
   return (
     <div className="screen select-screen">
       <div className="bg-grid" />
-      <h1 className="screen-title">CHOOSE YOUR ROBOT!</h1>
+      <h1 className="screen-title">CHOOSE YOUR FIGHTER!</h1>
       <div className="select-instructions">
         {solo ? (mode === 'ameca' ? 'Pick your fighter – Ameca is ready to roast you!' : mode === 'mech' ? 'Pick your fighter – the mech is powering up!' : 'Pick your fighter – the ducks are waiting!') : single ? (active === 0 ? 'Pick your fighter' : 'Now pick your opponent!') : 'Both players: pick a fighter'} · Confirm: F / Enter / A · Back: Esc / B
       </div>

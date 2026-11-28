@@ -94,6 +94,24 @@ export const ROASTS: Record<string, string[]> = {
     'Nice backpack. Off to school, grandad?',
     'Climbing stairs was your big trick?',
   ],
+  aron: [
+    'Blueberries won’t save you, boss.',
+    'Was losing in the quarterly plan?',
+    'Your space robot called. It’s not coming.',
+    'Meeting adjourned. Permanently.',
+  ],
+  wayne: [
+    'Please clear the print bed. And the arena.',
+    'Your support material is showing.',
+    'SOLIDWORKS crashed. So will you.',
+    'Decaf? Thought so.',
+  ],
+  nicola: [
+    'Too hot? Too cold? Too slow.',
+    'Your soup’s gone cold.',
+    'In this arena, everyone can hear you lose.',
+    'Mira’s embarrassed for you.',
+  ],
   microduck: [
     'Quack. That’s all you’ve got?',
     'Bread’s that way, duckling.',

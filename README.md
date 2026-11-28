@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-16 real-world humanoid robots (plus Microduck, a tiny robot duck) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
+16 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -166,8 +166,11 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | Unitree R1 ★ | 121 cm | The Budget Breakdancer | Cartwheel Cannonball (rush) |
 | NAO | 58 cm | The Tiny Professor | Pop Quiz Blast (star beam) |
 | Microduck | 45 cm | The Quack Attack | Mega Quack Quake (quake) |
+| Aron Kisdi (CEO & Managing Director) | 163 cm | The Managing Director | Blueberry Supernova (beam) |
+| Wayne Tubby (Senior Hardware Engineer) | 196 cm | Please Clear the Print Bed | Print Bed Cleared! (rush) |
+| Nicola Musgrove (Business Manager) | 183 cm | The Business Manager | Nuke It From Orbit (quake) |
 
-★ = sold by Autodiscovery (shown with a badge in game). Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
+★ = sold by Autodiscovery (shown with a badge in game). The **Autodiscovery team** (marked `human: true` in `robots.ts`) are playable on the character select but left out of the title-screen robot line-up (Wayne 6 ft 5 in, Nicola 6 ft, Aron 5 ft 4 in). Ameca has her own roasts for each of them. Every height, nickname, bio and stat lives in [src/data/robots.ts](src/data/robots.ts) and is easy to adjust.
 
 ## Stages
 
@@ -243,6 +246,8 @@ The supplied art uses several naming schemes (including numbered files such as A
 - the feet line,
 - the body centre (the median of opaque pixels, so extended limbs and glow effects don't shift it),
 - the head centre (used for portraits).
+
+Aron's and Nicola's separate pose files were cut from their sprite sheets on a rigid grid, which chopped off feet and picked up slices of neighbouring poses, so their poses are cut straight from the sheets instead (`ATLASES`): every separate shape goes with the pose whose grid square holds its centre, so each figure comes out whole.
 
 The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). It also removes **stray bits of neighbouring pictures** automatically: poses cut from a sprite sheet sometimes include a sliver of the next cell (a foot, part of a cage, a swoosh) along an edge, so any separate piece touching the image edge that is under 4% of the main body is cleared – which also keeps the feet anchored correctly. Effects floating free inside the picture are kept. The originals in `Resources/` are never modified.
 
