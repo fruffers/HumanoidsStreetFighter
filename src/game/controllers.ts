@@ -27,6 +27,7 @@ export class HumanController implements FighterController {
   private lastTapTime = -10;
   private sprinting = false;
   private time = 0;
+  private lastPressedDir: -1 | 1 = 1;
 
   /** @param read returns this player's input for the frame (whichever devices they use). */
   constructor(private read: () => InputFrame) {}
@@ -34,7 +35,11 @@ export class HumanController implements FighterController {
   next(dt: number): FighterIntent {
     this.time += dt;
     const { held, pressed } = this.read();
-    const dir: -1 | 0 | 1 = held.left && !held.right ? -1 : held.right && !held.left ? 1 : 0;
+    // Left and right held together (two controllers, or a drifting stick plus the d-pad):
+    // the one pressed most recently wins, instead of cancelling each other out.
+    if (pressed.left && !pressed.right) this.lastPressedDir = -1;
+    if (pressed.right && !pressed.left) this.lastPressedDir = 1;
+    const dir: -1 | 0 | 1 = held.left && held.right ? this.lastPressedDir : held.left ? -1 : held.right ? 1 : 0;
     const tapDir: -1 | 0 | 1 = pressed.left ? -1 : pressed.right ? 1 : 0;
     if (tapDir !== 0) {
       this.sprinting = tapDir === this.lastTapDir && this.time - this.lastTapTime < GAME.doubleTapWindow;

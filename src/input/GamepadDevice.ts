@@ -4,8 +4,12 @@ import { emptyButtons, type ButtonSet, type InputDevice } from './InputTypes';
 const STICK_DEADZONE = 0.4;
 /** Up/down need a firmer push, so sliding sideways doesn't jump or crouch by accident. */
 const STICK_DEADZONE_VERTICAL = 0.55;
-/** An axis resting further from centre than this is not a stick (e.g. a trigger resting at -1). */
+/** An axis seen this close to centre can be a stick – even a worn one that rests a little off-centre. */
+const NEAR_CENTRE = 0.45;
+/** An axis first seen further out than this may not be a stick (e.g. a trigger resting at -1)... */
 const NOT_A_STICK = 0.6;
+/** ...until it has sat near centre this long (ms) – a trigger never does. */
+const RECLASSIFY_MS = 500;
 
 /**
  * Directions of a "hat switch" d-pad. Generic (non-"standard") pads in Chrome/Edge –
@@ -39,8 +43,10 @@ export interface GamepadDebug {
 export class GamepadDevice implements InputDevice {
   readonly kind = 'gamepad' as const;
   readonly id: string;
-  /** Per axis: still learning its resting value, a stick axis, or not a stick (ignored). */
+  /** Per axis (generic pads): still learning, a stick axis, or not a stick (ignored). */
   private axisKind: ('unknown' | 'stick' | 'other')[] = [];
+  /** Per axis: since when it has sat near centre (ms timestamp), or null. */
+  private centredSince: (number | null)[] = [];
   /** Axes seen beyond ±1: a hat-switch d-pad (it rests there when released). */
   private hatSeen = new Set<number>();
 
@@ -58,19 +64,27 @@ export class GamepadDevice implements InputDevice {
   }
 
   /**
-   * Learns which axes are sticks. An axis first seen far from centre is assumed not to
-   * be a stick (a trigger or slider resting at ±1) – unless it is later seen centred,
-   * which means it was simply being held when the pad was first read.
+   * Learns which axes of a generic pad are sticks. An axis seen near centre is a stick
+   * (worn sticks that rest a little off-centre included). One first seen far out – a
+   * trigger or slider resting at ±1 – is ignored, unless it then sits near centre for a
+   * while (it was a stick being held when the pad woke up). Hat-switch d-pads are
+   * handled separately and never count as sticks.
    */
   private classifyAxes(axes: readonly number[]) {
     axes.forEach((v, i) => {
+      if (this.hatSeen.has(i)) return;
+      const near = Math.abs(v) < NEAR_CENTRE;
+      const now = performance.now();
+      this.centredSince[i] = near ? (this.centredSince[i] ?? now) : null;
       const kind = this.axisKind[i] ?? 'unknown';
-      if (Math.abs(v) < 0.2) this.axisKind[i] = 'stick';
-      else if (kind === 'unknown') this.axisKind[i] = Math.abs(v) > NOT_A_STICK ? 'other' : 'unknown';
+      if (kind === 'unknown') this.axisKind[i] = near ? 'stick' : Math.abs(v) > NOT_A_STICK ? 'other' : 'unknown';
+      else if (kind === 'other' && now - (this.centredSince[i] ?? now) >= RECLASSIFY_MS) this.axisKind[i] = 'stick';
     });
   }
 
-  private stick(axes: readonly number[], i: number): number {
+  /** An axis value if it is a stick, else 0. Standard-layout pads: axes 0-3 are always the two sticks. */
+  private stick(axes: readonly number[], i: number, standard: boolean): number {
+    if (standard) return i < 4 ? (axes[i] ?? 0) : 0;
     return this.axisKind[i] === 'stick' ? (axes[i] ?? 0) : 0;
   }
 
@@ -86,13 +100,17 @@ export class GamepadDevice implements InputDevice {
     const pad = this.pad();
     if (!pad) return out;
     const axes = pad.axes;
-    this.classifyAxes(axes);
     const b = (i: number) => !!pad.buttons[i]?.pressed;
     const standard = pad.mapping === 'standard';
+    if (!standard) {
+      for (let i = 0; i < axes.length; i++) if (Math.abs(axes[i]) > 1.05) this.hatSeen.add(i);
+      this.classifyAxes(axes);
+    }
 
-    // Left stick.
-    const ax = this.stick(axes, 0);
-    const ay = this.stick(axes, 1);
+    // Left stick – and on standard pads the right stick too: whichever is pushed further.
+    const strongest = (a: number, c: number) => (Math.abs(c) > Math.abs(a) ? c : a);
+    const ax = standard ? strongest(this.stick(axes, 0, true), this.stick(axes, 2, true)) : this.stick(axes, 0, false);
+    const ay = standard ? strongest(this.stick(axes, 1, true), this.stick(axes, 3, true)) : this.stick(axes, 1, false);
     let left = ax < -STICK_DEADZONE;
     let right = ax > STICK_DEADZONE;
     let up = ay < -STICK_DEADZONE_VERTICAL;
@@ -106,7 +124,6 @@ export class GamepadDevice implements InputDevice {
 
     if (!standard) {
       // D-pad as a hat-switch axis.
-      for (let i = 0; i < axes.length; i++) if (Math.abs(axes[i]) > 1.05) this.hatSeen.add(i);
       const hat = this.hatAxis(pad);
       if (hat !== null && Math.abs(axes[hat]) <= 1.05) {
         const dir = HAT_DIRECTIONS[Math.round(((axes[hat] + 1) * 7) / 2) % 8];
@@ -117,8 +134,8 @@ export class GamepadDevice implements InputDevice {
       }
       // D-pad as a pair of axes that only ever read -1, 0 or 1 (axes 6/7 on many pads).
       if (hat === null && axes.length >= 8) {
-        const dx = this.stick(axes, 6);
-        const dy = this.stick(axes, 7);
+        const dx = this.stick(axes, 6, false);
+        const dy = this.stick(axes, 7, false);
         const digital = (v: number) => v === 0 || Math.abs(v) === 1;
         if (digital(dx) && digital(dy)) {
           left ||= dx === -1;
