@@ -44,7 +44,7 @@ Switch controllers work by button *position*, so their letters differ from Xbox:
 | **Double jump** (jump again in mid-air) | W, W or Space, Space | ↑, ↑ | Y, Y | X, X |
 | **Sprint** (hold), or double-tap forward | Left Shift | K or Numpad 5 | RB / R1 | R |
 | **Block** (hold), or hold back | Q | L or Numpad 0 | LB / LT | L / ZL |
-| Crouch | S | ↓ | Down | Down |
+| Crouch (add left/right to crouch-walk) | S | ↓ | Down | Down |
 | Punch | F | `,` or Numpad 1 | X / □ | Y |
 | Kick | G | `.` or Numpad 2 | A / ✕ | B |
 | **Kombo** (3 quick presses, mix freely) | F F F, G G G, F G F… | `, , ,`, `. . .`… | X X X, A A A… | Y Y Y, B B B… |

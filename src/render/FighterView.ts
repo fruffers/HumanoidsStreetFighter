@@ -8,6 +8,8 @@ export type FrameTextures = Record<FrameName, THREE.Texture>;
 
 /** Outline thickness in metres (about what 3 art pixels are on a full-size robot). */
 const OUTLINE_WORLD = 0.02;
+/** Seconds per shuffling step while crouch-walking. */
+const CROUCH_STEP = 0.22;
 
 const loader = new THREE.TextureLoader();
 const textureCache = new Map<string, Promise<FrameTextures>>();
@@ -181,13 +183,16 @@ export class FighterView {
 
     const ppm = this.sprites.pixelsPerMeter;
     const flip = f.facing * (geo.facesLeft ? -1 : 1);
-    const sx = 1 + this.squash * 0.08;
-    const sy = 1 - this.squash * 0.08;
+    // Crouch-walking has a single crouched pose, so it shuffles: a little hop and waddle per step.
+    const shuffling = f.state === 'crouch' && Math.abs(f.vx) > 0.05;
+    const step = shuffling ? Math.abs(Math.sin((f.stateTime * Math.PI) / CROUCH_STEP)) : 0;
+    const sx = 1 + this.squash * 0.08 - step * 0.035;
+    const sy = 1 - this.squash * 0.08 + step * 0.035;
     const w = geo.width * sx;
     const h = geo.height * sy;
     const shake = f.flash > 0.4 ? (Math.random() - 0.5) * 0.04 : 0;
     const cx = f.x + flip * ((geo.pixelsW / 2 - geo.anchorX) / ppm) * sx + shake;
-    const cy = f.y + ((geo.anchorBottom - geo.pixelsH / 2) / ppm) * sy;
+    const cy = f.y + ((geo.anchorBottom - geo.pixelsH / 2) / ppm) * sy + step * 0.025 * geo.height;
     this.mesh.position.set(cx, cy, 0);
     this.mesh.scale.set(w * flip, h, 1);
     this.mesh.renderOrder = order;

@@ -12,7 +12,7 @@ const KEY_ROWS: [string, string, string, string, string][] = [
   ['DOUBLE JUMP (jump again in mid-air)', 'W, W or Space, Space', '↑, ↑', 'Y, Y', 'X, X'],
   ['SPRINT (hold) – or double-tap forward', 'Left Shift', 'K or Numpad 5', 'RB / R1', 'R'],
   ['BLOCK (hold) – or hold back', 'Q', 'L or Numpad 0', 'LB / LT', 'L / ZL'],
-  ['Crouch', 'S', '↓', 'Down', 'Down'],
+  ['Crouch (add left/right to crouch-walk)', 'S (+ A / D)', '↓ (+ ← / →)', 'Down (+ left / right)', 'Down (+ left / right)'],
   ['Punch', 'F', 'Numpad 1 or ,', 'X / □', 'Y'],
   ['Kick', 'G', 'Numpad 2 or .', 'A / ✕', 'B'],
   ['KOMBO (3 quick presses, mix freely)', 'F F F / G G G / F G F', ', , , / . . .', 'X X X / A A A', 'Y Y Y / B B B'],

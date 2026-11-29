@@ -46,6 +46,9 @@ const EMOTIONAL_RECOVER_RATE = 12;
 const DAZE_TIME = 1.6;
 /** Walking behind a raised shield is a bit slower than a normal walk. */
 const GUARD_WALK = 0.6;
+/** Shuffling along while crouched: slower than a walk (and slower still backwards). */
+const CROUCH_WALK = 0.45;
+const CROUCH_WALK_BACK = 0.35;
 /** A knocked-down robot can take this many follow-up hits before it's safe until it gets up. */
 const MAX_DOWNED_HITS = 2;
 /** The start of every sprint is a DODGE: attacks pass straight through for this long... */
@@ -652,7 +655,8 @@ export class Fighter {
     }
     if (intent.down) {
       if (this.state !== 'crouch') this.setState('crouch');
-      this.vx = 0;
+      // Crouch-walk: shuffle along low (Down + a direction).
+      this.vx = intent.dir * this.stats.walkSpeed * (intent.dir === this.facing ? CROUCH_WALK : CROUCH_WALK_BACK);
       return;
     }
     if (intent.dir === 0) {
