@@ -9,7 +9,7 @@ export type FrameTextures = Record<FrameName, THREE.Texture>;
 /** Outline thickness in metres (about what 3 art pixels are on a full-size robot). */
 const OUTLINE_WORLD = 0.02;
 /** Seconds per shuffling step while crouch-walking. */
-const CROUCH_STEP = 0.22;
+const CROUCH_STEP = 0.17;
 
 const loader = new THREE.TextureLoader();
 const textureCache = new Map<string, Promise<FrameTextures>>();
