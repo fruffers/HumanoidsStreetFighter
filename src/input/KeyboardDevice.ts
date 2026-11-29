@@ -5,7 +5,7 @@ export type KeyLayout = Partial<Record<Button, string[]>>;
 export const KEYBOARD_LEFT: KeyLayout = {
   left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
   punch: ['KeyF'], kick: ['KeyG'], super: ['KeyH'], sprint: ['ShiftLeft'], block: ['KeyQ'], jump: ['Space'],
-  confirm: ['KeyF', 'Enter', 'Space'], back: ['Escape', 'Backspace'], start: ['Escape'],
+  confirm: ['KeyF', 'Enter', 'Space'], back: ['Escape', 'Backspace'], start: ['Escape'], home: ['Home'],
 };
 
 export const KEYBOARD_RIGHT: KeyLayout = {

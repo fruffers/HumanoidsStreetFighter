@@ -27,6 +27,7 @@ export class HumanController implements FighterController {
   private lastTapTime = -10;
   private sprinting = false;
   private time = 0;
+  private lastPressedDir: -1 | 1 = 1;
 
   /** @param read returns this player's input for the frame (whichever devices they use). */
   constructor(private read: () => InputFrame) {}
@@ -34,7 +35,11 @@ export class HumanController implements FighterController {
   next(dt: number): FighterIntent {
     this.time += dt;
     const { held, pressed } = this.read();
-    const dir: -1 | 0 | 1 = held.left && !held.right ? -1 : held.right && !held.left ? 1 : 0;
+    // Left and right held together (two controllers, or a drifting stick plus the d-pad):
+    // the one pressed most recently wins, instead of cancelling each other out.
+    if (pressed.left && !pressed.right) this.lastPressedDir = -1;
+    if (pressed.right && !pressed.left) this.lastPressedDir = 1;
+    const dir: -1 | 0 | 1 = held.left && held.right ? this.lastPressedDir : held.left ? -1 : held.right ? 1 : 0;
     const tapDir: -1 | 0 | 1 = pressed.left ? -1 : pressed.right ? 1 : 0;
     if (tapDir !== 0) {
       this.sprinting = tapDir === this.lastTapDir && this.time - this.lastTapTime < GAME.doubleTapWindow;
@@ -81,6 +86,18 @@ const PROFILES: Record<AIProfileName, DifficultyProfile> = {
 };
 
 type Plan = { at: number; intent: Partial<FighterIntent> }[];
+
+/**
+ * An enemy projectile heading for this fighter that will arrive in under half a
+ * second – the moment to jump over it or block (works for fast beams and slow roasts).
+ */
+function arrivingSoon(h: Hazard, self: Fighter): boolean {
+  if (h.team === self.team || !h.alive || Math.sign(self.x - h.x) !== h.dir) return false;
+  const gap = Math.abs(self.x - h.x) - self.stats.hurtWidth / 2;
+  // Closing speed includes this fighter running towards it.
+  const towards = Math.max(0, self.vx * Math.sign(h.x - self.x));
+  return gap / Math.max(0.5, h.speed + towards) < 0.45;
+}
 
 /**
  * A simple but lively CPU opponent. Every "reaction" interval it looks at the
@@ -137,7 +154,35 @@ export class AIController implements FighterController {
     this.holdTimer = seconds;
   }
 
-  private think({ self, opponent, hazards }: ControllerContext) {
+  /**
+   * Rooted Roast Mode (the Ameca boss stands still and fights with words): raise the guard against
+   * anything incoming, otherwise keep the roasts coming, and BRUTAL HONESTY when charged.
+   */
+  private thinkRoast({ self, opponent, hazards }: ControllerContext) {
+    if (!opponent) return;
+    const p = this.profile;
+    const dist = Math.abs(opponent.x - self.x);
+    const incoming = hazards.some((h) => arrivingSoon(h, self));
+    const closeThreat = opponent.isAttacking && dist < 2.2;
+    const guardChance = incoming ? p.blockChance : closeThreat ? p.blockChance * 0.35 : 0;
+    if (guardChance > 0 && !self.guardBroken && Math.random() < guardChance) {
+      this.holdFor(0.45, { block: true });
+      return;
+    }
+    if (self.meter >= GAME.maxMeter && Math.random() < 0.5 + 0.3 * p.aggression) {
+      this.startPlan([{ at: 0, intent: { super: true } }]);
+      return;
+    }
+    if (Math.random() < 0.35 + 0.6 * p.aggression) {
+      // Heavier burns more often at range; quick quips up close.
+      const burn = Math.random() < (dist > 2.5 ? 0.45 : 0.25);
+      this.startPlan([{ at: 0, intent: { [burn ? 'kick' : 'punch']: true } }]);
+    }
+  }
+
+  private think(ctx: ControllerContext) {
+    if (ctx.self.roast?.rooted) return this.thinkRoast(ctx);
+    const { self, opponent, hazards } = ctx;
     if (!opponent) return;
     const p = this.profile;
     const dist = Math.abs(opponent.x - self.x);
@@ -150,20 +195,26 @@ export class AIController implements FighterController {
     const blockChance = shieldWeak ? p.blockChance * 0.25 : p.blockChance;
 
     // 1. Incoming super projectile / shockwave: dodge or block.
-    const threat = hazards.find((h) => h.team !== self.team && h.alive && Math.sign(self.x - h.x) === h.dir && Math.abs(self.x - h.x) < 3.2);
+    const threat = hazards.find((h) => arrivingSoon(h, self));
     if (threat) {
+      // A speech bubble: punch it out of the air!
+      if (threat.poppable && self.grounded && Math.random() < p.dodgeChance + 0.2) {
+        this.startPlan([{ at: 0, intent: { punch: true } }]);
+        return;
+      }
       if (Math.random() < p.dodgeChance) {
+        // Jump over it towards the shooter – the classic way to close in.
         this.startPlan([{ at: 0, intent: { jump: true } }]);
-        this.holdFor(0.4, { dir: -1 });
+        this.holdFor(0.5, { dir: 1 });
       } else if (Math.random() < blockChance) this.holdFor(0.6, { block: true });
       return;
     }
 
-    // 2a. A blow is about to land: try a timed counterattack.
+    // 2a. A blow is about to land: try a parry (a fresh Block press at the last moment).
     const om = opponent.move;
     const landingSoon = opponent.state === 'attack' && !!om && !om.air && opponent.stateTime < om.startup && om.startup - opponent.stateTime < 0.15;
     if (landingSoon && dist < reach + 0.6 && Math.random() < p.counterChance) {
-      this.startPlan([{ at: 0, intent: { [Math.random() < 0.5 ? 'punch' : 'kick']: true } }]);
+      this.holdFor(0.3, { block: true });
       return;
     }
 
@@ -173,8 +224,9 @@ export class AIController implements FighterController {
         this.holdFor(0.4, { dir: -1, sprint: Math.random() < 0.4 });
         return;
       }
-      // Sometimes raise the guard, sometimes just hold back.
-      this.holdFor(0.4, Math.random() < 0.55 ? { block: true } : { dir: -1 });
+      // Sometimes raise the guard, sometimes just hold back. A blow landing right now is
+      // met by holding back, so a plain block never turns into an accidental parry.
+      this.holdFor(0.4, !landingSoon && Math.random() < 0.55 ? { block: true } : { dir: -1 });
       return;
     }
 
@@ -190,6 +242,15 @@ export class AIController implements FighterController {
       const good = kind === 'beam' ? dist > 1.4 : kind === 'rush' ? dist < 4.5 && opponent.grounded : dist < 4.5 && opponent.grounded;
       if (good) {
         this.startPlan([{ at: 0, intent: { super: true } }]);
+        return;
+      }
+    }
+
+    // 4b. Roast Mode: from range, roast them (Super) – sometimes a heavy burn (Down + Super).
+    if (self.roast && dist > 1.6 && Math.random() < 0.3 + 0.4 * p.aggression) {
+      const burn = Math.random() < 0.35;
+      if (self.roast.ready(burn ? 'burn' : 'quip')) {
+        this.startPlan([{ at: 0, intent: { super: true, down: burn } }]);
         return;
       }
     }

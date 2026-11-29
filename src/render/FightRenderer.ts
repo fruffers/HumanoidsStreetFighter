@@ -4,7 +4,7 @@ import type { FightSimulation } from '../game/FightSimulation';
 import { CameraRig } from './CameraRig';
 import { EffectsSystem } from './EffectsSystem';
 import { FighterView, loadRobotTextures, type FrameTextures } from './FighterView';
-import { StageView } from './StageView';
+import { StageView, backdropCeiling, backdropSize } from './StageView';
 
 export interface FightAssets {
   stage: StageDefinition;
@@ -66,6 +66,11 @@ export class FightRenderer {
     if (import.meta.env.DEV) (window as unknown as { __renderer?: THREE.WebGLRenderer }).__renderer = this.renderer;
 
     this.stage = new StageView(this.scene, assets.stage, assets.backdrop);
+    this.rig.ceiling = backdropCeiling(assets.stage);
+    const size = backdropSize(assets.stage, assets.backdrop);
+    this.rig.backdropWidth = size.width;
+    this.rig.backdropHeight = size.height;
+    this.rig.floorLimit = -(1 - assets.stage.groundY) * size.height;
     this.tint = assets.stage.fighterTint;
     for (const f of sim.fighters) this.addView(f.slot);
     this.effects = new EffectsSystem(this.scene);
@@ -93,19 +98,22 @@ export class FightRenderer {
   /** Creates the view for a fighter (at start, or when a wave enemy joins). */
   private addView(slot: number) {
     const f = this.sim.fighters[slot];
-    const textures = this.assets.textures.get(f.robot.id);
-    if (!textures) throw new Error(`Textures for ${f.robot.id} were not preloaded`);
+    const texturesFor = (robotId: string) => {
+      const textures = this.assets.textures.get(robotId);
+      if (!textures) throw new Error(`Textures for ${robotId} were not preloaded`);
+      return textures;
+    };
     // Mirror matches: copies of the same robot on the player side get a tint shift.
     const twin = f.label === 'DUCK' ? 0 : this.fighters.filter((v) => v.fighter.robot.id === f.robot.id && v.fighter.label !== 'DUCK').length;
-    const view = new FighterView(f, textures, this.tint, twin, this.outlines);
+    const view = new FighterView(f, texturesFor, this.tint, twin, this.outlines);
     this.fighters[slot] = view;
-    this.scene.add(view.shadow, view.mesh, view.shield);
+    this.scene.add(view.shadow, view.mesh, view.shield, view.daze);
   }
 
   private removeView(slot: number) {
     const view = this.fighters[slot];
     if (!view) return;
-    this.scene.remove(view.shadow, view.mesh, view.shield);
+    this.scene.remove(view.shadow, view.mesh, view.shield, view.daze);
     view.dispose();
     delete this.fighters[slot];
   }
@@ -128,6 +136,11 @@ export class FightRenderer {
       ev.on('counter', (c) => {
         fx.hitSpark(c.x, c.y, true, color(c.slot));
         fx.koBurst(c.x, c.y);
+      }),
+      ev.on('heartbreak', (h) => fx.hitSpark(h.x, h.y, true, '#7dd3fc')),
+      ev.on('pop', (p) => {
+        fx.hitSpark(p.x, p.y, true, '#ffffff');
+        fx.blockSpark(p.x, p.y);
       }),
       ev.on('guardBreak', (g) => {
         // The shield shatters into sparks.

@@ -1,5 +1,5 @@
 import type { PlayerSlot } from '../core/types';
-import { GamepadDevice } from './GamepadDevice';
+import { GamepadDevice, type GamepadDebug } from './GamepadDevice';
 import { BUTTONS, emptyButtons, type ButtonSet, type InputDevice, type InputFrame } from './InputTypes';
 import { KEYBOARD_LEFT, KEYBOARD_RIGHT, KeyboardDevice, KeyState } from './KeyboardDevice';
 
@@ -116,6 +116,14 @@ export class InputHub {
 
   device(id: string): InputFrame {
     return this.frameFor([id]);
+  }
+
+  /** Live readings of every gamepad (raw values plus what the game makes of them) for the controller tester. */
+  gamepadReadings(): { raw: GamepadDebug; reads: ButtonSet }[] {
+    return this.devices.flatMap((d) => {
+      const raw = d instanceof GamepadDevice ? d.debug() : null;
+      return raw ? [{ raw, reads: this.current.get(d.id) ?? emptyButtons() }] : [];
+    });
   }
 
   listDevices(): DeviceInfo[] {

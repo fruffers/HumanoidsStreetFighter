@@ -9,6 +9,10 @@ export type MatchPhase = 'intro' | 'fight' | 'roundEnd' | 'waveClear' | 'matchEn
 export interface RulesHost {
   readonly fighters: readonly Fighter[];
   readonly events: EventBus<GameEvents>;
+  /** Half the width of the fighting area (metres). */
+  readonly arenaHalfWidth: number;
+  /** Where something entering from one side should appear (the edge of the screen around `team`). */
+  entryX(side: 1 | -1, team?: number): number;
   /** Brings a new fighter onto the stage mid-match. */
   addFighter(p: Participant): Fighter;
 }
@@ -31,6 +35,8 @@ export interface MatchRules {
   readonly status: string | null;
   /** The boss while one is on the stage (the HUD shows its big health bar). */
   readonly boss: Fighter | null;
+  /** Name shown on the boss health bar. */
+  readonly bossTitle?: string;
   start(): void;
   update(dt: number): void;
 }

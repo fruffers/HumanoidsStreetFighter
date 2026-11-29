@@ -1,5 +1,5 @@
 import type { FrameName } from '../core/types';
-import type { RobotDefinition } from '../data/robots';
+import type { RobotDefinition, SuperKind } from '../data/robots';
 import type { Fighter, FighterWorld, HitSpec } from './Fighter';
 import { GAME } from './config';
 import { Projectile, Shockwave } from './Hazard';
@@ -173,7 +173,12 @@ class QuakeSuper implements SuperMove {
 
 /** Factory: picks the strategy declared in the robot's data (open for new kinds). */
 export function createSuper(robot: RobotDefinition): SuperMove {
-  switch (robot.superKind) {
+  return createSuperOfKind(robot.superKind);
+}
+
+/** A super of a given kind (e.g. for a boss that changes tactics mid-fight). */
+export function createSuperOfKind(kind: SuperKind): SuperMove {
+  switch (kind) {
     case 'beam':
       return new BeamSuper();
     case 'rush':

@@ -24,8 +24,13 @@ const KOMBO_NAMES: Record<string, string> = {
 };
 /** Damage bonus for the finisher of a fully-landed kombo. */
 const KOMBO_BONUS = 1.35;
+/** Damage multiplier for hits on a knocked-down robot. */
+const DOWNED_DAMAGE = 0.6;
 /** A counterattack hits this much harder than the finisher it is based on. */
 const COUNTER_BONUS = 1.5;
+/** Punching or kicking out of a sprint (a DASH ATTACK) hits harder and sends them flying. */
+const DASH_ATTACK_DAMAGE = 1.25;
+const DASH_ATTACK_KNOCKBACK = 1.5;
 
 /** Shield wear per blocked hit (in hits): heavy blows and supers chew through guards faster. */
 function shieldCost(hit: HitSpec): number {
@@ -41,12 +46,14 @@ export class CombatSystem {
   constructor(private events: EventBus<GameEvents>) {}
 
   private canBlock(defender: Fighter, attackerX: number): boolean {
-    if (!defender.grounded || defender.guardBroken) return false;
+    if (defender.guardBroken) return false;
+    // Guard button held (on the ground, walking or in the air) or already in block-stun.
+    if (defender.isGuarding) return true;
+    if (!defender.grounded) return false;
+    // ...or simply holding away from the attacker.
     const awayDir = Math.sign(defender.x - attackerX) || -defender.facing;
     const intent = defender.lastIntent;
     const holdingAway = !!intent && intent.dir === awayDir;
-    // Guard button held, already in block-stun, or simply holding away from the attacker.
-    if (defender.state === 'guard' || defender.state === 'block') return true;
     return holdingAway && defender.isNeutral;
   }
 
@@ -74,13 +81,15 @@ export class CombatSystem {
     }
     // Normal hits get weaker deep into a combo; supers always hit at full strength.
     const scale = hit.isSuper ? 1 : Math.max(GAME.minComboScale, 1 - defender.comboCount * GAME.comboDecay);
-    const damage = hit.damage * scale;
+    // Hitting a robot that's already down does a bit less.
+    const damage = hit.damage * scale * (defender.isDowned ? DOWNED_DAMAGE : 1);
     defender.receiveHit({ ...hit, damage }, fromX, false);
     attacker.addMeter(damage * 0.14);
     defender.addMeter(damage * 0.07);
     const heavy = hit.knockdown || hit.impact === 'heavy' || hit.impact === 'super';
     this.pendingHitstop = Math.max(this.pendingHitstop, heavy ? GAME.hitstopHeavy : GAME.hitstopLight);
-    this.events.emit('hit', { attacker: attacker.slot, defender: defender.slot, x: hit.x, y: hit.y, damage, impact: hit.impact, blocked: false, heavy });
+    // A roast landing shows as EMOTIONAL DAMAGE! rather than a bruise.
+    this.events.emit('hit', { attacker: attacker.slot, defender: defender.slot, x: hit.x, y: hit.y, damage, impact: hit.emotional ? 'emotional' : hit.impact, blocked: false, heavy });
     this.events.emit('sfx', { name: hit.isSuper && hit.knockdown ? 'superRelease' : heavy ? 'heavy' : hit.impact === 'kick' ? 'kick' : 'punch' });
     if (heavy) this.events.emit('shake', { amount: hit.isSuper ? 0.3 : 0.16 });
     if (defender.comboCount >= 2) {
@@ -92,9 +101,13 @@ export class CombatSystem {
   resolveMelee(attacker: Fighter, defender: Fighter): void {
     const box = attacker.attackBox();
     const move = attacker.move;
-    if (!box || !move || !defender.canBeHit || attacker.hasHit(defender)) return;
+    if (!box || !move || attacker.hasHit(defender)) return;
     const hurt = defender.hurtbox();
-    if (!boxesOverlap(box, hurt)) return;
+    if (defender.isDodging) {
+      if (boxesOverlap(box, hurt)) this.dodged(defender);
+      return;
+    }
+    if (!defender.canBeHit || !boxesOverlap(box, hurt)) return;
     // One swing can clip several enemies, but the kombo only counts it once.
     const firstHitOfMove = !attacker.moveConnected;
     attacker.markHit(defender);
@@ -108,10 +121,10 @@ export class CombatSystem {
     // A giant's swipe sends little robots flying (and gives them room to recover).
     const giant = attacker.isGiant && !defender.isGiant;
     const result = this.strike(attacker, defender, {
-      damage: move.damage * attacker.stats.damageMult * (isKombo ? KOMBO_BONUS : 1),
+      damage: move.damage * attacker.stats.damageMult * (isKombo ? KOMBO_BONUS : 1) * (attacker.dashAttack ? DASH_ATTACK_DAMAGE : 1),
       hitstun: move.hitstun,
       blockstun: move.blockstun,
-      knockback: move.knockback * (isKombo ? 1.3 : 1) * (giant ? 1.5 : 1),
+      knockback: move.knockback * (isKombo ? 1.3 : 1) * (giant ? 1.5 : 1) * (attacker.dashAttack ? DASH_ATTACK_KNOCKBACK : 1),
       knockdown: !!move.knockdown || giant,
       impact: isKombo ? 'super' : move.impact,
       x: c.x,
@@ -129,7 +142,7 @@ export class CombatSystem {
   }
 
   /**
-   * The defender tapped punch/kick just as the blow landed: it dodges and hits back
+   * The defender pressed Block just as the blow landed (a parry): it hits straight back
    * with a finisher worth half as much again (and makes even the boss flinch).
    */
   private counter(defender: Fighter, attacker: Fighter, incoming: MoveData, at: { x: number; y: number }) {
@@ -152,6 +165,32 @@ export class CombatSystem {
     this.events.emit('sfx', { name: 'kombo' });
   }
 
+  /** An attack passed straight through a sprinting robot's dodge: WHOOSH! (shown once per dodge). */
+  private dodged(f: Fighter) {
+    if (f.dodgeShown) return;
+    f.dodgeShown = true;
+    this.events.emit('dodge', { slot: f.slot, x: f.x, y: f.y + f.height * 0.6 });
+    this.events.emit('sfx', { name: 'whoosh' });
+  }
+
+  /** Punching or kicking an enemy speech bubble pops it – the way through a wall of roasts. */
+  resolvePops(hazards: readonly Hazard[], fighters: readonly Fighter[]): void {
+    for (const h of hazards) {
+      if (!h.poppable || !h.alive) continue;
+      const hb = h.hitbox();
+      for (const f of fighters) {
+        if (f.team === h.team || f.removed || f.health <= 0) continue;
+        const box = f.attackBox();
+        if (!box || !boxesOverlap(box, hb)) continue;
+        h.alive = false;
+        f.addMeter(4);
+        this.events.emit('pop', { slot: f.slot, x: h.x, y: h.y });
+        this.events.emit('sfx', { name: 'block' });
+        break;
+      }
+    }
+  }
+
   resolveHazards(hazards: Hazard[], fighters: readonly Fighter[]): void {
     // Opposing projectiles cancel each other out.
     for (const a of hazards) {
@@ -168,18 +207,28 @@ export class CombatSystem {
       const owner = fighters[h.owner];
       for (const target of fighters) {
         if (!h.alive) break;
-        if (target.team === h.team || target.removed || !target.canBeHit || h.struck.has(target.slot)) continue;
+        if (target.team === h.team || target.removed || h.struck.has(target.slot)) continue;
         if (!h.hitsAirborne && target.y > 0.25) continue;
+        // Projectiles sail over robots lying on the floor (ground shockwaves still roll into them).
+        if (h.kind === 'projectile' && target.isDowned) continue;
         const hb = h.hitbox();
         const hurt = target.hurtbox();
-        if (!boxesOverlap(hb, hurt)) continue;
+        if (target.isDodging) {
+          if (boxesOverlap(hb, hurt)) this.dodged(target);
+          continue;
+        }
+        if (!target.canBeHit || !boxesOverlap(hb, hurt)) continue;
         h.struck.add(target.slot);
         if (!h.pierces) h.alive = false;
         const c = centre(hb, hurt);
-        this.strike(owner, target, {
-          damage: h.damage, hitstun: 0.6, blockstun: 0.3, knockback: 3.6, knockdown: true,
-          impact: 'super', x: c.x, y: c.y, isSuper: true,
+        const result = this.strike(owner, target, {
+          damage: h.damage, hitstun: h.hitstun ?? 0.6, blockstun: 0.3, knockback: h.knockdown === false ? 1.6 : 3.6, knockdown: h.knockdown ?? true,
+          impact: h.isSuper === false ? 'heavy' : 'super', x: c.x, y: c.y, isSuper: h.isSuper ?? true, emotional: !!h.emotionalDamage,
         }, h.x - h.dir * 0.5);
+        // Roasts hurt feelings – even blocked ones a little. A full meter: EMOTIONALLY DAMAGED.
+        if (h.emotionalDamage && target.addEmotionalDamage(result === 'blocked' ? 8 : h.emotionalDamage)) {
+          this.events.emit('heartbreak', { slot: target.slot, x: target.x, y: target.y + target.height + 0.3 });
+        }
       }
     }
   }

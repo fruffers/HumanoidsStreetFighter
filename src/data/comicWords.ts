@@ -1,6 +1,6 @@
 import { pick } from '../core/math';
 
-export type ImpactKind = 'punch' | 'kick' | 'heavy' | 'super' | 'block' | 'ko';
+export type ImpactKind = 'punch' | 'kick' | 'heavy' | 'super' | 'block' | 'ko' | 'emotional';
 
 const WORDS: Record<ImpactKind, string[]> = {
   punch: ['THWACK!', 'BONK!', 'POW!', 'WHAM!', 'BOP!', 'BIFF!', 'ZOK!', 'DOINK!'],
@@ -9,6 +9,8 @@ const WORDS: Record<ImpactKind, string[]> = {
   super: ['KA-BLAMMO!!', 'MEGA ZAP!!', 'SUPER SMASH!!', 'ULTRA BONK!!', 'OH NO-BOT!!'],
   block: ['CLANK!', 'TINK!', 'BOING!', 'NOPE!', 'BLOCKED!'],
   ko: ['K.O.!'],
+  // Ameca's roasts don't bruise the body...
+  emotional: ['EMOTIONAL DAMAGE!', 'EMOTIONAL DAMAGE!', 'EMOTIONAL DAMAGE!!', 'SICK BURN!', 'OUCH… MY FEELINGS!'],
 };
 
 const COLORS: Record<ImpactKind, string[]> = {
@@ -18,6 +20,7 @@ const COLORS: Record<ImpactKind, string[]> = {
   super: ['#ff4fa3', '#22d3ee', '#ffe14d'],
   block: ['#cfd8ff', '#ffffff'],
   ko: ['#ff3355'],
+  emotional: ['#7dd3fc', '#c4a6ff', '#ff9fd0'],
 };
 
 export function comicWord(kind: ImpactKind): { text: string; color: string } {

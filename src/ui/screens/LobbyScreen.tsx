@@ -4,6 +4,8 @@ import { pick } from '../../core/math';
 import { SELECTABLE_ROBOTS, TALLEST_CM, getRobot } from '../../data/robots';
 import { MenuNavigator, type NavAction } from '../../input/MenuNavigator';
 import { Portrait, RobotSprite } from '../components/RobotSprite';
+import { RoastToggle } from '../components/RoastToggle';
+import { AMECA_ID } from '../matchFactory';
 import { useMusic, useViewport } from '../hooks';
 import { useDevices, useFrame, useServices } from '../services';
 
@@ -32,11 +34,13 @@ const MODE_TITLE: Partial<Record<GameMode, string>> = {
   teams: '2 vs 2 TEAM BATTLE',
   waves: 'DUCK WAVES · CO-OP',
   boss: 'GIANT DUCK BOSS · CO-OP',
+  mech: 'GD01 MECH BOSS · CO-OP',
 };
 const MODE_BLURB: Partial<Record<GameMode, string>> = {
   teams: 'Two teams of two. Knock out BOTH enemy robots to win the round. Empty seats are filled by CPU robots.',
   waves: 'Team up against three waves of Microducks – then the GIANT MICRODUCK shows up. Downed robots reboot between waves.',
   boss: 'Everyone vs the GIANT MICRODUCK. Normal hits barely make it flinch – land kombos and supers, and JUMP over its stomp shockwaves!',
+  mech: 'Everyone vs the UNITREE GD01, a 3 m piloted mech. Its armour shrugs off normal hits – JUMP over its Mecha Charge. Knock it down once and it comes back in OVERDRIVE!',
 };
 
 const deviceName = (id: string) =>
@@ -208,6 +212,7 @@ export function LobbyScreen({ mode, initial, onBack, onDone }: Props) {
                 <button className="arrow" onClick={() => seat.deviceId && act(seat.deviceId, 'right')}>▶</button>
               </div>
               <div className="seat-sub">{robot ? `${robot.heightCm}cm · ${robot.superName}` : 'Feeling lucky?'}</div>
+              {robot?.id === AMECA_ID && <RoastToggle hint={false} />}
               <div className="seat-status">{seat.ready ? 'READY!' : 'Punch = ready'}</div>
             </div>
           );

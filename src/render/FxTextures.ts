@@ -269,3 +269,89 @@ export function fxTexture(name: FxTextureName): THREE.Texture {
   }
   return t;
 }
+
+const bubbleCache = new Map<string, THREE.Texture>();
+
+/** Splits text into at most `maxLines` lines that fit `width` at the current font. */
+function wrapText(c: CanvasRenderingContext2D, text: string, width: number, maxLines: number): string[] | null {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let line = '';
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (c.measureText(next).width <= width) line = next;
+    else {
+      if (!line) return null; // a single word too wide
+      lines.push(line);
+      line = w;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length <= maxLines ? lines : null;
+}
+
+/**
+ * A comic speech bubble with a roast written in it (Ameca's Roast Mode). The tail
+ * points back towards the speaker: on the left when the bubble flies right.
+ */
+export function speechBubbleTexture(text: string, flyingRight: boolean, accent: string): THREE.Texture {
+  const key = `${text}|${flyingRight}|${accent}`;
+  const hit = bubbleCache.get(key);
+  if (hit) return hit;
+  const W = 512;
+  const H = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const c = canvas.getContext('2d')!;
+  const bx = 14, by = 12, bw = W - 28, bh = H - 64, r = 46;
+  const tailX = flyingRight ? bx + 70 : bx + bw - 70;
+  const tailTip = flyingRight ? 18 : W - 18;
+  const shape = () => {
+    c.beginPath();
+    c.moveTo(bx + r, by);
+    c.arcTo(bx + bw, by, bx + bw, by + bh, r);
+    c.arcTo(bx + bw, by + bh, bx, by + bh, r);
+    c.lineTo(tailX + 34, by + bh);
+    c.lineTo(tailTip, H - 8);
+    c.lineTo(tailX - 22, by + bh);
+    c.arcTo(bx, by + bh, bx, by, r);
+    c.arcTo(bx, by, bx + bw, by, r);
+    c.closePath();
+  };
+  // Coloured drop shadow, white bubble, thick ink outline.
+  c.save();
+  c.translate(8, 8);
+  shape();
+  c.fillStyle = accent;
+  c.fill();
+  c.restore();
+  shape();
+  c.fillStyle = '#ffffff';
+  c.fill();
+  c.lineWidth = 9;
+  c.strokeStyle = INK;
+  c.lineJoin = 'round';
+  c.stroke();
+  // Largest font that fits in up to three lines.
+  const family = "'Bangers', 'Impact', 'Arial Black', sans-serif";
+  let size = 62;
+  let lines: string[] | null = null;
+  for (; size >= 26; size -= 4) {
+    c.font = `${size}px ${family}`;
+    lines = wrapText(c, text, bw - 56, 3);
+    if (lines) break;
+  }
+  lines ??= [text];
+  c.fillStyle = INK;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const lh = size * 1.05;
+  const cy = by + bh / 2 - ((lines.length - 1) * lh) / 2 + 2;
+  lines.forEach((l, i) => c.fillText(l, W / 2, cy + i * lh));
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  bubbleCache.set(key, tex);
+  return tex;
+}

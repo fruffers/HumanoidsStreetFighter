@@ -2,6 +2,10 @@
 export const GAME = {
   gravity: 24,
   stageHalfWidth: 6.2,
+  /** Furthest the camera zooms out (metres of world visible vertically). */
+  maxCameraView: 8.2,
+  /** Longest possible arena (half-width, metres) for very wide stage pictures. */
+  maxArenaHalfWidth: 14,
   roundTime: 60,
   roundsToWin: 2,
   maxRounds: 5,

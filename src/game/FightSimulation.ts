@@ -24,6 +24,12 @@ export interface SimulationOptions {
   gravityScale: number;
   /** Builds the game mode's rules (rounds, waves, boss...) for this match. */
   rules: (host: RulesHost) => MatchRules;
+  /** Highest point (metres) a robot's head can reach: the top of the stage picture. */
+  ceiling?: number;
+  /** Half the width of the fighting area (metres); defaults to GAME.stageHalfWidth. */
+  arenaHalfWidth?: number;
+  /** Furthest apart the fighters can be (one screen): its edges act as walls. */
+  maxSpread?: number;
 }
 
 /**
@@ -38,6 +44,11 @@ export class FightSimulation implements FighterWorld, RulesHost {
   readonly rules: MatchRules;
   readonly hazards: Hazard[] = [];
   readonly gravity: number;
+  private readonly ceiling: number;
+  /** Fighters can't go further than this from the centre. */
+  readonly arenaHalfWidth: number;
+  /** Furthest apart the fighters can be: the edges of the screen act as walls. */
+  readonly maxSpread: number;
   private combat: CombatSystem;
   private controllers: FighterController[] = [];
   /** Presses made during hit-stop / super-freeze, so kombo inputs are never lost. */
@@ -51,6 +62,9 @@ export class FightSimulation implements FighterWorld, RulesHost {
 
   constructor(opts: SimulationOptions) {
     this.gravity = GAME.gravity * opts.gravityScale;
+    this.ceiling = opts.ceiling ?? Infinity;
+    this.arenaHalfWidth = opts.arenaHalfWidth ?? GAME.stageHalfWidth;
+    this.maxSpread = opts.maxSpread ?? Infinity;
     this.combat = new CombatSystem(this.events);
     for (const p of opts.participants) this.addFighter(p);
     this.rules = opts.rules(this);
@@ -77,6 +91,27 @@ export class FightSimulation implements FighterWorld, RulesHost {
   /** Fighters still on the stage (knocked-out ones included until removed). */
   get present(): Fighter[] {
     return this.fighters.filter((f) => !f.removed);
+  }
+
+  /** Leftmost and rightmost fighters still in the fight (optionally of one team). */
+  private spread(team?: number): { lo: number; hi: number } {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const f of this.fighters) {
+      if (f.removed || f.health <= 0 || (team !== undefined && f.team !== team)) continue;
+      lo = Math.min(lo, f.x);
+      hi = Math.max(hi, f.x);
+    }
+    return { lo, hi };
+  }
+
+  /** Where something entering from one side should appear: the edge of the screen around `team` (or everyone). */
+  entryX(side: 1 | -1, team?: number): number {
+    const { lo, hi } = this.spread(team);
+    const limit = this.arenaHalfWidth - 0.2;
+    if (!Number.isFinite(lo)) return side * limit;
+    const edge = side === 1 ? lo + this.maxSpread - 0.3 : hi - this.maxSpread + 0.3;
+    return clamp(edge, -limit, limit);
   }
 
   // --- FighterWorld -----------------------------------------------------------
@@ -139,6 +174,9 @@ export class FightSimulation implements FighterWorld, RulesHost {
     const dt = realDt * this.rules.timeScale;
     const inputOn = this.rules.inputEnabled;
     const fighters = this.present;
+    // Where the group stands before moving: nobody may stray further than one screen
+    // (maxSpread) from the others, so the screen's edges act as walls on long stages.
+    const { lo, hi } = this.spread();
 
     for (const f of fighters) {
       // Knocked-out fighters stop listening to their controller.
@@ -159,7 +197,17 @@ export class FightSimulation implements FighterWorld, RulesHost {
         if (fighters[i].team !== fighters[j].team) this.separate(fighters[i], fighters[j]);
       }
     }
-    for (const f of fighters) f.x = clamp(f.x, -GAME.stageHalfWidth, GAME.stageHalfWidth);
+    const wallLo = hi - this.maxSpread;
+    const wallHi = lo + this.maxSpread;
+    for (const f of fighters) {
+      if (f.health > 0 && Number.isFinite(wallLo)) f.x = clamp(f.x, wallLo, wallHi);
+      f.x = clamp(f.x, -this.arenaHalfWidth, this.arenaHalfWidth);
+      // Bonk! Nobody floats off the top of the picture (matters in Moon gravity).
+      if (f.y + f.height > this.ceiling) {
+        f.y = Math.max(0, this.ceiling - f.height);
+        f.vy = Math.min(f.vy, 0);
+      }
+    }
 
     for (const h of this.hazards) h.update(dt);
     const phase = this.rules.phase;
@@ -168,6 +216,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
         if (a.health <= 0) continue;
         for (const d of fighters) if (d.team !== a.team) this.combat.resolveMelee(a, d);
       }
+      this.combat.resolvePops(this.hazards, this.fighters);
       this.combat.resolveHazards(this.hazards, this.fighters);
     }
     for (let i = this.hazards.length - 1; i >= 0; i--) if (!this.hazards[i].alive) this.hazards.splice(i, 1);
@@ -204,7 +253,7 @@ export class FightSimulation implements FighterWorld, RulesHost {
     a.x -= dir * push;
     b.x += dir * push;
     // Pinned against a wall: the other fighter takes the whole push.
-    const lim = GAME.stageHalfWidth;
+    const lim = this.arenaHalfWidth;
     if (Math.abs(a.x) > lim) { b.x += a.x - Math.sign(a.x) * lim; a.x = Math.sign(a.x) * lim; }
     if (Math.abs(b.x) > lim) { a.x += b.x - Math.sign(b.x) * lim; b.x = Math.sign(b.x) * lim; }
   }

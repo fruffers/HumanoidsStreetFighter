@@ -133,6 +133,17 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .device-column { border: 4px solid; border-radius: 16px; padding: 0 10px 10px; min-height: 90px; }
 .device-column-title { margin: 0 -10px 8px; padding: 4px 10px; color: #fff; font-family: var(--comic); font-size: 22px; letter-spacing: 0.06em; border-radius: 10px 10px 0 0; -webkit-text-stroke: 1px var(--ink); }
 .device-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f1ecff; border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; font-weight: 600; }
+.pad-tester { display: grid; gap: 8px; }
+.pad-test { background: #f1ecff; border-radius: 10px; padding: 8px 10px; }
+.pad-test-name { font-weight: 700; margin-bottom: 6px; }
+.pad-layout { font-weight: 600; font-size: 12px; background: var(--ink); color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.pad-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.pad-pill { border: 2px solid var(--ink); border-radius: 8px; padding: 1px 8px; font-weight: 700; font-size: 13px; background: #fff; opacity: 0.45; }
+.pad-pill.on { background: var(--yellow); opacity: 1; }
+.pad-raw { font-size: 12px; font-family: ui-monospace, monospace; word-break: break-word; }
+.pad-raw span { margin-right: 6px; }
+.pad-raw span.ignored { opacity: 0.4; text-decoration: line-through; }
+.pad-raw span.hat { color: #c026d3; font-weight: 700; }
 .device-chip .swap { border: 2px solid var(--ink); border-radius: 8px; background: var(--yellow); font-weight: 700; }
 .back-button { position: relative; z-index: 2; border: 3px solid var(--ink); border-radius: 14px; background: var(--yellow); color: var(--ink); font-weight: 700; padding: 8px 18px; box-shadow: 0 4px 0 var(--ink); }
 
@@ -143,7 +154,7 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
   transform: rotate(-1.5deg);
 }
 .select-instructions { position: relative; z-index: 2; font-size: 15px; font-weight: 600; background: rgba(42, 29, 79, 0.75); padding: 4px 14px; border-radius: 999px; margin-top: 4px; }
-.select-layout { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.6vw; width: 98vw; margin-top: 1.5vh; align-items: start; flex: 1; }
+.select-layout { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1.6vw; width: 98vw; margin-top: 1.5vh; align-items: start; flex: 1; }
 .preview { position: relative; display: flex; flex-direction: column; align-items: stretch; }
 .preview-tag {
   align-self: flex-start; font-family: var(--comic); font-size: 24px; letter-spacing: 0.06em; color: #fff; padding: 2px 16px;
@@ -174,7 +185,7 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .robot-name { font-family: var(--comic); font-size: 32px; letter-spacing: 0.03em; line-height: 1; color: var(--ink); }
 .robot-maker { font-size: 13px; font-weight: 600; opacity: 0.75; }
 .robot-tagline { font-family: var(--comic); font-size: 22px; color: var(--pc, var(--pink)); -webkit-text-stroke: 1px var(--ink); letter-spacing: 0.03em; margin: 2px 0 4px; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2px 14px; }
 .stat { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
 .stat-pips { display: inline-flex; gap: 3px; }
 .pip { width: 14px; height: 9px; border-radius: 3px; background: #e2dcf5; border: 2px solid var(--ink); }
@@ -200,11 +211,17 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .tag0 { left: -8px; background: var(--p1); }
 .tag1 { right: -8px; background: var(--p2); color: var(--ink); }
 .grid-legend { grid-column: 1 / -1; text-align: center; font-size: 12px; opacity: 0.8; }
+/* The select screen's tile boxes: robots, then the Autodiscovery team, stacked and centred. */
+.select-boxes { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 32px; }
+.select-boxes .grid { margin-top: 0; }
+.grid-title { grid-column: 1 / -1; text-align: center; font-family: var(--comic); font-size: 16px; letter-spacing: 0.06em; color: var(--yellow); -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill; }
 
 /* ---------- Stage select ---------- */
-.stage-cards { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 4vh; padding: 0 2vw; }
+.stage-cards { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 18px; margin-top: 3vh; padding: 0 2vw; }
 .stage-card {
-  width: min(300px, 30vw); border: 4px solid var(--ink); border-radius: 20px; background: #fff; color: var(--ink); padding: 8px;
+  /* Four on the first row, three on the second – and both rows fit the window's height too
+     (thumbnail 16:9 + name, place and the selected card's blurb ≈ 130px per card). */
+  width: max(150px, min(300px, 22vw, calc(89vh - 373px))); border: 4px solid var(--ink); border-radius: 20px; background: #fff; color: var(--ink); padding: 8px;
   box-shadow: 0 6px 0 var(--ink); transition: transform 0.15s; text-align: left;
 }
 .stage-card.active { transform: scale(1.07) rotate(-1deg); box-shadow: 0 0 0 4px var(--yellow), 0 6px 0 var(--ink), 0 0 30px rgba(255, 225, 77, 0.7); }
@@ -213,7 +230,7 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .thumb-loading, .thumb-random { display: grid; place-items: center; height: 100%; color: var(--cream); font-weight: 700; }
 .thumb-random { font-family: var(--comic); font-size: 80px; color: var(--yellow); -webkit-text-stroke: 3px var(--ink); background: linear-gradient(135deg, var(--pink), var(--cyan)); }
 .stage-badge { position: absolute; top: 8px; right: 8px; background: var(--yellow); border: 2px solid var(--ink); border-radius: 8px; font-family: var(--comic); padding: 0 8px; font-size: 16px; transform: rotate(4deg); }
-.stage-name { font-family: var(--comic); font-size: 26px; letter-spacing: 0.03em; margin-top: 6px; }
+.stage-name { font-family: var(--comic); font-size: clamp(17px, 1.8vw, 26px); letter-spacing: 0.03em; margin-top: 6px; }
 .stage-location { font-size: 13px; font-weight: 600; opacity: 0.7; }
 .stage-blurb { font-size: 13px; margin-top: 4px; }
 
@@ -398,17 +415,19 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .controls-strip {
   position: absolute; top: 0; left: 0; right: 0; z-index: 11; pointer-events: none;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px;
-  padding: 4px 12px; font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: #fff;
+  /* Right padding keeps the rows clear of the outline / sound buttons in the corner. */
+  padding: 4px 108px 4px 12px; font-size: clamp(10px, 0.8vw, 13px); font-weight: 600; color: #fff;
   background: linear-gradient(180deg, rgba(20, 12, 50, 0.88), rgba(20, 12, 50, 0.65));
   border-bottom: 2px solid rgba(255, 255, 255, 0.15);
 }
 .strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
-.strip-row-1 { justify-content: flex-end; }
+.strip-row-right { justify-content: flex-end; }
 .strip-label { font-family: var(--comic); font-size: 1.25em; letter-spacing: 0.05em; color: #fff; background: var(--pc); border: 2px solid var(--ink); border-radius: 6px; padding: 0 6px; }
 .strip-hint { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .strip-hint kbd { font-family: "Segoe UI Symbol", "Segoe UI", system-ui, sans-serif; font-weight: 700; padding: 0 5px; border-radius: 5px; font-size: 1em; line-height: 1.5; background: #fff; color: var(--ink); box-shadow: 0 2px 0 var(--pc); }
 .strip-action { margin-left: 3px; opacity: 0.92; }
-.fight-screen .hud { top: clamp(30px, 2.6vw, 40px); }
+/* The HUD sits just below the controls strip, however tall it is (set by ControlsStrip). */
+.fight-screen .hud { top: calc(var(--strip-h, clamp(30px, 2.6vw, 40px)) + 2px); }
 .fight-screen ~ .mute-button { top: 132px; }
 .comic-label.kombo span { font-size: calc(var(--size) * clamp(30px, 3.4vw, 54px)); color: #fff; -webkit-text-stroke: 4px var(--ink); text-shadow: 4px 4px 0 var(--fill), 8px 8px 0 var(--ink); }
 .comic-label.kombo { animation-duration: 1.4s; }
@@ -513,10 +532,10 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
   .lobby-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .seat-empty { min-height: 160px; }
 }
-.fight-screen .hud { top: 58px; }
 /* Six modes: the title menu goes into two columns so the robot line-up stays visible. */
 .title-screen .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; width: min(92vw, 760px); }
 .title-screen .menu-item { width: 100%; font-size: clamp(15px, 1.35vw, 20px); padding: 10px 14px; }
+.title-screen .difficulty-row { grid-column: 1 / -1; justify-self: center; width: auto; display: inline-flex; align-items: center; gap: 12px; cursor: default; }
 .vs-robot.vs-group { bottom: 22vh; }
 
 /* Coloured-outline toggle, next to the sound button. */
@@ -530,6 +549,10 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 .fight-screen ~ .outline-button { bottom: auto; top: 132px; right: 56px; width: 36px; height: 36px; }
 .fight-screen ~ .outline-button .outline-icon { transform: scale(0.8); }
 /* In fights both corner buttons live in the empty right end of the controls strip. */
+/* On the title screen the robot line-up fills the bottom edge (and on robot select, the info
+   cards do), so the buttons sit top right. */
+.title-screen ~ .mute-button, .title-screen ~ .outline-button,
+.select-screen ~ .mute-button, .select-screen ~ .outline-button { top: 14px; bottom: auto; }
 .fight-screen ~ .mute-button { top: 10px; bottom: auto; right: 14px; }
 .fight-screen ~ .outline-button { top: 10px; bottom: auto; right: 58px; }
 
@@ -550,3 +573,25 @@ kbd { display: inline-block; background: var(--ink); color: var(--cream); paddin
 @keyframes shield-broken { to { box-shadow: 0 0 10px #ff3d5a; } }
 .comic-label.counter { animation-duration: 1.4s; }
 .comic-label.counter span { -webkit-text-stroke: 5px var(--ink); text-shadow: 5px 5px 0 #fff, 9px 9px 0 var(--ink); }
+
+/* Ameca's Roast Mode switch (character select / lobby). */
+.roast-toggle { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; margin-top: 8px; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 12px; background: #efe9ff; color: var(--ink); font-family: var(--comic); font-size: 18px; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 3px 0 var(--ink); pointer-events: auto; }
+.roast-toggle.on { background: linear-gradient(90deg, #ffe14d, #ff9fd0); animation: star-pop 0.35s; }
+.roast-toggle .roast-hint { font-family: inherit; font-size: 12px; letter-spacing: 0; opacity: 0.75; font-family: system-ui, sans-serif; font-weight: 600; }
+.seat .roast-toggle { font-size: 14px; padding: 3px 6px; margin-top: 2px; }
+/* Nine modes: three columns keeps the title menu to three rows above the line-up. */
+.title-screen .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(96vw, 1120px); }
+.title-screen .menu-item { font-size: clamp(13px, 1.2vw, 18px); white-space: nowrap; }
+
+/* Emotional damage meter (fights with a Roast-Mode Ameca). */
+.emotion-bar { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+.hud-side-1 .emotion-bar, .hud-card-1 .emotion-bar { flex-direction: row-reverse; }
+.emotion-icon { font-size: 13px; line-height: 1; filter: drop-shadow(1px 1px 0 var(--ink)); }
+.emotion-frame { position: relative; flex: 1; height: 7px; border: 2px solid var(--ink); border-radius: 5px; background: #2b1d55; overflow: hidden; }
+.emotion-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0.001); will-change: transform; background: linear-gradient(90deg, #c4a6ff, #7dd3fc); }
+.hud-side-1 .emotion-fill, .hud-card-1 .emotion-fill { transform-origin: right center; }
+.emotion-bar.dazed .emotion-frame { box-shadow: 0 0 10px #7dd3fc; animation: danger 0.3s infinite alternate; }
+.emotion-frame { height: 10px; background: #3b2a5e; box-shadow: 0 2px 0 var(--ink); }
+.emotion-fill { background: linear-gradient(90deg, #ff9fd0, #c4a6ff 50%, #7dd3fc); }
+.hud-side-1 .emotion-fill, .hud-card-1 .emotion-fill { background: linear-gradient(270deg, #ff9fd0, #c4a6ff 50%, #7dd3fc); }
+.emotion-icon { font-size: 15px; }

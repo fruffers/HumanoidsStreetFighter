@@ -6,6 +6,7 @@ import { getStage } from '../../data/stages';
 import { FightSimulation } from '../../game/FightSimulation';
 import type { AnnounceStyle } from '../../game/GameEvents';
 import { FightRenderer, loadFightAssets } from '../../render/FightRenderer';
+import { backdropCeiling, backdropSize } from '../../render/StageView';
 import { bindFightAudio } from '../AudioBinder';
 import { ControlsStrip } from '../components/ControlsStrip';
 import { Hud, type HudHandle } from '../components/Hud';
@@ -24,12 +25,14 @@ interface Props {
   onMatchOver: (winner: number) => void;
   onQuit: () => void;
   onRestart: () => void;
+  /** Leave the match for the title screen (pause menu, or Home pressed twice). */
+  onTitle: () => void;
 }
 
 let nextId = 1;
 
 /** Hosts one match: simulation + Three.js renderer + HUD/comic overlays + pause menu. */
-export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
+export function FightScreen({ setup, onMatchOver, onQuit, onRestart, onTitle }: Props) {
   const services = useServices();
   const { input, audio, clock, settings } = services;
   const hostRef = useRef<HTMLDivElement>(null);
@@ -44,6 +47,8 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
   const [flash, setFlash] = useState(0);
   const pausedRef = useRef(false);
   pausedRef.current = paused;
+  const onTitleRef = useRef(onTitle);
+  onTitleRef.current = onTitle;
   const stage = getStage(setup.stageId);
   useMusic(stage.musicId);
 
@@ -52,7 +57,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     const cleanups: (() => void)[] = [];
     void loadFightAssets(setup.stageId, robotsNeeded(setup)).then((assets) => {
       if (disposed || !hostRef.current) return;
-      const simulation = new FightSimulation(buildMatch(setup, input, stage.gravityScale));
+      const simulation = new FightSimulation(buildMatch(setup, input, assets.stage, { ...backdropSize(assets.stage, assets.backdrop), ceiling: backdropCeiling(assets.stage) }));
       const sideOf = (slot: PlayerSlot): 0 | 1 => (simulation.fighters[slot].team === 0 ? 0 : 1);
       const colorOf = (slot: PlayerSlot) => simulation.fighters[slot].colors.main;
       const renderer = new FightRenderer(hostRef.current, simulation, assets, settings.outlines);
@@ -68,7 +73,8 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
         // Kombo names go big in the middle; hit counters sit on the attacker's side; impacts pop at the hit.
         const pos = kind === 'kombo' ? { x: w / 2, y: h * 0.3, rot: -4 }
           : kind.startsWith('combo') ? { x: kind === 'combo0' ? w * 0.16 : w * 0.84, y: h * 0.32, rot: kind === 'combo0' ? -6 : 6 }
-          : { x: p.x + randRange(-20, 20), y: p.y + randRange(-30, 10), rot: randRange(-16, 16) };
+          // Keep words near the action but never hanging off the edge of the screen.
+          : { x: Math.min(w * 0.8, Math.max(w * 0.2, p.x + randRange(-20, 20))), y: Math.max(h * 0.22, p.y + randRange(-30, 10)), rot: randRange(-16, 16) };
         const label: Label = { id: nextId++, text, color, x: pos.x, y: pos.y, rot: pos.rot, size, kind };
         // Only one hit counter / kombo banner at a time per slot.
         const unique = kind === 'kombo' || kind.startsWith('combo');
@@ -79,7 +85,9 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
       cleanups.push(
         ev.on('hit', (h) => {
           const w = comicWord(h.blocked ? 'block' : h.impact);
-          addLabel(w.text, w.color, h.x, h.y + 0.25, h.blocked ? 0.7 : h.heavy ? 1.35 : 1, h.blocked ? 'block' : 'hit');
+          // EMOTIONAL DAMAGE! is a long phrase, so it's drawn smaller than a BONK!.
+          const size = h.blocked ? 0.7 : h.impact === 'emotional' ? 0.62 : h.heavy ? 1.35 : 1;
+          addLabel(w.text, w.color, h.x, h.y + 0.25, size, h.blocked ? 'block' : 'hit');
           if (h.heavy && !h.blocked) setFlash((f) => f + 1);
         }),
         ev.on('combo', (c) => addLabel(`${c.count} HITS!`, colorOf(c.attacker), c.x, c.y, 0.9, `combo${sideOf(c.attacker)}`)),
@@ -91,6 +99,12 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
           addLabel('COUNTER!', colorOf(c.slot), c.x, c.y + 0.9, 1.45, 'counter');
           setFlash((x) => x + 1);
         }),
+        ev.on('heartbreak', (h) => {
+          addLabel('EMOTIONALLY DAMAGED!', '#7dd3fc', h.x, h.y + 1.1, 0.8, 'counter');
+          setFlash((x) => x + 1);
+        }),
+        ev.on('pop', (p) => addLabel('POP!', '#ffe14d', p.x, p.y + 0.3, 1.1, 'hit')),
+        ev.on('dodge', (d) => addLabel('WHOOSH!', colorOf(d.slot), d.x, d.y + 0.3, 1.1, 'hit')),
         ev.on('guardBreak', (g) => addLabel('GUARD BREAK!', '#ff3d5a', g.x, g.y + 0.4, 1.2, 'counter')),
         ev.on('announce', (a) => setAnnounce({ id: nextId++, text: a.text, style: a.style })),
         ev.on('superStart', ({ slot }) => {
@@ -102,6 +116,16 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
       );
 
       cleanups.push(clock.subscribe((dt) => {
+        // Home: pause first (a stray press never throws a match away); Home again = title screen.
+        if (input.any().pressed.home) {
+          if (pausedRef.current) {
+            onTitleRef.current();
+            return;
+          }
+          setPaused(true);
+          setPauseIndex(0);
+          audio.sfx.play('confirm');
+        }
         if (input.any().pressed.start) {
           // Use the current value (not a functional toggle) so Esc = back + start never double-flips.
           const next = !pausedRef.current;
@@ -142,6 +166,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
     { label: 'Resume', run: () => setPaused(false) },
     { label: 'Restart Match', run: onRestart },
     { label: 'Quit to Robot Select', run: onQuit },
+    { label: 'Quit to Title Screen', run: onTitle },
   ];
 
   useMenuNav(['any'], (a) => {
@@ -190,7 +215,7 @@ export function FightScreen({ setup, onMatchOver, onQuit, onRestart }: Props) {
             {pauseItems.map((it, i) => (
               <button key={it.label} className={`menu-item ${i === pauseIndex ? 'active' : ''}`} onMouseEnter={() => setPauseIndex(i)} onClick={it.run}>{it.label}</button>
             ))}
-            <div className="pause-hint">Hold Block (or back) to guard · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Tap Punch/Kick just as a hit lands = COUNTER · Blocking wears your shield down – too many hits and it breaks!</div>
+            <div className="pause-hint">Home button (or the Home key) again = title screen · Hold Block (or back) to guard – you can walk and jump with the shield up · Hold Sprint (or double-tap forward) to run · Jump again in the air to double jump · Punch/Kick x3 = KOMBO · Press Block right as a hit lands = COUNTER (parry) · Blocking wears your shield down – too many hits and it breaks!</div>
           </div>
         </div>
       )}

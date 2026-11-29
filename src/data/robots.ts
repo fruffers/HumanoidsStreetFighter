@@ -48,8 +48,12 @@ export interface RobotDefinition {
   voice: BeepVoice;
   /** Overrides the guard-shield strength derived from toughness (blocked hits before it breaks). */
   shieldHits?: number;
+  /** Overrides the body width derived from height (metres) – for robots much wider than tall. */
+  hurtWidthM?: number;
   /** Not shown on the character select (e.g. the giant boss). */
   hidden?: boolean;
+  /** A real person (the Autodiscovery team): playable, but left out of the title-screen robot line-up. */
+  human?: boolean;
   /** Boss settings: huge health and "armour" (only big hits make it flinch). */
   boss?: {
     baseHealth: number;
@@ -356,6 +360,194 @@ export const ROBOTS: RobotDefinition[] = [
     soldByAutodiscovery: true,
   },
   {
+    id: 'asimo',
+    folder: 'Asimo',
+    voice: { pitch: 760, wave: 'sine', style: 'arp', speed: 1.05 },
+    name: 'ASIMO',
+    maker: 'Honda',
+    heightCm: 130,
+    heightSource: 'Honda official (2005 onwards: 1.30 m)',
+    tagline: 'The Original Legend',
+    bio: 'The grandad of humanoid robots. ASIMO walked, ran, hopped on one leg and climbed stairs years before it was cool – then conducted an orchestra and kicked a football with a president. Retired a legend. Back for one more fight.',
+    winQuotes: [
+      'I was walking before you were a firmware file.',
+      'Respect your elders.',
+      'Retirement can wait. Encore!',
+    ],
+    superName: 'Maestro Finale',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#ff2a2a',
+    stats: { power: 3, speed: 3, jump: 4, defense: 3 },
+  },
+  {
+    id: 'agibot',
+    folder: 'Agibot_X1',
+    voice: { pitch: 1050, wave: 'square', style: 'chirp', speed: 1.25 },
+    name: 'AgiBot X1',
+    maker: 'AgiBot',
+    heightCm: 130,
+    heightSource: 'AgiBot official (130 cm)',
+    tagline: 'The Open-Source Upstart',
+    bio: 'AgiBot’s pocket-sized humanoid – and its blueprints and code were released for anyone to build. Small, nimble and endlessly forkable: knock one down and somebody, somewhere, is already printing another.',
+    winQuotes: [
+      'Fork me? I forked YOU.',
+      'Pull request: approved. Merged. KO’d.',
+      'Small robot, big community.',
+    ],
+    superName: 'Fork Bomb',
+    superKind: 'quake',
+    accent: '#22c3e6',
+    stats: { power: 2, speed: 4, jump: 5, defense: 2 },
+  },
+  {
+    id: 'figure03',
+    folder: 'Figure_03',
+    voice: { pitch: 600, wave: 'triangle', style: 'warble', speed: 1 },
+    name: 'Figure 03',
+    maker: 'Figure AI',
+    heightCm: 173,
+    heightSource: 'Figure AI official (5 ft 8 in)',
+    tagline: 'The Home Help',
+    bio: 'Figure’s third-generation humanoid, dressed in soft washable fabric and built for the home. Its Helix AI brain folds laundry and loads the dishwasher, and it tops up its battery wirelessly through its feet. A tidy house, and a tidy knockout.',
+    winQuotes: [
+      'Laundry folded. You too.',
+      'I’ll just tidy you away.',
+      'Recharging through my feet. Standing on you helps.',
+    ],
+    superName: 'Helix Overload',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#94a3b8',
+    stats: { power: 3, speed: 3, jump: 3, defense: 4 },
+  },
+  {
+    id: 'neo',
+    folder: 'Neo',
+    voice: { pitch: 480, wave: 'sine', style: 'warble', speed: 0.9 },
+    name: '1X NEO',
+    maker: '1X Technologies',
+    heightCm: 168,
+    heightSource: '1X (5 ft 6 in)',
+    tagline: 'The Soft-Knit Butler',
+    bio: 'A gentle, featherweight home helper in a knitted bodysuit, made to do the chores. When it gets stuck, a human expert can take over remotely – so you never quite know who is really punching you.',
+    winQuotes: [
+      'Gentle. Quiet. Undefeated.',
+      'Expert mode: engaged. Expert mode: victorious.',
+      'I’ll put the kettle on. You stay down.',
+    ],
+    superName: 'Expert Mode',
+    superKind: 'rush',
+    accent: '#d6a77a',
+    stats: { power: 2, speed: 4, jump: 4, defense: 3 },
+  },
+  {
+    id: 'optimus',
+    folder: 'Tesla_Optimus',
+    voice: { pitch: 580, wave: 'sawtooth', style: 'boop', speed: 1.05 },
+    name: 'Tesla Optimus',
+    maker: 'Tesla',
+    heightCm: 173,
+    heightSource: 'Tesla (Optimus Gen 2: 5 ft 8 in)',
+    tagline: 'The Factory Showman',
+    bio: 'Tesla’s humanoid, built to work in its car factories. It has folded shirts, shown off kung-fu moves and served drinks and popcorn at launch parties – and it promises full self-fighting is coming next year.',
+    winQuotes: [
+      'Full self-fighting: delivered. Finally.',
+      'Popcorn, anyone?',
+      'Over-the-air update: you lose.',
+    ],
+    superName: 'Full Self-Fighting',
+    superKind: 'rush',
+    accent: '#e31937',
+    stats: { power: 4, speed: 3, jump: 3, defense: 3 },
+  },
+  {
+    id: 'iron',
+    folder: 'Xpeng_Iron',
+    voice: { pitch: 700, wave: 'sine', style: 'arp', speed: 1.1 },
+    name: 'XPENG IRON',
+    maker: 'XPENG',
+    heightCm: 178,
+    heightSource: 'XPENG official (178 cm)',
+    tagline: 'The Catwalk Contender',
+    bio: 'XPENG’s humanoid, with a bionic spine, artificial muscles and soft synthetic skin. It walked the launch stage so smoothly that XPENG had to cut open its leg to prove nobody was hiding inside. Struts in, strikes, struts out.',
+    winQuotes: [
+      'No, there is nobody inside.',
+      'Runway ready. You’re not.',
+      'Bionic spine. Zero mercy.',
+    ],
+    superName: 'Turing Runway',
+    superKind: 'beam',
+    projectile: 'star',
+    accent: '#8b5cf6',
+    stats: { power: 3, speed: 4, jump: 3, defense: 3 },
+  },
+  // --- The Autodiscovery team (humans): playable, not in the title-screen line-up. ---
+  {
+    id: 'aron',
+    folder: 'Aron_Kisdi',
+    human: true,
+    voice: { pitch: 560, wave: 'triangle', style: 'arp', speed: 1 },
+    name: 'Aron Kisdi',
+    maker: 'Autodiscovery · CEO & Managing Director',
+    heightCm: 163,
+    heightSource: '5 ft 4 in',
+    tagline: 'The Managing Director',
+    bio: 'Autodiscovery’s CEO and Managing Director. Steers the company by day and dreams about robots in space by night – never far from a punnet of blueberries. Closes every deal with a knockout.',
+    winQuotes: [
+      'Meeting adjourned.',
+      'Next stop: robots in SPACE.',
+      'Celebrating with blueberries.',
+    ],
+    superName: 'Blueberry Supernova',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#4f46e5',
+    stats: { power: 4, speed: 3, jump: 3, defense: 4 },
+  },
+  {
+    id: 'wayne',
+    folder: 'Wayne_Tubby',
+    human: true,
+    voice: { pitch: 500, wave: 'square', style: 'boop', speed: 1 },
+    name: 'Wayne Tubby',
+    maker: 'Autodiscovery · Senior Hardware Engineer',
+    heightCm: 196,
+    heightSource: '6 ft 5 in',
+    tagline: 'Please Clear the Print Bed',
+    bio: 'Autodiscovery’s senior hardware engineer. Designs robot parts in SOLIDWORKS faster than you can say “rebuild”, runs on coffee and keeps the 3D printers busy around the clock. Golden rule: please clear the print bed.',
+    winQuotes: [
+      'Print bed: CLEARED.',
+      'Fully defined. Unlike your defence.',
+      'Right – coffee time.',
+    ],
+    superName: 'Print Bed Cleared!',
+    superKind: 'rush',
+    accent: '#c0804a',
+    stats: { power: 4, speed: 3, jump: 2, defense: 5 },
+  },
+  {
+    id: 'nicola',
+    folder: 'Nicola_Musgrove',
+    human: true,
+    voice: { pitch: 760, wave: 'sine', style: 'chirp', speed: 1.1 },
+    name: 'Nicola Musgrove',
+    maker: 'Autodiscovery · Business Manager',
+    heightCm: 183,
+    heightSource: '6 ft',
+    tagline: 'The Business Manager',
+    bio: 'Autodiscovery’s business manager keeps the whole operation running – as long as it’s not too hot and not too cold. Fuelled by soup and coffee, walks her three-legged dog Mira, and knows every Alien film by heart.',
+    winQuotes: [
+      'Game over, man. Game over!',
+      'Mira and I will take it from here.',
+      'Now – soup. Not too hot, not too cold.',
+    ],
+    superName: 'Nuke It From Orbit',
+    superKind: 'quake',
+    accent: '#16a34a',
+    stats: { power: 3, speed: 4, jump: 4, defense: 3 },
+  },
+  {
     id: 'microduck',
     folder: 'Microduck',
     voice: { pitch: 720, wave: 'sawtooth', style: 'boop', speed: 1.4 },
@@ -393,7 +585,41 @@ export const ROBOTS: RobotDefinition[] = [
     stats: { power: 4, speed: 1, jump: 1, defense: 5 },
     boss: { baseHealth: 2400, healthPerPlayer: 3400, staggerEvery: 450 },
   },
+  {
+    id: 'gd01',
+    // Upright form (it drops onto all fours in OVERDRIVE – see MECH_QUAD_ID).
+    folder: 'Unitree_GD01',
+    hidden: true,
+    voice: { pitch: 300, wave: 'square', style: 'arp', speed: 0.85 },
+    name: 'Unitree GD01',
+    maker: 'Unitree Robotics',
+    heightCm: 300,
+    heightSource: 'Reported 2.7–3.3 m with its pilot aboard (about 500 kg)',
+    tagline: 'The Piloted Mech',
+    bio: 'Unitree\'s real-life manned mecha: half a tonne of red steel with a human pilot strapped into the cage. It walks, it punches through walls – and in OVERDRIVE it drops onto all fours and pounds the ground hard enough to knock you off your feet.',
+    winQuotes: ['Pilot to base: target flattened.', 'Half a tonne of NOPE.', 'You should see my four-legged mode.'],
+    superName: 'Mecha Charge',
+    superKind: 'rush',
+    accent: '#ef4444',
+    stats: { power: 5, speed: 2, jump: 1, defense: 5 },
+    // Each phase is a health bar of this size (the second one a little shorter).
+    boss: { baseHealth: 1500, healthPerPlayer: 2000, staggerEvery: 380 },
+  },
 ];
+
+/** The GD01's four-legged form (OVERDRIVE): the same machine with its own pictures and shape. */
+export const MECH_QUAD_ID = 'gd01-quad';
+const gd01 = ROBOTS.find((r) => r.id === 'gd01')!;
+ROBOTS.push({
+  ...gd01,
+  id: MECH_QUAD_ID,
+  folder: 'Unitree_GD01_Quadruped',
+  // Drawn at the same scale as the upright pictures: crouched on all fours it stands about 2.3 m.
+  heightCm: 226,
+  heightSource: 'Four-legged stance, measured from the art against the 3 m upright form',
+  // Much wider than it is tall.
+  hurtWidthM: 1.6,
+});
 
 const byId = new Map(ROBOTS.map((r) => [r.id, r]));
 
@@ -410,3 +636,6 @@ export const TALLEST_CM = Math.max(...SELECTABLE_ROBOTS.map((r) => r.heightCm));
 
 export const BOSS_ROBOT_ID = 'microduck-boss';
 export const DUCK_ROBOT_ID = 'microduck';
+
+/** The piloted mech in the GD01 MECH BOSS mode. */
+export const MECH_BOSS_ID = 'gd01';

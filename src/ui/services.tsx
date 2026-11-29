@@ -77,6 +77,12 @@ export function useOutlines(): boolean {
   return useSyncExternalStore((cb) => settings.subscribe(cb), () => settings.outlines);
 }
 
+/** Whether Ameca fights in Roast Mode. */
+export function useAmecaRoast(): boolean {
+  const { settings } = useServices();
+  return useSyncExternalStore((cb) => settings.subscribe(cb), () => settings.amecaRoast);
+}
+
 export function useMuted(): boolean {
   const { audio } = useServices();
   return useSyncExternalStore((cb) => audio.engine.subscribe(cb), () => audio.engine.isMuted());

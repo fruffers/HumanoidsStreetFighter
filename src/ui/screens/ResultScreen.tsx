@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ENEMY_COLORS, PLAYER_COLORS, TEAMS, type MatchSetup } from '../../core/types';
+import { ENEMY_COLORS, PLAYER_COLORS, TEAMS, isCoopMode, type MatchSetup } from '../../core/types';
 import { pick } from '../../core/math';
-import { BOSS_ROBOT_ID, TALLEST_CM, getRobot, type RobotDefinition } from '../../data/robots';
+import { BOSS_ROBOT_ID, MECH_BOSS_ID, TALLEST_CM, getRobot, type RobotDefinition } from '../../data/robots';
 import { getRobotTheme, robotThemeId } from '../../audio/songs';
 import { DancingRobot } from '../components/DancingRobot';
 import { RobotSprite } from '../components/RobotSprite';
@@ -22,6 +22,8 @@ interface Standee { robot: RobotDefinition; color: string }
 
 const LOSER_LINES = ['I… need a reboot.', 'Error 404: victory not found.', 'Ow. My servos.', 'Is it too late to call tech support?', 'Blue screen of… defeat.'];
 const DUCK_LOSER_LINES = ['Beaten by a duck. A DUCK.', 'I\'ll never feed the ducks again.', 'Quack… quack… (shutting down)', 'Note to self: ducks bite.'];
+const MECH_LOSER_LINES = ['Squashed by half a tonne of steel.', 'That pilot was REALLY good.', 'Note to self: never fight a mech.', 'I need a bigger robot.'];
+const ROASTED_LINES = ['That roast was… accurate.', 'I need a hug. And a reboot.', 'Words DO hurt, actually.', 'I’ll think of a comeback tomorrow.'];
 const BEEP_WORDS = ['BEEP BOOP!', 'BWEEP!', 'BEEP-BEEP!', 'BOOP!', 'WHIRRR-BEEP!', 'BLEEP BLOOP!'];
 const SAD_WORDS = ['bwooo...', 'beep... boop.', 'b-b-bzzt...', 'wheeoooww...', '...meep.'];
 const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f43'];
@@ -30,17 +32,22 @@ const CONFETTI = ['#ff4fa3', '#22d3ee', '#ffe14d', '#5ef2b8', '#c4a6ff', '#ff9f4
 function describe(setup: MatchSetup, winner: number) {
   const seats = seatsOf(setup);
   const standee = (s: (typeof seats)[number]): Standee => ({ robot: getRobot(s.robotId), color: PLAYER_COLORS[s.color % PLAYER_COLORS.length].main });
-  const coop = setup.mode === 'waves' || setup.mode === 'boss';
-  if (coop) {
+  if (isCoopMode(setup.mode)) {
     const heroes = seats.map(standee);
-    const boss: Standee = { robot: getRobot(BOSS_ROBOT_ID), color: ENEMY_COLORS.main };
+    const ameca = setup.mode === 'ameca';
+    const mech = setup.mode === 'mech';
+    const boss: Standee = { robot: getRobot(ameca ? 'ameca' : mech ? MECH_BOSS_ID : BOSS_ROBOT_ID), color: ENEMY_COLORS.main };
     const won = winner === 0;
+    const headline = won
+      ? setup.mode === 'waves' ? 'DUCKS DEFEATED!' : ameca ? 'AMECA DEFEATED!' : mech ? 'MECH DEFEATED!' : 'BOSS DEFEATED!'
+      : ameca ? 'ROASTED…' : mech ? 'CRUSHED…' : 'QUACKED OUT…';
     return {
       winners: won ? heroes : [boss],
       losers: won ? [boss] : heroes,
-      headline: won ? (setup.mode === 'waves' ? 'DUCKS DEFEATED!' : 'BOSS DEFEATED!') : 'QUACKED OUT…',
+      headline,
       playerLost: !won,
-      duckWon: !won,
+      bossWon: !won,
+      groans: won ? LOSER_LINES : ameca ? ROASTED_LINES : mech ? MECH_LOSER_LINES : DUCK_LOSER_LINES,
     };
   }
   const winners = seats.filter((s) => s.team === winner);
@@ -56,7 +63,8 @@ function describe(setup: MatchSetup, winner: number) {
     losers: losers.map(standee),
     headline,
     playerLost: !humansWon && humansLost,
-    duckWon: false,
+    bossWon: false,
+    groans: LOSER_LINES,
   };
 }
 
@@ -69,11 +77,11 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   const [sadBeep, setSadBeep] = useState(0);
   const [dancing, setDancing] = useState(false);
   const result = useMemo(() => describe(setup, winner), [setup, winner]);
-  const { winners, losers, headline, playerLost, duckWon } = result;
+  const { winners, losers, headline, playerLost, bossWon, groans } = result;
   const winBot = winners[0].robot;
   const loseBot = losers[0].robot;
   const quote = useMemo(() => pick(winBot.winQuotes), [winBot]);
-  const groan = useMemo(() => pick(duckWon ? DUCK_LOSER_LINES : LOSER_LINES), [duckWon]);
+  const groan = useMemo(() => pick(groans), [groans]);
   const theme = getRobotTheme(winBot.id);
 
   useEffect(() => {
@@ -102,7 +110,7 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const coop = setup.mode === 'waves' || setup.mode === 'boss';
+  const coop = isCoopMode(setup.mode);
   const items = [
     { label: coop ? 'TRY AGAIN!' : 'REMATCH!', run: onRematch },
     { label: 'Change Robots', run: onSelect },
@@ -121,9 +129,11 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
   // Scale so the tallest winner fits (the giant duck is much bigger than everyone).
   const tallest = Math.max(TALLEST_CM, ...winners.map((s) => s.robot.heightCm));
   const pxPerMeter = (h * 0.55) / (tallest / 100);
-  // Losers shrink back a bit – but a defeated giant duck still has to fit on screen.
+  // Losers shrink back a bit (not when a giant boss won – the heroes are small enough next
+  // to it) – but a defeated giant still has to fit on screen.
   const loserCm = Math.max(...losers.map((s) => s.robot.heightCm));
-  const loserScale = Math.min(duckWon ? 1 : 0.6, (h * 0.42) / (loserCm / 100) / pxPerMeter);
+  const giantWon = bossWon && winBot.heightCm > TALLEST_CM;
+  const loserScale = Math.min(giantWon ? 1 : 0.6, (h * 0.42) / (loserCm / 100) / pxPerMeter);
   const confetti = useMemo(() => Array.from({ length: playerLost ? 0 : 60 }, (_, i) => ({
     left: Math.random() * 100, delay: Math.random() * 2.5, dur: 2.5 + Math.random() * 2, color: CONFETTI[i % CONFETTI.length], rot: Math.random() * 360,
   })), [playerLost]);
@@ -149,7 +159,7 @@ export function ResultScreen({ setup, winner, onRematch, onSelect, onTitle }: Pr
           <div key={`l${i}`} className="result-loser" style={{ marginLeft: spread(i, losers.length, 9) }}>
             {sadBeep > 0 && i === 0 && <div key={sadBeep} className="beep-bubble sad" style={{ bottom: (s.robot.heightCm / 100) * pxPerMeter * loserScale + 20 }}>{SAD_WORDS[sadBeep % SAD_WORDS.length]}</div>}
             <RobotSprite robotId={s.robot.id} anim="lose" pxPerMeter={pxPerMeter * loserScale} faceLeft style={{ left: '50%', bottom: 0, top: 'auto' }} />
-            {i === 0 && <div className="loser-caption">{losers.length > 1 && !duckWon ? 'The losers' : s.robot.name}: "{groan}"</div>}
+            {i === 0 && <div className="loser-caption">{losers.length > 1 && !bossWon ? 'The losers' : s.robot.name}: "{groan}"</div>}
           </div>
         ))}
       </div>

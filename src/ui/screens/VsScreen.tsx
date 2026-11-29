@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { TEAMS, type MatchSetup } from '../../core/types';
-import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, TALLEST_CM, getRobot } from '../../data/robots';
+import { TEAMS, isCoopMode, type MatchSetup } from '../../core/types';
+import { BOSS_ROBOT_ID, DUCK_ROBOT_ID, MECH_BOSS_ID, TALLEST_CM, getRobot } from '../../data/robots';
 import { getStage } from '../../data/stages';
 import { loadFightAssets } from '../../render/FightRenderer';
 import { RobotSprite } from '../components/RobotSprite';
@@ -29,7 +29,7 @@ interface SideInfo {
 function sidesOf(setup: MatchSetup, h: number, pxPerMeter: number): [SideInfo, SideInfo] {
   const seats = seatsOf(setup);
   const cpu = setup.mode === 'cpu';
-  const coop = setup.mode === 'waves' || setup.mode === 'boss';
+  const coop = isCoopMode(setup.mode);
   const team = (t: number): SideInfo => {
     const members = seats.filter((s) => s.team === t);
     const robots = members.map((s) => getRobot(s.robotId));
@@ -38,7 +38,7 @@ function sidesOf(setup: MatchSetup, h: number, pxPerMeter: number): [SideInfo, S
       return {
         player: setup.solo ? 'YOU' : cpu ? (t === 0 ? 'YOU' : 'CPU') : `PLAYER ${t + 1}`,
         name: r.name,
-        tagline: r.tagline,
+        tagline: setup.amecaRoast && r.id === 'ameca' ? '🎤 ROAST MODE' : r.tagline,
         detail: `${r.heightCm} cm of fury`,
         figures: [{ robotId: r.id }],
       };
@@ -52,6 +52,13 @@ function sidesOf(setup: MatchSetup, h: number, pxPerMeter: number): [SideInfo, S
     };
   };
   if (!coop) return [team(0), team(1)];
+  if (setup.mode === 'ameca') {
+    return [team(0), { player: 'BOSS', name: 'AMECA', tagline: '🎤 Queen of the Roast', detail: 'Phase 1: words hurt. Phase 2: so does she.', figures: [{ robotId: 'ameca' }] }];
+  }
+  if (setup.mode === 'mech') {
+    const mechScale = Math.min(1, (h * 0.78) / (getRobot(MECH_BOSS_ID).heightCm / 100) / pxPerMeter);
+    return [team(0), { player: 'BOSS', name: 'UNITREE GD01', tagline: '🤖 The Piloted Mech', detail: 'Phase 1: half a tonne of steel. Phase 2: OVERDRIVE.', figures: [{ robotId: MECH_BOSS_ID, scale: mechScale }] }];
+  }
   // The boss is far too big for true scale – shrink it to fill the panel instead.
   const bossScale = Math.min(1, (h * 0.78) / (getRobot(BOSS_ROBOT_ID).heightCm / 100) / pxPerMeter);
   const enemies: SideInfo = setup.mode === 'boss'
@@ -78,7 +85,7 @@ export function VsScreen({ setup, onDone }: { setup: MatchSetup; onDone: () => v
   const started = useRef(performance.now());
   const finished = useRef(false);
   const stage = getStage(setup.stageId);
-  useMusic(setup.mode === 'boss' ? 'boss' : 'vs');
+  useMusic(setup.mode === 'boss' || setup.mode === 'ameca' || setup.mode === 'mech' ? 'boss' : 'vs');
 
   const finish = () => {
     if (finished.current) return;

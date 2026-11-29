@@ -17,9 +17,20 @@ interface SideRefs {
   meterBox: HTMLDivElement | null;
   pips: HTMLElement | null;
   shield: HTMLDivElement | null;
+  emotion: HTMLDivElement | null;
 }
 
-const emptyRefs = (): SideRefs => ({ root: null, health: null, lag: null, meter: null, meterBox: null, pips: null, shield: null });
+const emptyRefs = (): SideRefs => ({ root: null, health: null, lag: null, meter: null, meterBox: null, pips: null, shield: null, emotion: null });
+
+/** Emotional damage meter (fights with a Roast-Mode Ameca): fills with roasts, full = stunned. */
+function EmotionBar({ refs }: { refs: SideRefs }) {
+  return (
+    <div className="emotion-bar" title="Emotional damage – full means stunned">
+      <span className="emotion-icon">💔</span>
+      <div className="emotion-frame"><div className="emotion-fill" ref={(el) => { refs.emotion = el; }} /></div>
+    </div>
+  );
+}
 
 /** Thin guard-shield gauge: drains as blocks wear the shield down, flashes when it breaks. */
 function ShieldBar({ refs }: { refs: SideRefs }) {
@@ -31,26 +42,27 @@ function ShieldBar({ refs }: { refs: SideRefs }) {
 }
 
 /** Big classic 1v1 health bar with its super meter in the bottom corner. */
-function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: SideRefs }) {
+function Side({ fighter, side, refs, showEmotion }: { fighter: Fighter; side: 0 | 1; refs: SideRefs; showEmotion: boolean }) {
   const c = fighter.colors;
   const r = fighter.robot;
   return (
     <div className={`hud-side hud-side-${side}`} style={{ ['--pc' as string]: c.main, ['--pg' as string]: c.glow }}>
       <div className="hud-portrait"><Portrait robotId={r.id} size={64} faceLeft={side === 1} /></div>
       <div className="hud-bars">
-        <div className="hud-name"><span className="hud-player">{fighter.label}</span> {r.name}</div>
+        <div className="hud-name"><span className="hud-player">{fighter.label}</span> {r.name}{fighter.roast ? ' 🎤' : ''}</div>
         <div className="health-frame">
           <div className="health-lag" ref={(el) => { refs.lag = el; }} />
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
           <div className="health-shine" />
         </div>
         <ShieldBar refs={refs} />
+        {showEmotion && <EmotionBar refs={refs} />}
         <div className="hud-pips" ref={(el) => { refs.pips = el; }}>
           {Array.from({ length: GAME.roundsToWin }, (_, i) => <span key={i} className="pip-star">★</span>)}
         </div>
       </div>
       <div className="super-box" ref={(el) => { refs.meterBox = el; }}>
-        <div className="super-label">SUPER · {r.superName}</div>
+        <div className="super-label">SUPER · {fighter.roast ? 'Brutal Honesty' : r.superName}</div>
         <div className="super-frame"><div className="super-fill" ref={(el) => { refs.meter = el; }} /></div>
       </div>
     </div>
@@ -58,19 +70,20 @@ function Side({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: Si
 }
 
 /** Compact card for team / co-op fights: name, health and super meter together. */
-function Card({ fighter, side, refs }: { fighter: Fighter; side: 0 | 1; refs: SideRefs }) {
+function Card({ fighter, side, refs, showEmotion }: { fighter: Fighter; side: 0 | 1; refs: SideRefs; showEmotion: boolean }) {
   const c = fighter.colors;
   const r = fighter.robot;
   return (
     <div className={`hud-card hud-card-${side}`} ref={(el) => { refs.root = el; }} style={{ ['--pc' as string]: c.main, ['--pg' as string]: c.glow }}>
       <div className="hud-card-portrait"><Portrait robotId={r.id} size={44} faceLeft={side === 1} /></div>
       <div className="hud-card-bars">
-        <div className="hud-card-name"><span className="hud-player">{fighter.label}</span> {r.name}</div>
+        <div className="hud-card-name"><span className="hud-player">{fighter.label}</span> {r.name}{fighter.roast ? ' 🎤' : ''}</div>
         <div className="health-frame small">
           <div className="health-lag" ref={(el) => { refs.lag = el; }} />
           <div className="health-fill" ref={(el) => { refs.health = el; }} />
         </div>
         <ShieldBar refs={refs} />
+        {showEmotion && <EmotionBar refs={refs} />}
         <div className="card-meter" ref={(el) => { refs.meterBox = el; }}>
           <div className="card-meter-fill" ref={(el) => { refs.meter = el; }} />
         </div>
@@ -94,6 +107,7 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
   const bossFill = useRef<HTMLDivElement | null>(null);
   const bossLag = useRef<HTMLDivElement | null>(null);
   const bossLagValue = useRef(1);
+  const bossName = useRef<HTMLDivElement | null>(null);
 
   const setBar = (fill: HTMLDivElement | null, lagEl: HTMLDivElement | null, hp: number, lagValue: number) => {
     if (fill) {
@@ -123,6 +137,10 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
           r.shield.classList.toggle('weak', f.shieldFraction < 0.35);
           r.shield.parentElement?.classList.toggle('broken', f.guardBroken);
         }
+        if (r.emotion) {
+          r.emotion.style.transform = `scaleX(${Math.max(0.001, f.emotionalFraction)})`;
+          r.emotion.parentElement?.parentElement?.classList.toggle('dazed', f.state === 'dazed');
+        }
       }
       const rules = s.rules;
       if (timer.current && rules.timer !== null) {
@@ -139,6 +157,8 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
       if (bossBox.current) {
         bossBox.current.classList.toggle('show', !!boss);
         if (boss) {
+          const title = rules.bossTitle ?? boss.robot.name.toUpperCase();
+          if (bossName.current && bossName.current.textContent !== title) bossName.current.textContent = title;
           const hp = boss.healthFraction;
           bossLagValue.current = stepLag(bossLagValue.current, hp, dt);
           setBar(bossFill.current, bossLag.current, hp, bossLagValue.current);
@@ -148,6 +168,8 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
   }));
 
   const fighters = shown.current;
+  // The emotional damage meter only matters when a Roast-Mode Ameca is fighting.
+  const showEmotion = sim.fighters.some((f) => f.roast);
   const coop = sim.rules.timer === null;
 
   // Classic 1v1.
@@ -155,9 +177,9 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
     const [a, b] = fighters;
     return (
       <div className="hud">
-        <Side fighter={a} side={0} refs={refs.current.get(a.slot)!} />
+        <Side fighter={a} side={0} refs={refs.current.get(a.slot)!} showEmotion={showEmotion} />
         <div className="hud-timer"><div ref={timer}>{GAME.roundTime}</div></div>
-        <Side fighter={b} side={1} refs={refs.current.get(b.slot)!} />
+        <Side fighter={b} side={1} refs={refs.current.get(b.slot)!} showEmotion={showEmotion} />
       </div>
     );
   }
@@ -173,7 +195,7 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
           </span>
         </div>
       )}
-      {team(t).map((f) => <Card key={f.slot} fighter={f} side={side} refs={refs.current.get(f.slot)!} />)}
+      {team(t).map((f) => <Card key={f.slot} fighter={f} side={side} refs={refs.current.get(f.slot)!} showEmotion={showEmotion} />)}
     </div>
   );
 
@@ -188,7 +210,7 @@ export const Hud = forwardRef<HudHandle, { sim: FightSimulation }>(function Hud(
       {coop ? <div /> : column(1, 1)}
       {coop && (
         <div className="boss-bar" ref={bossBox}>
-          <div className="boss-name">🦆 GIANT MICRODUCK</div>
+          <div className="boss-name" ref={bossName} />
           <div className="health-frame boss">
             <div className="health-lag" ref={bossLag} />
             <div className="health-fill" ref={bossFill} />

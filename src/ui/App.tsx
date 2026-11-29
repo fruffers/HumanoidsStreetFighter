@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { isMultiMode, type Difficulty, type GameMode, type MatchSetup, type SeatSetup } from '../core/types';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { isCoopMode, isMultiMode, type Difficulty, type GameMode, type MatchSetup, type SeatSetup } from '../core/types';
 import { CharacterSelectScreen } from './screens/CharacterSelectScreen';
 import { ControlsScreen } from './screens/ControlsScreen';
 import { FightScreen } from './screens/FightScreen';
@@ -35,12 +35,23 @@ export function App() {
   }, []);
   const [screen, setScreen] = useState<Screen>(() => {
     if (!quick) return { id: 'title' };
-    // &screen=lobby|vs|result&winner=0 opens that screen instead of the fight.
+    // &screen=lobby|vs|select|stage|title|controls|result&winner=0 opens that screen instead of the fight.
     const s = quick.get('screen');
     if (s === 'result') return { id: 'result', winner: Number(quick.get('winner') ?? 0) };
-    if (s === 'lobby' || s === 'vs' || s === 'select' || s === 'title') return { id: s };
+    if (s === 'lobby' || s === 'vs' || s === 'select' || s === 'stage' || s === 'title' || s === 'controls') return { id: s };
     return { id: 'fight', key: 1 };
   });
+  // The controller's Home button (or the Home key) goes back to the title screen from any
+  // menu. A fight handles it itself: it pauses first, and a second press leaves.
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  useEffect(() => services.clock.subscribe(() => {
+    if (!services.input.any().pressed.home) return;
+    const id = screenRef.current.id;
+    if (id === 'title' || id === 'fight') return;
+    services.audio.sfx.play('back');
+    setScreen({ id: 'title' });
+  }), [services]);
   const [mode, setMode] = useState<GameMode>((quick?.get('mode') as GameMode) ?? 'cpu');
   const [difficulty, setDifficulty] = useState<Difficulty>((quick?.get('cpu') as Difficulty) ?? 'normal');
   const [robots, setRobots] = useState<[string, string]>([quick?.get('p1') ?? 'h1', quick?.get('p2') ?? 'g1']);
@@ -49,11 +60,14 @@ export function App() {
   /** Single-player duck waves / boss: robot select instead of the join lobby. */
   const [solo, setSolo] = useState(quick?.get('solo') === '1');
 
-  const coopSolo = solo && (mode === 'waves' || mode === 'boss');
+  const coopSolo = solo && isCoopMode(mode);
   const lobby = isMultiMode(mode) && !coopSolo;
   // In single-player co-op, every keyboard and gamepad drives the one hero.
   const soloSeat: SeatSetup = { robotId: robots[0], team: 0, human: true, deviceIds: [], anyDevice: true, color: 0, label: 'YOU' };
-  const setup: MatchSetup = { mode, difficulty, robots, stageId, solo: coopSolo, seats: lobby ? seats : coopSolo ? [soloSeat] : undefined };
+  // Ameca's Roast Mode (a remembered setting; dev links can force it with &roast=1).
+  const roastSetting = useSyncExternalStore((cb) => services.settings.subscribe(cb), () => services.settings.amecaRoast);
+  const amecaRoast = quick?.has('roast') ? quick.get('roast') === '1' : roastSetting;
+  const setup: MatchSetup = { mode, difficulty, robots, stageId, solo: coopSolo, amecaRoast, seats: lobby ? seats : coopSolo ? [soloSeat] : undefined };
   /** Where "change robots" goes for this mode. */
   const pickScreen: Screen = lobby ? { id: 'lobby' } : { id: 'select' };
 
@@ -126,6 +140,7 @@ export function App() {
           onMatchOver={(winner) => setScreen({ id: 'result', winner })}
           onQuit={() => setScreen(pickScreen)}
           onRestart={() => setScreen({ id: 'fight', key: Date.now() })}
+          onTitle={() => setScreen({ id: 'title' })}
         />
       );
       break;
