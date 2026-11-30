@@ -58,7 +58,48 @@ const FRAME_SOURCES = {
 const ART_FIXES = [
   // UBTECH Walker idle_02: translucent white haze in the gap between left arm and torso.
   { folder: 'UBTECH_Walker', frame: 'idle2', seeds: [[140, 120]], tolerance: 40 },
+  // UBTECH Walker S3: white background left in the gap between the left arm and the body
+  // (idle_01), and in the little gap inside the bent left arm (idle_02 – also its guard pose).
+  { folder: 'Ubtech_Walker_S3', frame: 'idle1', seeds: [[33, 125]], tolerance: 30 },
+  { folder: 'Ubtech_Walker_S3', frame: 'idle2', seeds: [[34, 94]], tolerance: 45 },
+  { folder: 'Ubtech_Walker_S3', frame: 'block', seeds: [[34, 94]], tolerance: 45 },
+  // ...and in super_01, where the orb's glow tinted it pale cyan: below both forearms, and
+  // between each arm and the body. The arms are lit almost the same colour, so those gaps use
+  // a tighter match (a looser one nibbles the forearm and upper arm).
+  { folder: 'Ubtech_Walker_S3', frame: 'super', seeds: [[100, 125], [175, 125]], tolerance: 50 },
+  { folder: 'Ubtech_Walker_S3', frame: 'super', seeds: [[102, 95], [167, 95]], tolerance: 30 },
+  // super_01 also lost the outer half of the picture's right upper arm to the background
+  // removal – only its thin outline (an arc) was left. Fill it back in, out to the outline.
+  { folder: 'Ubtech_Walker_S3', frame: 'super', fillBetween: [174, 75, 192, 94] },
 ];
+
+/**
+ * Fills holes inside the box [x0, y0, x1, y1]: every see-through pixel with art on both sides of
+ * it in the same row (within the box) is painted solid, blending from the colour on its left to
+ * the colour on its right – then the same again up and down the columns, for any left over.
+ * Returns how many pixels were filled.
+ */
+function fillBetween(png, [x0, y0, x1, y1]) {
+  const { width: w, data } = png;
+  const solid = (x, y) => data[(y * w + x) * 4 + 3] >= 200;
+  let n = 0;
+  // Along rows (dx = 1) then along columns (dy = 1).
+  for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const fill = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (solid(x, y)) continue;
+      let a = 1, b = 1;
+      while (x - a * dx >= x0 && y - a * dy >= y0 && !solid(x - a * dx, y - a * dy)) a++;
+      while (x + b * dx <= x1 && y + b * dy <= y1 && !solid(x + b * dx, y + b * dy)) b++;
+      if (x - a * dx < x0 || y - a * dy < y0 || x + b * dx > x1 || y + b * dy > y1) continue;
+      const t = a / (a + b), li = ((y - a * dy) * w + x - a * dx) * 4, ri = ((y + b * dy) * w + x + b * dx) * 4;
+      fill.push([(y * w + x) * 4, [0, 1, 2].map((c) => Math.round(data[li + c] * (1 - t) + data[ri + c] * t))]);
+    }
+    for (const [i, rgb] of fill) { data[i] = rgb[0]; data[i + 1] = rgb[1]; data[i + 2] = rgb[2]; data[i + 3] = 255; }
+    n += fill.length;
+  }
+  return n;
+}
 
 /** Makes every pixel from column x to the right edge transparent. Returns how many were visible. */
 function clearFromX(png, x0) {
@@ -90,6 +131,38 @@ function clearRegion(png, [sx, sy], tolerance) {
     stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   return cleared;
+}
+
+/**
+ * Art cut out with hard, fully solid edges and a light rim left over from its background
+ * (pixels of trim). Those edges look jagged and outlined in white once the game scales them
+ * up, so the rim is trimmed off and the new edge softened – like the rest of the cast.
+ */
+const SOFT_EDGES = {
+  Ubtech_Walker_S3: 1,
+};
+
+/** Trims `trim` pixels off a figure's edge, then fades its outermost pixels for a smooth edge. */
+function softenEdges(png, trim) {
+  const { width: w, height: h, data } = png;
+  const empty = (x, y) => x < 0 || y < 0 || x >= w || y >= h || data[(y * w + x) * 4 + 3] < 20;
+  for (let t = 0; t < trim; t++) {
+    const rim = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!empty(x, y) && (empty(x - 1, y) || empty(x + 1, y) || empty(x, y - 1) || empty(x, y + 1))) rim.push(y * w + x);
+    }
+    for (const j of rim) data[j * 4 + 3] = 0;
+  }
+  // The more of a pixel's 8 neighbours are empty, the more see-through it becomes
+  // (a straight edge about two-thirds solid, a corner or tip under half).
+  const fade = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (empty(x, y)) continue;
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && empty(x + dx, y + dy)) n++;
+    if (n) fade.push([(y * w + x) * 4 + 3, Math.max(0.3, 1 - 0.12 * n)]);
+  }
+  for (const [i, k] of fade) data[i] = Math.round(data[i] * k);
 }
 
 /** Pieces smaller than this share of the main body, cut off at the image edge, are strays. */
@@ -442,12 +515,16 @@ for (const dir of sources) {
     const png = PNG.sync.read(buf);
     const fixes = ART_FIXES.filter((fx) => fx.folder === dir.name && fx.frame === canon);
     for (const fx of fixes) {
-      const n = fx.clearFromX !== undefined ? clearFromX(png, fx.clearFromX) : fx.seeds.reduce((sum, seed) => sum + clearRegion(png, seed, fx.tolerance), 0);
-      console.log(`  art fix: ${dir.name}/${canon} cleared ${n} px`);
+      const n = fx.fillBetween ? fillBetween(png, fx.fillBetween)
+        : fx.clearFromX !== undefined ? clearFromX(png, fx.clearFromX)
+        : fx.seeds.reduce((sum, seed) => sum + clearRegion(png, seed, fx.tolerance), 0);
+      console.log(`  art fix: ${dir.name}/${canon} ${fx.fillBetween ? 'filled' : 'cleared'} ${n} px`);
     }
     const strays = removeEdgeStrays(png);
     if (strays) console.log(`  stray bits: ${dir.name}/${canon} cleared ${strays} px`);
-    if (fixes.length || strays) buf = PNG.sync.write(png);
+    const soften = SOFT_EDGES[dir.name];
+    if (soften !== undefined) softenEdges(png, soften);
+    if (fixes.length || strays || soften !== undefined) buf = PNG.sync.write(png);
     frames[canon] = measure(png);
     fs.writeFileSync(path.join(outDir, `${canon}.png`), buf);
   }
