@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-16 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
+20 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -252,7 +252,7 @@ How SOLID is applied:
 
 ### Sprite pipeline
 
-The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`, also inside sub-folders such as GD01's `Locomotion/` and `Combat/`). A robot drawn in several forms lists them in `FORMS` (GD01: `GD01_Upright` and `GD01_Quadruped`), and each form becomes its own sprite set; in the game a fighter can `transform()` into another form, which switches its pictures and body shape. and four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
+The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`, and prefixed files such as GD01's `GD01_Upright_idle_01.png`, also inside sub-folders). A robot drawn in several forms lists them in `FORMS` (GD01: `Upright` and `Quadruped`), and each form becomes its own sprite set; in the game a fighter can `transform()` into another form, which switches its pictures and body shape. The four-legged GD01 never leaves the ground in its art, so it coils (`ready_01`) to jump, lunges (`charge_01`) for its double jump and kick, and skids to a braced stop (`braced_skid`) to land; it shoves, side-bashes and slams with its front limbs instead of punching. **Sprite sheets beside separate poses:** when a folder holds a `*_Sheet.png` (512-pixel grid squares) next to an `Individual_Poses/` folder, as GD01's do, each pose is cut whole from the sheet rather than taken from its separate file, because those files are cropped to their grid square and cut off whatever reaches past it (a lunging leg, a raised fist). Each separate file is an exact crop of the sheet, so the pipeline finds exactly which square it came from. Where two neighbouring figures touch on the sheet (two feet meeting at the border), they are split where they meet: through their soft, half-transparent edges. Four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
 
 `scripts/prepare-sprites.mjs` maps both schemes onto 18 canonical frames. For each frame it measures:
 
