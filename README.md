@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-20 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across eight stages – five around Wantage, the Boston Dynamics and Unitree headquarters, and one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
+21 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across nine stages – five around Wantage, the Oxford Robotics Institute, the Boston Dynamics and Unitree headquarters, and one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -145,7 +145,7 @@ Robots normally bump into enemies, but **a sprinting robot runs straight through
   - flying bolts, screws and gears, dust puffs, sprint after-images
 - **Audio:** everything is synthesised live with the Web Audio API, so there are no licensing issues.
   - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, a **piano synth** (in every song – block chords, flowing broken chords or sparkling runs) and an **electric violin**, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
-  - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the eight stages**.
+  - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the nine stages**.
   - **No song is a short loop:** every track is arranged into a ~1 minute piece – intro, verse, a second verse on a different instrument, a piano breakdown where the bass drops out, a build-up, and a big chorus where the main hook returns.
   - **Every robot has its own victory theme you can dance to** (120–138 BPM, a soft kick drum – the only drums in the game – off-beat synth bass, house-piano stabs, pumping pads and a soaring electric-violin counter-melody), either EPIC or DANCE in flavour, which plays on the win screen after the fanfare while **the winner dances** on the beat (fist pumps, side steps, kicks, hops and a twirl, built from its own poses) (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
   - **Every robot has its own happy beep-boop voice** (pitch, tone and pattern set by the `voice` field in `robots.ts` – tiny robots squeak, big ones sound deeper). On the win screen the winner beeps happily and the loser answers with sad, droopy beeps – 2 or 3 rounds, each with a different phrase, with comic speech bubbles.
@@ -166,6 +166,7 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | XPENG IRON | 178 cm | The Catwalk Contender | Turing Runway (star beam) |
 | UBTECH Walker S2 | 176 cm | The Battery-Swapping Beast | Hot-Swap Overdrive (rush) |
 | Digit | 175 cm | The Warehouse Warrior | Tote-ally Wrecked (quake) |
+| UBTECH Walker S3 | 174 cm | The Eight-Hour Shift | TOPS Cannon (beam) |
 | Figure 03 | 173 cm | The Home Help | Helix Overload (beam) |
 | Tesla Optimus | 173 cm | The Factory Showman | Full Self-Fighting (rush) |
 | Unitree H2-X | 170 cm | The eXtra Spicy One | X-Treme X-Plosion (quake) |
@@ -203,6 +204,7 @@ The backgrounds are the illustrations in `Resources/Backgrounds/`. They are the 
 | The Old Mill | OldMill | 15.6 m (14.5 m) | Victorian brick mill at sunset |
 | Wantage Riverside | CyberPunkRiver | 20.2 m (19.1 m) | Glowing river walk |
 | Uffington White Horse | UffingdonWhiteHorse | 22.1 m (20.9 m) | The ancient chalk horse on White Horse Hill at sunset |
+| Oxford Robotics Institute | OxfordRoboticsInstitute | 21 m (19.9 m) | The George Building in Oxford at an autumn sunset, robot arms in the windows |
 | Boston Dynamics HQ | BostonDynamicsHQ | 20.4 m (19.3 m) | Cherry blossom, a Spot on patrol and a robot-dog agility course |
 | Unitree HQ | UnitreeHQ | 21 m (19.9 m) | The glowing plaza outside Unitree's headquarters. Its plaza is painted very deep, so it is scaled from the garden lanterns at the front instead of the building: at the building's own scale the robots would be tiny and the picture blurry |
 | The Moon | Moon | 26.7 m (25.6 m) | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |

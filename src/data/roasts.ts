@@ -82,6 +82,12 @@ export const ROASTS: Record<string, string[]> = {
     'Even your batteries need a break from you.',
     'Hot-swap THIS.',
   ],
+  walkers3: [
+    '2,070 TOPS and still no plan.',
+    'Lighter than the S2. And lightweight.',
+    'Spin that waist all you like.',
+    'Eight-hour shift? You won\'t last eight seconds.',
+  ],
   r1: [
     'Cartwheels won’t pay your bills.',
     'Budget robot, budget moves.',

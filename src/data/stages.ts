@@ -110,6 +110,22 @@ export const STAGES: StageDefinition[] = [
     musicId: 'whitehorse',
   },
   {
+    id: 'oxford',
+    name: 'Oxford Robotics Institute',
+    location: 'The George Building, Oxford',
+    blurb: 'Red brick, autumn leaves and a sunset over the dreaming spires. Robot arms in every window – mind the bicycles.',
+    image: 'OxfordRoboticsInstitute',
+    // Robots stand on the paved square in front of the building.
+    groundY: 0.86,
+    // From the red front door (~2.2 m), the bicycles and the benches along the building
+    // (~21 mm per pixel there), carried forward to the floor line.
+    heightM: 7,
+    fighterTint: [1.04, 0.96, 0.97],
+    backdropBrightness: 0.9,
+    gravityScale: 1,
+    musicId: 'oxford',
+  },
+  {
     id: 'bostondynamics',
     name: 'Boston Dynamics HQ',
     location: 'Waltham, Massachusetts',
