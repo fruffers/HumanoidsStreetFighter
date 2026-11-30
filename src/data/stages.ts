@@ -110,6 +110,54 @@ export const STAGES: StageDefinition[] = [
     musicId: 'whitehorse',
   },
   {
+    id: 'oxford',
+    name: 'Oxford Robotics Institute',
+    location: 'The George Building, Oxford',
+    blurb: 'Red brick, autumn leaves and a sunset over the dreaming spires. Robot arms in every window – mind the bicycles.',
+    image: 'OxfordRoboticsInstitute',
+    // Robots stand on the paved square in front of the building.
+    groundY: 0.86,
+    // From the red front door (~2.2 m), the bicycles and the benches along the building
+    // (~21 mm per pixel there), carried forward to the floor line.
+    heightM: 7,
+    fighterTint: [1.04, 0.96, 0.97],
+    backdropBrightness: 0.9,
+    gravityScale: 1,
+    musicId: 'oxford',
+  },
+  {
+    id: 'bostondynamics',
+    name: 'Boston Dynamics HQ',
+    location: 'Waltham, Massachusetts',
+    blurb: 'Cherry blossom, a robot-dog agility course and a Spot on patrol. Wipe your feet – this is where Atlas lives.',
+    image: 'BostonDynamicsHQ',
+    // Robots stand on the wet plaza in front of the flower beds.
+    groundY: 0.87,
+    // From the garden light posts by the flower bed (~1 m, ~9.3 mm per pixel at the floor)
+    // and the bench behind them.
+    heightM: 6.8,
+    fighterTint: [0.97, 0.95, 1.06],
+    backdropBrightness: 0.88,
+    gravityScale: 1,
+    musicId: 'bostondynamics',
+  },
+  {
+    id: 'unitree',
+    name: 'Unitree HQ',
+    location: 'Hangzhou, China',
+    blurb: 'A glowing plaza under the blossom outside Unitree’s headquarters. Half the roster is fighting on home turf.',
+    image: 'UnitreeHQ',
+    // Robots stand on the open plaza.
+    groundY: 0.87,
+    // The plaza is painted very deep; from the low garden lanterns in the front flower bed
+    // (~0.55 m). At the building's own scale the robots would be tiny and the picture blurry.
+    heightM: 7,
+    fighterTint: [0.97, 0.95, 1.06],
+    backdropBrightness: 0.88,
+    gravityScale: 1,
+    musicId: 'unitree',
+  },
+  {
     id: 'moon',
     name: 'The Moon',
     location: 'Lunar Outpost L-01',

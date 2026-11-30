@@ -71,6 +71,9 @@ const GAME_SONGS: SongSpec[] = [
   { id: 'mill', bpm: 124, root: 70, scale: MAJOR, progression: [0, 5, 3, 4, 0, 5, 1, 4], seed: 44, lead: 'pluck', leadDensity: 0.55, bass: 'walking', arp: 'bounce', pad: true, swing: 0.14 },
   { id: 'riverside', bpm: 140, root: 67, scale: DORIAN, progression: [0, 3, 0, 6, 0, 3, 4, 6], seed: 55, lead: 'acid', leadDensity: 0.5, bass: 'drive', arp: 'octaves', pad: true, pulse: true },
   { id: 'whitehorse', bpm: 146, root: 62, scale: MINOR, progression: [0, 6, 5, 6, 0, 6, 3, 4], seed: 303, lead: 'violin', leadDensity: 0.58, bass: 'drive', arp: 'up', pad: true, pulse: true, power: true },
+  { id: 'oxford', bpm: 126, root: 62, scale: MAJOR, progression: [0, 5, 3, 4, 0, 3, 1, 4], seed: 111, lead: 'violin', leadDensity: 0.55, piano: 'chords', bass: 'walking', arp: 'up', pad: true, pulse: true, swing: 0.08 },
+  { id: 'bostondynamics', bpm: 138, root: 64, scale: MINOR, progression: [0, 5, 3, 4, 0, 5, 6, 4], seed: 88, lead: 'supersaw', leadDensity: 0.6, bass: 'drive', arp: 'up', pad: true, pulse: true, stabs: true },
+  { id: 'unitree', bpm: 134, root: 67, scale: PENTATONIC, progression: [0, 3, 4, 0, 0, 3, 1, 4], seed: 99, lead: 'pluck', leadDensity: 0.62, bass: 'octave', arp: 'bounce', pad: true, pulse: true, stabs: true },
   { id: 'moon', bpm: 128, root: 69, scale: MINOR, progression: [0, 5, 2, 6, 0, 5, 3, 4], seed: 66, lead: 'bell', leadDensity: 0.5, bass: 'pump', arp: 'octaves', pad: true, pulse: true },
   // Giant Microduck boss fight: dark, driving and dramatic.
   { id: 'boss', bpm: 152, root: 64, scale: HARMONIC_MINOR, progression: [0, 0, 5, 4, 0, 6, 5, 4], seed: 909, lead: 'violin', leadDensity: 0.6, bass: 'drive', arp: 'octaves', pad: true, pulse: true, power: true, stabs: true },
@@ -91,6 +94,7 @@ const ROBOT_THEMES: Record<string, Omit<SongSpec, 'id'>> = {
   k1: { title: 'Golden Goal Stadium Anthem', genre: 'EPIC', bpm: 130, root: 67, scale: MAJOR, progression: [0, 4, 5, 3], seed: 2111, lead: 'brass', leadDensity: 0.5, bass: 'octave', arp: 'up', pad: true, pulse: true, power: true, stabs: true },
   bumi: { title: 'Bargain Bin Banger', genre: 'DANCE', bpm: 126, root: 70, scale: MAJOR, progression: [0, 3, 0, 4], seed: 2212, lead: 'pluck', leadDensity: 0.66, bass: 'pump', arp: 'bounce', pad: true, pulse: true, stabs: true },
   walker: { title: 'Hot-Swap Overdrive', genre: 'EPIC', bpm: 145, root: 62, scale: PHRYGIAN, progression: [0, 1, 6, 0], seed: 2313, lead: 'supersaw', leadDensity: 0.55, bass: 'drive', arp: 'octaves', pad: true, pulse: true, power: true, stabs: true },
+  walkers3: { title: 'Overtime (2,070 TOPS Mix)', genre: 'DANCE', bpm: 132, root: 66, scale: MINOR, progression: [0, 6, 5, 4], seed: 3626, lead: 'supersaw', leadDensity: 0.6, bass: 'drive', arp: 'octaves', pad: true, pulse: true, stabs: true },
   r1: { title: 'Cartwheel Cash-Back (B-Boy Mix)', genre: 'DANCE', bpm: 128, root: 71, scale: DORIAN, progression: [0, 3, 4, 3], seed: 2414, lead: 'pluck', leadDensity: 0.64, bass: 'offbeat', arp: 'bounce', pad: true, pulse: true, stabs: true },
   asimo: { title: 'Maestro Finale (Symphony Hall Mix)', genre: 'EPIC', bpm: 132, root: 65, scale: MAJOR, progression: [0, 5, 3, 4], seed: 2616, lead: 'brass', leadDensity: 0.52, bass: 'drive', arp: 'up', pad: true, pulse: true, power: true, stabs: true },
   agibot: { title: 'Fork Bomb (Open-Source Remix)', genre: 'DANCE', bpm: 140, root: 74, scale: MAJOR, progression: [0, 4, 5, 3], seed: 3121, lead: 'pluck', leadDensity: 0.68, bass: 'offbeat', arp: 'bounce', pad: true, pulse: true, stabs: true },

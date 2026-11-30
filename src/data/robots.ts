@@ -213,6 +213,8 @@ export const ROBOTS: RobotDefinition[] = [
     projectile: 'heart',
     accent: '#ffb3d9',
     stats: { power: 3, speed: 3, jump: 2, defense: 4 },
+    // Her standing poses (idle_01, idle_02 – also her guard) look to the left in the art.
+    leftFacingFrames: ['idle1', 'idle2', 'block'],
   },
   {
     id: 'ameca',
@@ -337,6 +339,27 @@ export const ROBOTS: RobotDefinition[] = [
     superKind: 'rush',
     accent: '#a3e635',
     stats: { power: 4, speed: 3, jump: 2, defense: 5 },
+  },
+  {
+    id: 'walkers3',
+    folder: 'Ubtech_Walker_S3',
+    voice: { pitch: 600, wave: 'pulse', style: 'arp', speed: 1.1 },
+    name: 'UBTECH Walker S3',
+    maker: 'UBTECH Robotics',
+    heightCm: 174,
+    heightSource: 'UBTECH launch figures (1.74 m, 59.3 kg – November 2026)',
+    tagline: 'The Eight-Hour Shift',
+    bio: 'UBTECH\'s newest factory humanoid: 14% lighter than the S2, with a 2,070-TOPS brain, a waist that spins 332 degrees and a battery it swaps in 30 seconds. It works a full eight-hour shift – this fight is just overtime.',
+    winQuotes: [
+      'Eight-hour shift. You lasted eight seconds.',
+      '2,070 TOPS. You\'re at zero.',
+      'Battery swapped. Opponent swapped out.',
+    ],
+    superName: 'TOPS Cannon',
+    superKind: 'beam',
+    projectile: 'orb',
+    accent: '#0ea5e9',
+    stats: { power: 3, speed: 4, jump: 3, defense: 4 },
   },
   {
     id: 'r1',
@@ -481,6 +504,8 @@ export const ROBOTS: RobotDefinition[] = [
     projectile: 'star',
     accent: '#8b5cf6',
     stats: { power: 3, speed: 4, jump: 3, defense: 3 },
+    // Her standing poses (idle_01, idle_02 – also her guard) look to the left in the art.
+    leftFacingFrames: ['idle1', 'idle2', 'block'],
   },
   // --- The Autodiscovery team (humans): playable, not in the title-screen line-up. ---
   {

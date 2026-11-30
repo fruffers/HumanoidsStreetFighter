@@ -2,7 +2,7 @@
 
 A cute, silly, Street Fighter–style 2D robot brawler for **Autodiscovery**. It runs in the browser and is built with **React + Three.js + Vite + TypeScript**.
 
-16 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across six Wantage-themed stages, including one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
+21 real-world humanoid robots (plus Microduck, a tiny robot duck, and three members of the Autodiscovery team) fight at their **true relative heights** across nine stages – five around Wantage, the Oxford Robotics Institute, the Boston Dynamics and Unitree headquarters, and one on the Moon. Play 1 player vs CPU, 2-player versus, 2 vs 2 teams, co-op duck waves and boss battles, the two-phase Ameca Roast Boss, or the two-phase GD01 Mech Boss, using keyboard and/or gamepads.
 
 ---
 
@@ -145,7 +145,7 @@ Robots normally bump into enemies, but **a sprinting robot runs straight through
   - flying bolts, screws and gears, dust puffs, sprint after-images
 - **Audio:** everything is synthesised live with the Web Audio API, so there are no licensing issues.
   - All music is **drum-free electronic synth music**: supersaw and acid leads, synth brass, plucks and bells, a **piano synth** (in every song – block chords, flowing broken chords or sparkling runs) and an **electric violin**, arpeggios through an echo, a filtered saw/sub bass, and pads that "pump" on every beat.
-  - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the six stages**.
+  - Menu and stage songs: an **epic piano-synth title theme** (a ~1-minute piece in six sections – solo piano intro, verse, build-up with piano runs, power chorus, piano bridge, final chorus – so it never feels like a short loop), a dramatic VS theme, a select-screen tune, and a **different soundtrack for each of the nine stages**.
   - **No song is a short loop:** every track is arranged into a ~1 minute piece – intro, verse, a second verse on a different instrument, a piano breakdown where the bass drops out, a build-up, and a big chorus where the main hook returns.
   - **Every robot has its own victory theme you can dance to** (120–138 BPM, a soft kick drum – the only drums in the game – off-beat synth bass, house-piano stabs, pumping pads and a soaring electric-violin counter-melody), either EPIC or DANCE in flavour, which plays on the win screen after the fanfare while **the winner dances** on the beat (fist pumps, side steps, kicks, hops and a twirl, built from its own poses) (e.g. *Kung Fu Kid*, *Warehouse Rave*, *Golden Goal Stadium Anthem*). The theme name is shown on the character select and win screens.
   - **Every robot has its own happy beep-boop voice** (pitch, tone and pattern set by the `voice` field in `robots.ts` – tiny robots squeak, big ones sound deeper). On the win screen the winner beeps happily and the loser answers with sad, droopy beeps – 2 or 3 rounds, each with a different phrase, with comic speech bubbles.
@@ -166,6 +166,7 @@ All sprites are the supplied pose images, used **unaltered** and swapped frame-b
 | XPENG IRON | 178 cm | The Catwalk Contender | Turing Runway (star beam) |
 | UBTECH Walker S2 | 176 cm | The Battery-Swapping Beast | Hot-Swap Overdrive (rush) |
 | Digit | 175 cm | The Warehouse Warrior | Tote-ally Wrecked (quake) |
+| UBTECH Walker S3 | 174 cm | The Eight-Hour Shift | TOPS Cannon (beam) |
 | Figure 03 | 173 cm | The Home Help | Helix Overload (beam) |
 | Tesla Optimus | 173 cm | The Factory Showman | Full Self-Fighting (rush) |
 | Unitree H2-X | 170 cm | The eXtra Spicy One | X-Treme X-Plosion (quake) |
@@ -203,6 +204,9 @@ The backgrounds are the illustrations in `Resources/Backgrounds/`. They are the 
 | The Old Mill | OldMill | 15.6 m (14.5 m) | Victorian brick mill at sunset |
 | Wantage Riverside | CyberPunkRiver | 20.2 m (19.1 m) | Glowing river walk |
 | Uffington White Horse | UffingdonWhiteHorse | 22.1 m (20.9 m) | The ancient chalk horse on White Horse Hill at sunset |
+| Oxford Robotics Institute | OxfordRoboticsInstitute | 21 m (19.9 m) | The George Building in Oxford at an autumn sunset, robot arms in the windows |
+| Boston Dynamics HQ | BostonDynamicsHQ | 20.4 m (19.3 m) | Cherry blossom, a Spot on patrol and a robot-dog agility course |
+| Unitree HQ | UnitreeHQ | 21 m (19.9 m) | The glowing plaza outside Unitree's headquarters. Its plaza is painted very deep, so it is scaled from the garden lanterns at the front instead of the building: at the building's own scale the robots would be tiny and the picture blurry |
 | The Moon | Moon | 26.7 m (25.6 m) | Lunar outpost L-01, **very low gravity**: 28% of normal, with jumps up to 2.6× as high that hang in the air for ages |
 
 To add or swap a stage:
@@ -252,7 +256,7 @@ How SOLID is applied:
 
 ### Sprite pipeline
 
-The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`, also inside sub-folders such as GD01's `Locomotion/` and `Combat/`). A robot drawn in several forms lists them in `FORMS` (GD01: `GD01_Upright` and `GD01_Quadruped`), and each form becomes its own sprite set; in the game a fighter can `transform()` into another form, which switches its pictures and body shape. and four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
+The supplied art uses several naming schemes (including numbered files such as Asimo's `01_idle_01_relaxed.png`, and prefixed files such as GD01's `GD01_Upright_idle_01.png`, also inside sub-folders). A robot drawn in several forms lists them in `FORMS` (GD01: `Upright` and `Quadruped`), and each form becomes its own sprite set; in the game a fighter can `transform()` into another form, which switches its pictures and body shape. The four-legged GD01 never leaves the ground in its art, so it coils (`ready_01`) to jump, lunges (`charge_01`) for its double jump and kick, and skids to a braced stop (`braced_skid`) to land; it shoves, side-bashes and slams with its front limbs instead of punching. **Sprite sheets beside separate poses:** when a folder holds a `*_Sheet.png` (512-pixel grid squares) next to an `Individual_Poses/` folder, as GD01's do, each pose is cut whole from the sheet rather than taken from its separate file, because those files are cropped to their grid square and cut off whatever reaches past it (a lunging leg, a raised fist). Each separate file is an exact crop of the sheet, so the pipeline finds exactly which square it came from. Where two neighbouring figures touch on the sheet (two feet meeting at the border), they are split where they meet: through their soft, half-transparent edges. Four robots (Ameca, Atlas, Digit, G1) come tightly cropped with no manifest.
 
 `scripts/prepare-sprites.mjs` maps both schemes onto 18 canonical frames. For each frame it measures:
 
@@ -263,7 +267,7 @@ The supplied art uses several naming schemes (including numbered files such as A
 
 Aron's and Nicola's separate pose files were cut from their sprite sheets on a rigid grid, which chopped off feet and picked up slices of neighbouring poses, so their poses are cut straight from the sheets instead (`ATLASES`): every separate shape goes with the pose whose grid square holds its centre, so each figure comes out whole.
 
-The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose). It also removes **stray bits of neighbouring pictures** automatically: poses cut from a sprite sheet sometimes include a sliver of the next cell (a foot, part of a cage, a swoosh) along an edge, so any separate piece touching the image edge that is under 6% of the main body is cleared – which also keeps the feet anchored correctly. Effects floating free inside the picture are kept. The originals in `Resources/` are never modified.
+The script can also apply small, documented clean-ups to artefacts in the supplied art (`ART_FIXES`, e.g. a white haze beside UBTECH Walker's arm in its second idle pose, and white background left in the gaps between the Walker S3's arms and body in its idle and super poses; in its super pose the background removal also took the outer half of one upper arm, which `fillBetween` paints back in out to the arm's remaining outline). Art cut out with hard, fully solid edges and a light rim left over from its background (the Walker S3) is listed in `SOFT_EDGES`: its outer pixel is trimmed and the new edge softened, so it doesn't look jagged or outlined in white when scaled up. It also removes **stray bits of neighbouring pictures** automatically: poses cut from a sprite sheet sometimes include a sliver of the next cell (a foot, part of a cage, a swoosh) along an edge, so any separate piece touching the image edge that is under 6% of the main body is cleared – which also keeps the feet anchored correctly. Effects floating free inside the picture are kept. The originals in `Resources/` are never modified.
 
 At runtime every robot is scaled so its standing idle pose equals its real height, and every frame is anchored at the feet. Some poses are drawn facing left (most of G1 Boxing's, and Noetix Bumi Pro's run/jump/landing poses), so those frames are flagged in `robots.ts` and flipped automatically. Fighters' artwork always turns to face the opponent – on the ground, in the air, when hit and when getting up – and sprinting backwards is a back-dash rather than turning away. Robots never slide: attacks (except dash attacks, which lunge with the run), landings and guarding all stop dead on the spot, walking/running poses step in time with the robot's real speed for its size (small robots scurry, big ones stride), and robots can move freely anywhere on the stage – the camera simply zooms out to keep both in view.
 
