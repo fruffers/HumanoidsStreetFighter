@@ -481,6 +481,8 @@ export const ROBOTS: RobotDefinition[] = [
     projectile: 'star',
     accent: '#8b5cf6',
     stats: { power: 3, speed: 4, jump: 3, defense: 3 },
+    // Her standing poses (idle_01, idle_02 – also her guard) look to the left in the art.
+    leftFacingFrames: ['idle1', 'idle2', 'block'],
   },
   // --- The Autodiscovery team (humans): playable, not in the title-screen line-up. ---
   {
