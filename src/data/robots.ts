@@ -256,6 +256,8 @@ export const ROBOTS: RobotDefinition[] = [
     superKind: 'quake',
     accent: '#ffd84a',
     stats: { power: 4, speed: 4, jump: 5, defense: 3 },
+    // Its standing poses (idle_01, idle_02 – also its guard) look to the left in the art.
+    leftFacingFrames: ['idle1', 'idle2', 'block'],
   },
   {
     id: 'digit',
@@ -297,12 +299,14 @@ export const ROBOTS: RobotDefinition[] = [
     projectile: 'ball',
     accent: '#ff9f43',
     stats: { power: 3, speed: 5, jump: 4, defense: 2 },
+    // Its standing and walking poses (and its guard) look to the left in the art.
+    leftFacingFrames: ['idle1', 'idle2', 'block', 'walk1', 'walk2'],
   },
   {
     id: 'bumi',
     folder: 'Noetix_Bumi_Pro',
     // Bumi's run / jump / landing poses are drawn facing left in the source art.
-    leftFacingFrames: ['sprint1', 'sprint2', 'jump', 'jump2', 'land'],
+    leftFacingFrames: ['sprint1', 'sprint2', 'jump', 'jump2', 'land', 'idle1', 'idle2', 'block', 'walk1', 'walk2'],
     voice: { pitch: 1150, wave: 'triangle', style: 'boop', speed: 1.25 },
     name: 'Noetix Bumi Pro',
     maker: 'Noetix Robotics',
@@ -591,6 +595,8 @@ export const ROBOTS: RobotDefinition[] = [
     superKind: 'quake',
     accent: '#fb923c',
     stats: { power: 2, speed: 5, jump: 4, defense: 1 },
+    // Standing still its beak points left in the art (idle2 is also its guard and landing pose).
+    leftFacingFrames: ['idle1', 'idle2', 'block', 'land'],
   },
   {
     id: 'microduck-boss',
@@ -609,6 +615,7 @@ export const ROBOTS: RobotDefinition[] = [
     accent: '#fb923c',
     stats: { power: 4, speed: 1, jump: 1, defense: 5 },
     boss: { baseHealth: 2400, healthPerPlayer: 3400, staggerEvery: 450 },
+    leftFacingFrames: ['idle1', 'idle2', 'block', 'land'],
   },
   {
     id: 'gd01',
@@ -627,6 +634,8 @@ export const ROBOTS: RobotDefinition[] = [
     superKind: 'rush',
     accent: '#ef4444',
     stats: { power: 5, speed: 2, jump: 1, defense: 5 },
+    // Upright, its first punch swings out to the left in the art.
+    leftFacingFrames: ['punch1'],
     // Each phase is a health bar of this size (the second one a little shorter).
     boss: { baseHealth: 1500, healthPerPlayer: 2000, staggerEvery: 380 },
   },
@@ -644,6 +653,8 @@ ROBOTS.push({
   heightSource: 'Four-legged stance, measured from the art against the 3 m upright form',
   // Much wider than it is tall.
   hurtWidthM: 1.6,
+  // Its own pictures all face the right way (don't inherit the upright form's flips).
+  leftFacingFrames: [],
 });
 
 const byId = new Map(ROBOTS.map((r) => [r.id, r]));
