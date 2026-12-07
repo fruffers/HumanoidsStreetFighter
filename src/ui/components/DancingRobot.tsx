@@ -32,6 +32,8 @@ const ROUTINE: DanceStep[] = [
   { frame: 'super', faceLeft: false, move: 'spin' },
   { frame: 'win', faceLeft: false, move: 'bob' },
 ];
+/** Every pose the dance uses (kept loaded, so switching is instant). */
+const DANCE_FRAMES: FrameName[] = [...new Set(ROUTINE.map((s) => s.frame))];
 
 interface Props {
   robotId: string;
@@ -66,7 +68,7 @@ export function DancingRobot({ robotId, bpm, pxPerMeter, dancing, style }: Props
   const step = ROUTINE[beat % ROUTINE.length];
   return (
     <div className={`dance-move dance-${step.move}`} key={beat} style={{ ...style, ['--beat' as string]: `${beatMs}ms` }}>
-      <RobotSprite robotId={robotId} frame={step.frame} faceLeft={step.faceLeft} pxPerMeter={pxPerMeter} style={{ left: 0, top: 0 }} />
+      <RobotSprite robotId={robotId} frame={step.frame} preload={DANCE_FRAMES} faceLeft={step.faceLeft} pxPerMeter={pxPerMeter} style={{ left: 0, top: 0 }} />
     </div>
   );
 }

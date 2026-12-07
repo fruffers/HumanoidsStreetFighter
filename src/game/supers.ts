@@ -24,15 +24,22 @@ class BeamSuper implements SuperMove {
     if (!this.fired) {
       this.fired = true;
       const robot = f.robot;
+      const handY = f.y + Math.max(0.35, f.height * 0.55);
+      // Aim at the target's chest: a tiny robot's beam rises to meet a tall one (instead of
+      // skimming the floor, where any hop clears it) and a tall robot's dips to a tiny one
+      // (instead of sailing over its head).
+      const target = world.nearestEnemy(f);
+      const aimY = target ? Math.max(0.35, target.y + target.height * 0.5) : handY;
       world.spawn(new Projectile(
         f.slot,
         f.team,
         f.x + f.facing * (f.stats.hurtWidth * 0.5 + 0.35),
-        f.y + Math.max(0.35, f.height * 0.55),
+        handY,
         f.facing,
         GAME.superDamage.beam * f.stats.damageMult,
         robot.projectile ?? 'orb',
         robot.accent,
+        aimY,
       ));
       world.events.emit('superFire', { slot: f.slot });
       world.events.emit('sfx', { name: 'projectile' });
