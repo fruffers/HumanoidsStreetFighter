@@ -519,8 +519,8 @@ export const ROBOTS: RobotDefinition[] = [
     voice: { pitch: 560, wave: 'triangle', style: 'arp', speed: 1 },
     name: 'Aron Kisdi',
     maker: 'Autodiscovery · CEO & Managing Director',
-    heightCm: 163,
-    heightSource: '5 ft 4 in',
+    heightCm: 183,
+    heightSource: '6 ft',
     tagline: 'The Managing Director',
     bio: 'Autodiscovery’s CEO and Managing Director. Steers the company by day and dreams about robots in space by night – never far from a punnet of blueberries. Closes every deal with a knockout.',
     winQuotes: [
