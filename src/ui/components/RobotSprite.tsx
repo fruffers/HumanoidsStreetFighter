@@ -19,6 +19,8 @@ interface Props {
   anim?: SpriteAnim;
   /** Show this exact pose instead of an animation (used by the dance routine). */
   frame?: FrameName;
+  /** Poses `frame` will switch between, kept loaded so each switch is instant. */
+  preload?: readonly FrameName[];
   /** Display scale: CSS pixels per real-world metre (keeps relative heights true). */
   pxPerMeter: number;
   /** Face left instead of right. */
@@ -31,7 +33,7 @@ interface Props {
  * Shows a robot's pose images exactly as supplied, swapping frames like a
  * traditional animation. Renders with its feet at the element's origin.
  */
-export function RobotSprite({ robotId, anim = 'idle', frame: fixedFrame, pxPerMeter, faceLeft = false, className, style }: Props) {
+export function RobotSprite({ robotId, anim = 'idle', frame: fixedFrame, preload, pxPerMeter, faceLeft = false, className, style }: Props) {
   const [tick, setTick] = useState(0);
   const seq = SEQUENCES[anim];
   useEffect(() => {
@@ -41,29 +43,39 @@ export function RobotSprite({ robotId, anim = 'idle', frame: fixedFrame, pxPerMe
     return () => window.clearInterval(id);
   }, [seq]);
   const set = getSpriteSet(robotId);
-  const frame = fixedFrame ?? seq.frames[tick % seq.frames.length];
-  const g = set.frames[frame];
+  const frames = fixedFrame ? [fixedFrame] : seq.frames;
+  const current = frames[tick % frames.length];
   const k = pxPerMeter / set.pixelsPerMeter;
-  const flip = (faceLeft ? -1 : 1) * (g.facesLeft ? -1 : 1);
+  // Every pose of the animation is its own picture, already loaded and at its own size; only
+  // which one shows changes. (Swapping one picture's image and size together showed the old
+  // pose stretched to the new pose's size for a moment on every swap.)
   return (
     <div className={`robot-sprite ${className ?? ''}`} style={{ position: 'absolute', width: 0, height: 0, ...style }}>
-      <img
-        src={g.url}
-        alt=""
-        aria-hidden
-        draggable={false}
-        style={{
-          position: 'absolute',
-          width: g.pixelsW * k,
-          height: g.pixelsH * k,
-          left: -g.anchorX * k,
-          top: -g.anchorBottom * k,
-          transform: flip < 0 ? 'scaleX(-1)' : undefined,
-          transformOrigin: `${g.anchorX * k}px 0`,
-          maxWidth: 'none',
-          pointerEvents: 'none',
-        }}
-      />
+      {[...new Set([...frames, ...(preload ?? [])])].map((name) => {
+        const g = set.frames[name];
+        const flip = (faceLeft ? -1 : 1) * (g.facesLeft ? -1 : 1);
+        return (
+          <img
+            key={name}
+            src={g.url}
+            alt=""
+            aria-hidden
+            draggable={false}
+            style={{
+              position: 'absolute',
+              width: g.pixelsW * k,
+              height: g.pixelsH * k,
+              left: -g.anchorX * k,
+              top: -g.anchorBottom * k,
+              transform: flip < 0 ? 'scaleX(-1)' : undefined,
+              transformOrigin: `${g.anchorX * k}px 0`,
+              maxWidth: 'none',
+              pointerEvents: 'none',
+              visibility: name === current ? 'visible' : 'hidden',
+            }}
+          />
+        );
+      })}
     </div>
   );
 }

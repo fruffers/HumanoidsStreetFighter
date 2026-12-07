@@ -47,6 +47,9 @@ export class Projectile implements Hazard {
   readonly radius = 0.32;
   readonly speed = 7.5;
 
+  /** How fast (m/s) it glides up or down to its aim height. */
+  readonly climb = 3;
+
   constructor(
     readonly owner: PlayerSlot,
     readonly team: number,
@@ -56,11 +59,15 @@ export class Projectile implements Hazard {
     readonly damage: number,
     readonly look: ProjectileLook,
     readonly color: string,
+    /** Height it glides to after leaving the shooter's hands (the target's chest). */
+    readonly aimY = y,
   ) {}
 
   update(dt: number): void {
     this.age += dt;
     this.x += this.dir * this.speed * dt;
+    const dy = this.aimY - this.y;
+    this.y += Math.sign(dy) * Math.min(Math.abs(dy), this.climb * dt);
     if (Math.abs(this.x) > GAME.maxArenaHalfWidth + 3 || this.age > 3) this.alive = false;
   }
 
